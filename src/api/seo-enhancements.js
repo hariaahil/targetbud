@@ -46,6 +46,15 @@ async function searchConsole(url) {
   const data = await response.json();
   return { configured: true, property, startDate: fmt(start), endDate: fmt(end), rows: (data.rows || []).map(r => ({ query: r.keys?.[0] || "", clicks: r.clicks || 0, impressions: r.impressions || 0, ctr: r.ctr || 0, position: r.position || 0 })) };
 }
+async function urlInspection(url) {
+  const token = await googleAccessToken();
+  if (!token) return { configured: false, message: "Google URL Inspection requires the same authorized Search Console service account." };
+  const property = process.env.GOOGLE_SEARCH_CONSOLE_SITE_URL || url.origin + "/";
+  const response = await fetch("https://searchconsole.googleapis.com/v1/urlInspection/index:inspect", { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ inspectionUrl: url.toString(), siteUrl: property, languageCode: "en-US" }), signal: AbortSignal.timeout(12000) });
+  if (!response.ok) throw new Error("URL Inspection returned HTTP " + response.status + ". Confirm the property and URL inspection API access.");
+  const d = await response.json(), x = d.inspectionResult || {};
+  return { configured: true, property, verdict: x.indexStatusResult?.verdict || null, coverageState: x.indexStatusResult?.coverageState || null, indexingState: x.indexStatusResult?.indexingState || null, robotsTxtState: x.indexStatusResult?.robotsTxtState || null, pageFetchState: x.indexStatusResult?.pageFetchState || null, googleCanonical: x.indexStatusResult?.googleCanonical || null, userCanonical: x.indexStatusResult?.userCanonical || null, lastCrawlTime: x.indexStatusResult?.lastCrawlTime || null, mobileUsability: x.mobileUsabilityResult?.verdict || null, richResults: (x.richResultsResult?.detectedItems || []).map(v => ({ type: v.richResultType, items: v.items?.length || 0 })) };
+}
 async function dataForSeo(path, body) {
   const login = process.env.DATAFORSEO_LOGIN, password = process.env.DATAFORSEO_PASSWORD;
   if (!login || !password) return null;
@@ -96,7 +105,7 @@ export default async function handler(req, res) {
     const results = await Promise.allSettled([renderWithBrowserless(url), searchConsole(url), keywordResearch(keywords), backlinkSummary(url.hostname)]);
     const names = ["rendered", "searchConsole", "keywords", "backlinks"];
     const output = {};
-    results.forEach((r, i) => { output[names[i]] = r.status === "fulfilled" ? r.value : { configured: !!(i === 0 ? process.env.BROWSERLESS_TOKEN : i === 1 ? process.env.GOOGLE_SEARCH_CONSOLE_SERVICE_ACCOUNT_JSON : process.env.DATAFORSEO_LOGIN), error: r.reason?.message || "Integration unavailable." }; });
+    results.forEach((r, i) => { output[names[i]] = r.status === "fulfilled" ? r.value : { configured: !!(i === 0 ? process.env.BROWSERLESS_TOKEN : (i === 1 || i === 2) ? process.env.GOOGLE_SEARCH_CONSOLE_SERVICE_ACCOUNT_JSON : process.env.DATAFORSEO_LOGIN), error: r.reason?.message || "Integration unavailable." }; });
     return res.status(200).json({ checkedAt: new Date().toISOString(), ...output });
   } catch (error) { return res.status(400).json({ error: error.message || "Unable to run enhanced SEO integrations." }); }
 }
