@@ -14,7 +14,7 @@ Older SiteForge-centric and Vercel-centric sections in this handover are histori
 - Cloudflare is authoritative DNS for `targetbud.com`. Manage the apex and `seo` records in the existing Cloudflare zone; do not change nameservers or disturb mail/domain verification records.
 - Existing SiteForge infrastructure and `siteforge.targetbud.com` must be preserved. Do not redirect it or replace its Worker/project.
 - Cloudflare Worker configuration lives in `src/wrangler.jsonc`; build from the `src` root with `npm run build`, then deploy production with `npm run deploy` (`wrangler deploy --config wrangler.jsonc`). Do not use `npx wrangler preview` as the production deploy command. The `previews` block is present for Wrangler preview compatibility.
-- The currently deployed Cloudflare Worker named `targetbud` has not yet been updated from its fail-closed API stub. The `main` source now contains Cloudflare-native `/api/analyze` and `/api/technical` handlers in `src/worker/seo-api.js`; remaining legacy API endpoints are explicit HTTP 501 responses until migrated and tested. Do not represent the deployed Worker as the finished SEO backend.
+- The currently deployed Cloudflare Worker named `targetbud` has not yet been updated from its fail-closed API stub. The `main` source now has Cloudflare-native `/api/analyze` and `/api/technical`, plus a compatibility adapter for the existing authenticated SEO APIs. Deep audit, crawl jobs, ranking/report schedules and persistence are wired in source; do not treat them as live until Worker secrets are configured and the new release is deployed and runtime-tested.
 - Node-specific APIs used by the current analyzer (`node:dns`, `node:http`, `node:https`, `node:net`, `Buffer`, `process.env`) require an explicit Workers-compatible redesign. Preserve SSRF protection, redirect validation, request limits, rate limits, authentication, tenant isolation and safe outbound fetch behavior. Do not weaken security to make the port compile.
 - Scheduled crawl/competitor/backlink jobs must use Cloudflare Cron Triggers or Queues/Workflows only after their Worker implementation, credentials and schedules are tested. Never claim a schedule is active until it is configured in Cloudflare and verified.
 - Vercel configuration is not part of the TargetBud deployment path.
@@ -486,7 +486,7 @@ This section records observed repository and Cloudflare state. It supersedes any
 
 ### Required next work before production
 1. Keep working directly on `main`; do not create feature branches or PRs.
-2. Complete the Cloudflare Workers API migration for every currently exposed SEO feature, including safe public-site fetching, redirect validation, SSRF protection, authentication, tenant isolation, persistence and rate limits. Preserve the Node implementation as reference until the Workers version has equivalent security and behavior.
+2. Verify the Cloudflare Workers API adapter and all SEO routes end-to-end, then deploy only after the required Worker secrets are installed. Public-site fetching uses the `global_fetch_strictly_public` compatibility flag, URL validation and redirect revalidation; the old Node implementation remains as reference.
 3. Add Worker integration tests for all supported API routes. Do not accept a test suite that merely asserts the 503 migration placeholder.
 4. Verify Supabase auth/RLS and required bindings. Keep paid third-party integrations disabled until approved credentials are configured.
 5. Only then update Workers Builds to watch `main`, set production deploy command to `npm run deploy`, run and verify the production build, attach `targetbud.com` and `seo.targetbud.com` to the same Worker, and update DNS/proxy settings as required.
@@ -517,7 +517,7 @@ A recursive Git tree comparison was performed for `main`, `feature/targetbud-seo
 
 - There is one TargetBud Worker script in the Cloudflare account: `targetbud`. It is the canonical Worker; do not create or deploy a duplicate SEO Worker.
 - Worker routing in `src/worker/index.js` is the correct host-aware foundation: `targetbud.com` and `www.targetbud.com` use `index.html`; `seo.targetbud.com` uses `seo-analyzer.html`.
-- The deployed Worker still returns HTTP 503 for `/api/*` until the next verified release. The current `main` source supports `/api/analyze` and `/api/technical`; all other API routes return explicit HTTP 501 until individually migrated. Do not deploy until the full supported feature set and security tests are ready.
+- The deployed Worker still returns HTTP 503 for `/api/*` until the next verified release. The current `main` source routes the legacy SEO endpoints through `src/worker/legacy-adapter.js`; `deep-audit`, `seo-suite`, and `seo-enhancements` have Workers-compatible public URL validation, and crawl jobs call deep audit in-process rather than self-fetching. Remote Browserless rendering is intentionally disabled until provider-side SSRF protections are verified.
 - Cloudflare currently has no Worker custom domains or routes attached, and the `targetbud.com` zone has no `seo.targetbud.com` DNS record. Do not change DNS or attach production domains until the Worker and APIs pass the release gates.
 - The only configured Worker build trigger was watching `feature/targetbud-main-site` and using `npx wrangler preview` as its deploy command. That is not an acceptable production configuration. Keep automatic builds disabled until the Worker API migration is verified; when release-ready, configure the trigger to watch `main`, build from `/src`, run `npm install && npm run build`, and deploy with `npm run deploy`.
 - Do not delete the canonical `targetbud` Worker, the GitHub repository connection needed for its future deployment, DNS verification records, mail records, or SiteForge resources. No duplicate TargetBud Worker scripts were found in the account inventory.
@@ -556,7 +556,7 @@ A recursive Git tree comparison was performed for `main`, `feature/targetbud-seo
 - The obsolete SEO branches remain as dormant Git refs because the connected GitHub actions available in this session do not expose a branch-delete operation. They are not used for Cloudflare deployment. Do not push new work to them; continue only on `main`.
 - Cloudflare Workers Builds automation is intentionally absent until the API migration is complete. When ready, recreate a single build configuration/trigger for `main`, with root `/src`, build command `npm install && npm run build`, and deploy command `npm run deploy`.
 
-**Current readiness (December 11, 2026):** SEO source remains consolidated on `main`. The first Cloudflare API slice (`/api/analyze` and `/api/technical`) is implemented with public-only egress mode, redirect checks, request ceilings and a rate-limit binding. A CI run exposed one obsolete Worker assertion (expected 503); that test has been updated, but a fresh green run is not yet confirmed. Deep audit, crawl jobs, persistence/authentication, provider integrations, alerting, and full browser/runtime verification remain incomplete. The deployed Worker and DNS are unchanged. Do not call the product production-ready or deploy the partial API.
+**Current readiness (December 11, 2026):** SEO source remains consolidated on `main`. All currently exposed API paths are mapped in the Cloudflare Worker adapter; deep audit uses Workers Fetch with public-only egress and redirect checks; crawl jobs use in-process worker execution; cron triggers are configured for crawl, rank tracking and reports; per-route rate limiting and monthly SERP provider quotas use Cloudflare/Supabase rather than requiring Upstash. Supabase migrations for audit history, keyword tracking, GBP/report integrations, deep-audit quota and SERP usage have been applied and verified with RLS enabled. GitHub Actions run `48637131621` passed unit tests, API syntax checks, dependency audit, Vite production build and `wrangler deploy --dry-run`. **Production is still blocked:** the deployed Worker has no secret bindings and has not been redeployed. `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` must be installed as Cloudflare Worker secrets before deployment; optional provider credentials remain disabled until supplied. DNS, custom domains and the existing deployed Worker have not been changed.
 
 
 ## Worker host hardening checkpoint — 2026-12-11
@@ -571,3 +571,19 @@ A recursive Git tree comparison was performed for `main`, `feature/targetbud-seo
 
 - GitHub Actions run `48634816668` (run #142) for commit `9ea8d2613f53e0c0cb98eb75c51c428cb6b86f78` completed successfully. SEO API unit tests, API syntax checks, `npm audit --audit-level=high`, and the Vite production build all passed.
 - This earlier validation predates the December 11 API migration. The current `main` source has migrated `/api/analyze` and `/api/technical`; a new green CI run and Cloudflare runtime verification are still required before deployment.
+
+
+## Cloudflare production secrets required
+
+The public Supabase URL and anon key are configured as non-secret Worker vars in `src/wrangler.jsonc`. Never commit the Supabase service-role key or cron token.
+
+Before the first production deploy, add these two secrets to the existing Worker named `targetbud` (Cloudflare Dashboard → Workers & Pages → targetbud → Settings → Variables and Secrets → Add secret), or run the Wrangler commands from `src/`:
+
+```bash
+npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY --config wrangler.jsonc
+npx wrangler secret put CRON_SECRET --config wrangler.jsonc
+```
+
+Generate a strong random value for `CRON_SECRET` locally (for example, `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). Do not paste either secret into GitHub or this chat. Optional paid/provider integrations (DataForSEO, SERPAPI, Bright Data, Resend, Google Business Profile and Search Console) should remain unconfigured until their credentials and spending limits are approved. Browserless rendering is disabled until provider-side SSRF protection is confirmed.
+
+After the secrets exist, run the verified production deploy from `src/` using `npm run deploy`. Only then attach `targetbud.com`, `www.targetbud.com` and `seo.targetbud.com` to this one Worker. Do not create a second production Worker or change SiteForge infrastructure.
