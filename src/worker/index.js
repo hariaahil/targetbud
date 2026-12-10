@@ -145,6 +145,14 @@ export default {
     const match=url.pathname.match(/^\/api\/([^/]+)\/?$/);
     if(match&&COMING_SOON.has(match[1])) return json({comingSoon:true,feature:match[1],message:"This integration is not enabled yet. We are bringing it to TargetBud soon."},501);
     if(url.pathname.startsWith("/api/")) return json({error:"API route not found."},404);
+
+    // One production Worker serves both public hostnames.
+    // The SEO hostname receives its own built HTML entry while sharing assets and API.
+    const isSeoHost = url.hostname.toLowerCase() === "seo.targetbud.com";
+    if (isSeoHost && (url.pathname === "/" || url.pathname === "/tools/seo-analyzer")) {
+      const seoUrl = new URL("/seo-analyzer.html", request.url);
+      return env.ASSETS.fetch(new Request(seoUrl, request));
+    }
     return env.ASSETS.fetch(request);
   }
 };
