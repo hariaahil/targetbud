@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "test:seo": "node --test api/*.test.js server/api/*.test.js worker/*.test.js"
+    "test:seo": "node --test api/*.test.js server/api/*.test.js worker/*.test.js",
+    "deploy": "wrangler deploy --config wrangler.jsonc",
+    "preview": "wrangler dev --config wrangler.jsonc"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",
@@ -15,6 +17,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",
-    "vite": "^8.4.2"
+    "vite": "^8.4.2",
+    "wrangler": "^4.173.1"
   }
 }
