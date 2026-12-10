@@ -29,7 +29,7 @@ async function claimOne(now){
   let expired=[];
   if(candidates.length<5)expired=await db("seo_crawl_jobs?status=eq.running&lease_expires_at=lt."+encodeURIComponent(now.toISOString())+"&select=id,url,page_limit,max_depth,attempts,max_attempts,lease_expires_at&order=lease_expires_at.asc&limit="+(5-candidates.length));
   for(const item of [...candidates,...expired]){
-    if(Number(item.attempts)>=Number(item.max_attempts))continue;
+    if(Number(item.attempts)>=Number(item.max_attempts)){if(item.lease_expires_at)await db("seo_crawl_jobs?id=eq."+item.id+"&status=eq.running&lease_expires_at=lt."+encodeURIComponent(now.toISOString()),{method:"PATCH",body:JSON.stringify({status:"failed",stage:"Worker lease expired",error:"The worker stopped before completing this crawl.",completed_at:new Date().toISOString(),lease_expires_at:null,worker_token:null,updated_at:new Date().toISOString()})});continue;}
     const token=randomUUID(),lease=new Date(Date.now()+55000).toISOString();
     const filter=item.lease_expires_at
       ?"id=eq."+item.id+"&status=eq.running&lease_expires_at=lt."+encodeURIComponent(now.toISOString())
