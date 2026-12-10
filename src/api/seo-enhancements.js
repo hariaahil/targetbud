@@ -102,8 +102,8 @@ export default async function handler(req, res) {
     if (typeof raw !== "string" || raw.length > 2048) return res.status(400).json({ error: "Enter a valid URL." });
     const url = await assertPublic(raw);
     const keywords = req.body?.keywords;
-    const results = await Promise.allSettled([renderWithBrowserless(url), searchConsole(url), keywordResearch(keywords), backlinkSummary(url.hostname)]);
-    const names = ["rendered", "searchConsole", "keywords", "backlinks"];
+    const results = await Promise.allSettled([renderWithBrowserless(url), searchConsole(url), urlInspection(url), keywordResearch(keywords), backlinkSummary(url.hostname)]);
+    const names = ["rendered", "searchConsole", "urlInspection", "keywords", "backlinks"];
     const output = {};
     results.forEach((r, i) => { output[names[i]] = r.status === "fulfilled" ? r.value : { configured: !!(i === 0 ? process.env.BROWSERLESS_TOKEN : (i === 1 || i === 2) ? process.env.GOOGLE_SEARCH_CONSOLE_SERVICE_ACCOUNT_JSON : process.env.DATAFORSEO_LOGIN), error: r.reason?.message || "Integration unavailable." }; });
     return res.status(200).json({ checkedAt: new Date().toISOString(), ...output });
