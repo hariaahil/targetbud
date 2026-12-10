@@ -134,3 +134,11 @@ Scheduled tracking is not active until the SQL migration and the required Vercel
 ## Release checklist
 
 The new modules have not been build-, runtime-, provider-, security- or end-to-end-tested in this implementation pass. Before release, validate DataForSEO task payloads and account quotas, Supabase migrations/RLS, cron authentication and schedule, SERP response normalization, webhook delivery, and the full responsive UI. Do not treat provider fields as guaranteed when a provider omits them.
+
+
+## Rank tracking controls and data export
+
+- Each saved keyword can have an independent alert threshold: Off, Top 3, Top 5, Top 10, Top 20, Top 50 or Top 100. The scheduled job sends a webhook notification when a newly checked rank crosses into the configured threshold. This is a transition alert, not a notification on every daily run.
+- Tracking can be paused and resumed without deleting its historical rank records. Removing a tracked keyword deletes its associated rank history through the database foreign key cascade.
+- Keyword research, competitor lists, content-gap results, backlink samples and referring-domain samples can be exported as CSV from the workspace. Exports contain only the rows currently returned to the browser; they do not trigger additional provider calls.
+- The CSV export is generated locally in the browser. Review exported data before sharing because it may contain URLs, keyword research and competitor information.
