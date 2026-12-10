@@ -94,7 +94,7 @@ Prioritize a usable, testable foundation over adding many unfinished features:
 - Repository: `hariaahil/targetbud`
 - Active development branch: `feature/targetbud-seo-analyzer`
 - Base branch: `main`
-- Last inspected comparison: feature branch was **101 commits ahead of main and 0 behind** at the time of inspection. Re-check GitHub before relying on this count.
+- Last inspected comparison (December 10, 2026): feature branch is **111 commits ahead of main and 0 behind**. Re-check GitHub before relying on this count.
 - Existing PR reference from project discussions: PR #4. Verify its live status before taking PR actions.
 - The SEO Analyzer is served at `/tools/seo-analyzer` using a separate Vite HTML entry. Existing SiteForge continues to use its original `index.html` and `src/main.jsx` entry.
 - Feature work must remain on `feature/targetbud-seo-analyzer` unless the project owner explicitly changes this instruction.
@@ -149,7 +149,7 @@ The following functionality was found in source during the December 10, 2026 bra
 ### Core analyzer and crawl
 - Single-page on-page SEO analysis: title, description, headings, canonical, robots/noindex, Open Graph, viewport, image alt attributes, JSON-LD presence and language.
 - Technical checks: HTTP status, HTTPS, redirects, root robots.txt, sitemap and a small sample of same-origin links.
-- Bounded deep audit: discovers pages through sitemap and page links, analyzes up to **8 pages**, reports duplicate titles/descriptions and content/heading/structured-data signals.
+- Bounded deep audit: discovers pages through sitemap and page links; configurable 8, 15 or 25-page ceilings and 1–3 link levels, subject to hard fetch/time budgets; reports duplicate titles/descriptions and content/heading/structured-data signals.
 - Optional Google PageSpeed Insights mobile diagnostics and CrUX field data where available.
 - Read-only crawler with DNS/public-IP checks, redirect revalidation, request limits, timeouts and byte limits to reduce SSRF risk.
 
@@ -193,7 +193,7 @@ These are the next practical development items identified during the branch revi
 1. **Configurable full-site crawler**
    - **Phase 1A implemented in code:** page-limit choices of 8, 15 or 25; depth choices of 1, 2 or 3; hard ceilings of 25 pages, 3 link levels, 28 page fetches and an 18-second crawl time budget; same-origin breadth-first discovery; UI reports failed and discovered-but-unscanned pages and whether the time budget was reached.
    - The crawler is still a synchronous request. Live progress, pause/resume, durable background jobs and configurable recurring full-site crawl schedules are **not implemented**.
-   - Phase 1B should add an authenticated durable job queue, worker time budgets, cancellation/pause state, per-user/tenant quotas, retry/idempotency and scheduled execution. Do not implement this as a long-running browser request.
+   - Phase 1B architecture review is in progress. It should add an authenticated durable job queue, worker time budgets, cancellation/pause state, per-user quotas, retry/idempotency and scheduled execution. Keep job creation/status user-scoped; workers must use a lease/claim mechanism and re-check cancellation between bounded batches. Do not implement this as a long-running browser request.
    - Preserve the existing SSRF defenses: public DNS/IP validation, pinned connections, redirect revalidation, standard ports only, size/time limits and no private/localhost targets.
 2. **Historical backlink monitoring**
    - Explorer exists, but durable periodic backlink snapshots, added/lost link detection, history views and alerts were not confirmed.
@@ -222,7 +222,7 @@ Features that are present in code may remain unavailable until configured. Verif
 - **Scheduled jobs:** `CRON_SECRET`; verify Vercel Cron availability and project settings. Existing cron entries are daily rank tracking at 03:00 UTC and report delivery at 04:00 UTC.
 - **Email reports:** `RESEND_API_KEY`, `RESEND_FROM_EMAIL`; sender/domain must be verified with Resend. Optional `TARGETBUD_SEO_URL`.
 - **Provider quota controls:** review `SERP_BRIGHTDATA_MONTHLY_LIMIT`, `SERP_SERPAPI_MONTHLY_LIMIT`, `SERP_SEARXNG_MONTHLY_LIMIT`, `SEO_TRACKING_DAILY_LIMIT` and any module-specific quotas. Configure caps at or below actual provider entitlements.
-- Supabase migrations to review/apply in the intended non-production/test environment: `src/supabase/seo-audit-history.sql`, then `src/supabase/seo-tracking.sql`, then `src/supabase/seo-integrations.sql`. Do not apply schema changes to production without explicit authorization and a migration/RLS review.
+- Supabase migrations to review/apply in the intended non-production/test environment: `src/supabase/seo-audit-history.sql`, then `src/supabase/seo-tracking.sql`, then `src/supabase/seo-integrations.sql`. A read-only inspection of the connected Supabase project on December 10, 2026 found only the SiteForge schema and no SEO tables or SEO migration-history entries; these SEO SQL files have not been applied there. Do not apply schema changes to production without explicit authorization and a migration/RLS review.
 
 The detailed and potentially more current setup instructions are in `src/SEO_ANALYZER.md`. Read it before changing integrations.
 
