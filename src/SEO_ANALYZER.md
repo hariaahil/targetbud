@@ -213,3 +213,25 @@ The feature branch includes the following new background-crawl path:
 ## Integration readiness notes
 
 Google Business Profile and scheduled email integrations are implemented as optional, credential-gated integrations. They cannot function until the corresponding Google Cloud/Supabase/Resend configuration is completed. Map visibility uses a third-party localized SERP snapshot, not Google's official local ranking data. Build, provider, OAuth, cron, email-delivery and security validation remain required before release.
+
+
+## Phase 2: historical backlink monitoring
+
+The feature branch now includes a historical backlink monitoring module:
+
+- **Projects:** signed-in users can monitor up to five domains per account. Each domain can be Manual, Daily or Weekly. Automatic schedules are explicit opt-ins because DataForSEO backlink endpoints may incur provider charges.
+- **Snapshots:** a manual scan or scheduled scan stores a dated DataForSEO backlink summary and up to 1,000 returned backlink rows.
+- **History and comparison:** each snapshot is compared with the previous snapshot. The UI shows newly observed links and links absent from the latest returned sample, with snapshot history and CSV export of newly observed backlinks.
+- **Interpretation:** a link absent from a limited provider sample is not proof it was deleted. The API records whether the provider summary indicates the returned sample is complete; only a sample marked complete may trigger a sample-absence alert. UI wording intentionally avoids claiming deletion when completeness is unknown.
+- **Alerts:** optional server-only `SEO_BACKLINK_ALERT_WEBHOOK_URL` receives a concise alert for newly observed links and, only when the provider sample is marked complete, links absent from that sample. Alerts can be disabled per monitored domain.
+- **Usage controls:** manual scans have a six-hour per-domain cooldown; up to five active domains per account; the scheduled endpoint processes at most ten due domains per invocation. Each snapshot uses two DataForSEO live tasks (summary and backlink rows). Review provider pricing and quotas before enabling scheduled scans.
+- **Security:** project creation/actions are authenticated and owner-scoped; the service-role key is server-only. Both tables have RLS with owner-scoped SELECT policies, no anonymous SELECT and no direct authenticated writes.
+
+### Phase 2 database and configuration
+
+1. **Database migration applied:** `src/supabase/seo-backlink-monitor.sql` was applied to the connected Supabase project on December 10, 2026 as migration `20261210061235`. Verification confirmed both tables, RLS, one owner-scoped SELECT policy per table, no anonymous SELECT, no direct authenticated INSERT/UPDATE/DELETE, and service-role INSERT access.
+2. Configure `DATAFORSEO_LOGIN` and `DATAFORSEO_PASSWORD` server-side. Do not use `VITE_` prefixes.
+3. Optional alert destination: `SEO_BACKLINK_ALERT_WEBHOOK_URL` (server-side only).
+4. Vercel Cron is configured for `/api/seo-backlink-monitor` daily at 05:00 UTC. Only active Daily/Weekly projects whose `next_run_at` is due are scanned. Confirm the Vercel plan supports the cron schedule and 60-second function duration.
+5. No provider, API, Cron or end-to-end runtime tests have been performed. Do not treat the module as production-verified until those checks pass.
+
