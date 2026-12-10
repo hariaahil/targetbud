@@ -78,6 +78,15 @@ async function backlinkSummary(host) {
   const x = data?.tasks?.[0]?.result?.[0] || {};
   return { configured: true, target: host, rank: x.rank ?? null, backlinks: x.backlinks ?? null, referringDomains: x.referring_domains ?? null, referringIps: x.referring_ips ?? null, brokenBacklinks: x.broken_backlinks ?? null };
 }
+const requestBuckets = new Map();
+async function rateLimit(req) {
+  const ip=String(req.headers["x-vercel-forwarded-for"]||req.headers["x-forwarded-for"]||req.socket?.remoteAddress||"unknown").split(",")[0].trim();
+  const redis=process.env.UPSTASH_REDIS_REST_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN;
+  if(redis&&token){try{const key="targetbud:seo:enhancements:"+Buffer.from(ip).toString("base64url").slice(0,80);const r=await fetch(redis.replace(/\/$/,"")+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify([["INCR",key],["EXPIRE",key,60]]),signal:AbortSignal.timeout(2500)});if(!r.ok)return null;const d=await r.json();const n=Number(d?.[0]?.result);return Number.isFinite(n)?n<=6:null}catch{return null}}
+  if(process.env.VERCEL_ENV==="production")return null;
+  const now=Date.now();for(const [k,v] of requestBuckets)if(v.until<=now)requestBuckets.delete(k);
+  const b=requestBuckets.get(ip);if(!b||b.until<=now){requestBuckets.set(ip,{n:1,until:now+60000});return true}if(b.n>=6)return false;b.n++;return true;
+}
 async function renderWithBrowserless(url) {
   const token = process.env.BROWSERLESS_TOKEN;
   if (!token) return { configured: false, message: "JavaScript rendering is optional and requires BROWSERLESS_TOKEN. The standard crawl remains HTML-only." };
@@ -97,6 +106,7 @@ export default async function handler(req, res) {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ error: "Method not allowed." }); }
+  const allowed=await rateLimit(req);if(allowed===null)return res.status(503).json({error:"Enhanced integrations are temporarily unavailable."});if(!allowed)return res.status(429).json({error:"Advanced audit limit reached. Try again in a minute."});
   try {
     const raw = req.body?.url;
     if (typeof raw !== "string" || raw.length > 2048) return res.status(400).json({ error: "Enter a valid URL." });
