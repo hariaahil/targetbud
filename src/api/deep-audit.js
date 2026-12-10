@@ -84,6 +84,27 @@ function pageData(html,url){
     images:imgs.length,imagesMissingAlt:imgs.filter(m=>!(/\salt\s*=/.test(m[1]))).length,structuredData:jsonLd,schemaDiagnostics:schemaDiagnostics(html),keywords,
     internalLinks:allLinks.filter(x=>new URL(x).origin===new URL(url).origin).length,externalLinks:allLinks.filter(x=>new URL(x).origin!==new URL(url).origin).length,links:allLinks};
 }
+const dailyFallback=new Map();
+async function quotaIdentity(req,ip){
+  const token=String(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");
+  const base=process.env.SUPABASE_URL,anon=process.env.SUPABASE_ANON_KEY;
+  if(token&&base&&anon){try{const r=await fetch(base.replace(/\\/$/,"")+"/auth/v1/user",{headers:{apikey:anon,Authorization:"Bearer "+token},signal:AbortSignal.timeout(3000)});if(r.ok){const u=await r.json();if(u.id)return "user:"+u.id}}catch{}}
+  return "ip:"+ip;
+}
+async function reserveDaily(identity){
+  const redis=process.env.UPSTASH_REDIS_REST_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN;
+  const key="targetbud:seo:deep:daily:"+createHash("sha256").update(identity).digest("hex");
+  if(redis&&token){try{const r=await fetch(redis.replace(/\\/$/,"")+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify([["SET",key,"1","EX",900,"NX"]]),signal:AbortSignal.timeout(2500)});if(!r.ok)return {allowed:null,key};const d=await r.json();return {allowed:d?.[0]?.result==="OK",key}}catch{return {allowed:null,key}}}
+  if(process.env.VERCEL_ENV==="production")return {allowed:null,key};
+  const now=Date.now();for(const [k,v] of dailyFallback)if(v.until<=now)dailyFallback.delete(k);
+  const old=dailyFallback.get(key);if(old)return {allowed:false,key};
+  dailyFallback.set(key,{until:now+900000});return {allowed:true,key};
+}
+async function finishDaily(key,success){
+  const redis=process.env.UPSTASH_REDIS_REST_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN;
+  if(redis&&token){const cmd=success?["SET",key,"1","EX",86400]:["DEL",key];await fetch(redis.replace(/\\/$/,"")+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify([cmd]),signal:AbortSignal.timeout(2500)}).catch(()=>{});return}
+  if(!success)dailyFallback.delete(key);else dailyFallback.set(key,{until:Date.now()+86400000});
+}
 async function rate(ip){
   const url=process.env.UPSTASH_REDIS_REST_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN;
   if(url&&token){try{const key="targetbud:seo:deep:"+createHash("sha256").update(ip).digest("hex");const r=await fetch(url.replace(/\/$/,"")+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify([["INCR",key],["EXPIRE",key,60]]),signal:AbortSignal.timeout(2500)});if(!r.ok)return null;const d=await r.json();const n=Number(d?.[0]?.result);return Number.isFinite(n)?n<=MAX_REQUESTS:null}catch{return null}}
@@ -95,7 +116,9 @@ export default async function handler(req,res){
   res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
   if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed."})}
   const ip=String(req.headers["x-vercel-forwarded-for"]||req.headers["x-forwarded-for"]||req.socket?.remoteAddress||"unknown").split(",")[0].trim();
+  let dailyKey=null,dailyCommitted=false;
   const allowed=await rate(ip);if(allowed===null)return res.status(503).json({error:"Deep audit is temporarily unavailable."});if(!allowed)return res.status(429).json({error:"Audit limit reached; try again in a minute."});
+  const quota=await reserveDaily(await quotaIdentity(req,ip));if(quota.allowed===null)return res.status(503).json({error:"Daily crawl limits are temporarily unavailable."});if(!quota.allowed)return res.status(429).json({error:"You have used your one deep crawl for the last 24 hours. Try again tomorrow."});dailyKey=quota.key;
   if(active>=1)return res.status(503).json({error:"A deep audit is already running. Try again shortly."});active++;
   try{
     const raw=req.body?.url;if(typeof raw!=="string"||raw.length>2048)return res.status(400).json({error:"Enter a valid URL."});
@@ -127,7 +150,8 @@ export default async function handler(req,res){
     ];
     if(performance?.scores)checks.push({name:"PageSpeed Insights (mobile)",status:(performance.scores.performance??0)>=90?"good":(performance.scores.performance??0)>=50?"warn":"bad",detail:"Mobile Lighthouse performance score: "+performance.scores.performance+"/100. Lab measurement; results vary."});
     else checks.push({name:"PageSpeed Insights",status:"warn",detail:"Not configured. Add GOOGLE_PAGESPEED_API_KEY to enable mobile Lighthouse and Core Web Vitals lab diagnostics."});
+    await finishDaily(dailyKey,true);dailyCommitted=true;
     return res.status(200).json({checkedAt:new Date().toISOString(),crawl:{pages:pages.map(({links:unused,...p})=>p),pageCount:pages.length,failedPages:failures,limit:MAX_PAGES},duplicates:{titles:duplicate("title"),descriptions:duplicate("description")},schema:{malformed:malformedSchema,findings:schemaFindings},hreflang:{pagesWithoutAnnotations:missingHreflang},performance,checks});
   }catch(e){return res.status(502).json({error:"Deep audit failed: "+(e.message||"Unknown error")})}
-  finally{active=Math.max(0,active-1)}
+  finally{if(dailyKey&&!dailyCommitted)await finishDaily(dailyKey,false);active=Math.max(0,active-1)}
 }
