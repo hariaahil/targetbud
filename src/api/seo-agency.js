@@ -1,9 +1,10 @@
+import {normalizeSeoDomain} from "./seo-agency-utils.js";
 const base=()=>String(process.env.SUPABASE_URL||"").replace(/\/$/,"");
 const service=()=>process.env.SUPABASE_SERVICE_ROLE_KEY;
 async function db(path,options={}){const key=service();const r=await fetch(base()+"/rest/v1/"+path,{...options,headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json",Prefer:"return=representation",...(options.headers||{})},signal:AbortSignal.timeout(10000)});const body=await r.text();if(!r.ok)throw Error("Agency workspace database request failed: "+body.slice(0,180));return body?JSON.parse(body):[]}
 async function authenticate(req){const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");if(!token)throw Error("Sign in to manage an agency workspace.");const r=await fetch(base()+"/auth/v1/user",{headers:{apikey:process.env.SUPABASE_ANON_KEY,Authorization:"Bearer "+token},signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error("Your session expired. Sign in again.");return r.json()}
 const clean=s=>String(s??"").trim();
-function domainOf(value){let raw=clean(value).toLowerCase();try{if(!/^https?:\/\//.test(raw))raw="https://"+raw;const u=new URL(raw);if(!["http:","https:"].includes(u.protocol)||u.username||u.password)return "";const host=u.hostname.toLowerCase().replace(/^www\./,"");if(host.length>253||!/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(host))return "";return host}catch{return ""}}
+const domainOf=normalizeSeoDomain;
 function validLogo(value){const s=clean(value);if(!s)return null;try{const u=new URL(s);return u.protocol==="https:"&&!u.username&&!u.password&&s.length<=2048?s:null}catch{return null}}
 function color(value,fallback){const s=clean(value);return /^#[0-9a-f]{6}$/i.test(s)?s:fallback}
 export default async function handler(req,res){
