@@ -44,7 +44,7 @@ async function resolvePublic(hostname) {
   if (hostname === "localhost" || hostname.endsWith(".localhost") || hostname.endsWith(".local")) {
     throw new Error("Only publicly accessible websites can be analyzed.");
   }
-  hostname = hostname.replace(/^\\[|\\]$/g, "");
+  hostname = hostname.replace(/^\[|\]$/g, "");
   const literalFamily = net.isIP(hostname);
   const records = literalFamily
     ? [{ address: hostname, family: literalFamily }]
@@ -147,7 +147,7 @@ async function rateLimit(ip) {
   if (redisUrl && redisToken) {
     const key = "targetbud:seo:rate:" + createHash("sha256").update(ip).digest("hex");
     try {
-      const response = await fetch(redisUrl.replace(/\\/$/, "") + "/pipeline", {
+      const response = await fetch(redisUrl.replace(/\/$/, "") + "/pipeline", {
         method: "POST",
         headers: { Authorization: "Bearer " + redisToken, "Content-Type": "application/json" },
         body: JSON.stringify([["INCR", key], ["EXPIRE", key, 60]]),
