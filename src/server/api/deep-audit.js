@@ -117,18 +117,23 @@ async function quotaIdentity(req,ip){
   return "ip:"+ip;
 }
 async function reserveDaily(identity){
-  const redis=process.env.UPSTASH_REDIS_REST_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN;
-  const key="targetbud:seo:deep:daily:"+createHash("sha256").update(identity).digest("hex");
-  if(redis&&token){try{const r=await fetch(redis.replace(/\/$/,"")+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify([["SET",key,"1","EX",900,"NX"]]),signal:AbortSignal.timeout(2500)});if(!r.ok)return {allowed:null,key};const d=await r.json();return {allowed:d?.[0]?.result==="OK",key}}catch{return {allowed:null,key}}}
-  if((process.env.TARGETBUD_ENV==="production"||process.env.VERCEL_ENV==="production"))return {allowed:null,key};
-  const now=Date.now();for(const [k,v] of dailyFallback)if(v.until<=now)dailyFallback.delete(k);
-  const old=dailyFallback.get(key);if(old)return {allowed:false,key};
-  dailyFallback.set(key,{until:now+900000});return {allowed:true,key};
+  const base=String(process.env.SUPABASE_URL||"").replace(/\/$/,"");
+  const service=process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if(!base||!service)return {allowed:null,key:null};
+  const identity_hash=createHash("sha256").update(identity).digest("hex");
+  const usage_date=new Date().toISOString().slice(0,10);
+  const r=await fetch(base+"/rest/v1/seo_deep_audit_usage",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify({identity_hash,usage_date}),signal:AbortSignal.timeout(4000)});
+  if(r.status===409)return {allowed:false,key:{identity_hash,usage_date}};
+  if(!r.ok)return {allowed:null,key:{identity_hash,usage_date}};
+  return {allowed:true,key:{identity_hash,usage_date}};
 }
 async function finishDaily(key,success){
-  const redis=process.env.UPSTASH_REDIS_REST_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN;
-  if(redis&&token){const cmd=success?["SET",key,"1","EX",86400]:["DEL",key];await fetch(redis.replace(/\/$/,"")+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify([cmd]),signal:AbortSignal.timeout(2500)}).catch(()=>{});return}
-  if(!success)dailyFallback.delete(key);else dailyFallback.set(key,{until:Date.now()+86400000});
+  if(success||!key)return;
+  const base=String(process.env.SUPABASE_URL||"").replace(/\/$/,"");
+  const service=process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if(!base||!service)return;
+  const q=new URLSearchParams({identity_hash:"eq."+key.identity_hash,usage_date:"eq."+key.usage_date});
+  await fetch(base+"/rest/v1/seo_deep_audit_usage?"+q,{method:"DELETE",headers:{apikey:service,Authorization:"Bearer "+service},signal:AbortSignal.timeout(4000)}).catch(()=>{});
 }
 async function readJobControl(jobId,workerToken){
   const base=String(process.env.SUPABASE_URL||"").replace(/\/$/,""),key=process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -163,7 +168,7 @@ export default async function handler(req,res){
   }
   let dailyKey=null,dailyCommitted=false;
   if(!internal){
-    const allowed=await rate(ip);if(allowed===null)return res.status(503).json({error:"Deep audit is temporarily unavailable."});if(!allowed)return res.status(429).json({error:"Audit limit reached; try again in a minute."});
+    const allowed=req.cloudflareRateLimitApplied?true:await rate(ip);if(allowed===null)return res.status(503).json({error:"Deep audit is temporarily unavailable."});if(!allowed)return res.status(429).json({error:"Audit limit reached; try again in a minute."});
     const quota=await reserveDaily(await quotaIdentity(req,ip));if(quota.allowed===null)return res.status(503).json({error:"Daily crawl limits are temporarily unavailable."});if(!quota.allowed)return res.status(429).json({error:"You have used your one deep crawl for the last 24 hours. Try again tomorrow."});dailyKey=quota.key;
   }
   if(active>=1){if(dailyKey)await finishDaily(dailyKey,false);dailyKey=null;return res.status(503).json({error:"A deep audit is already running. Try again shortly."});}active++;
