@@ -1,8 +1,10 @@
 {
   "rewrites": [
-    {
-      "source": "/((?!assets/).*)",
-      "destination": "/"
-    }
+    { "source": "/tools/seo-analyzer", "destination": "/seo-analyzer.html" },
+    { "source": "/((?!assets/|api/).*)", "destination": "/" }
+  ],
+  "headers": [
+    { "source": "/tools/seo-analyzer", "headers": [{ "key": "X-Robots-Tag", "value": "index, follow" }] },
+    { "source": "/api/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }
   ]
 }
