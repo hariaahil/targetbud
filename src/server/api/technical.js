@@ -84,7 +84,7 @@ async function safeGet(raw) {
 
 function extractLinks(html, base) {
   const found = new Set();
-  for (const match of html.matchAll(/<a\\b[^>]*href\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))[^>]*>/gi)) {
+  for (const match of html.matchAll(/<a\b[^>]*href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>/gi)) {
     const raw = (match[1] || match[2] || match[3] || "").trim();
     if (!raw || raw.startsWith("#") || /^(mailto:|tel:|javascript:|data:)/i.test(raw)) continue;
     try {
@@ -105,7 +105,7 @@ async function rateLimit(ip) {
   if (redisUrl && redisToken) {
     const key = "targetbud:seo:technical:" + createHash("sha256").update(ip).digest("hex");
     try {
-      const response = await fetch(redisUrl.replace(/\\/$/, "") + "/pipeline", {
+      const response = await fetch(redisUrl.replace(/\/$/, "") + "/pipeline", {
         method: "POST",
         headers: { Authorization: "Bearer " + redisToken, "Content-Type": "application/json" },
         body: JSON.stringify([["INCR", key], ["EXPIRE", key, 60]]),
@@ -161,9 +161,9 @@ export default async function handler(req, res) {
     const sitemap = sitemapResult.status === "fulfilled" ? sitemapResult.value : null;
     const robotsText = robots?.body || "";
     const sitemapText = sitemap?.body || "";
-    const sitemapRefs = [...robotsText.matchAll(/^\\s*Sitemap:\\s*(\\S+)/gim)].map(m => m[1]);
+    const sitemapRefs = [...robotsText.matchAll(/^\s*Sitemap:\s*(\S+)/gim)].map(m => m[1]);
     const sitemapValid = !!sitemap && sitemap.status >= 200 && sitemap.status < 300 &&
-      /<\\?xml|<urlset|<sitemapindex/i.test(sitemapText);
+      /<\?xml|<urlset|<sitemapindex/i.test(sitemapText);
     const links = extractLinks(page.body, page.finalUrl);
     const linkResults = [];
     for (const link of links) {
@@ -177,7 +177,7 @@ export default async function handler(req, res) {
     const checks = [
       { name: "Page HTTP status", status: page.status >= 200 && page.status < 300 ? "good" : "bad", detail: "Final response returned HTTP " + page.status + "." },
       { name: "HTTPS", status: new URL(page.finalUrl).protocol === "https:" ? "good" : "warn", detail: new URL(page.finalUrl).protocol === "https:" ? "The final page uses HTTPS." : "The final page uses HTTP, not HTTPS." },
-      { name: "Redirect destination", status: page.finalUrl.replace(/\\/$/, "") === input.toString().replace(/\\/$/, "") ? "good" : "warn", detail: page.finalUrl === input.toString() ? "No redirect was needed." : "The page resolves to " + page.finalUrl },
+      { name: "Redirect destination", status: page.finalUrl.replace(/\/$/, "") === input.toString().replace(/\/$/, "") ? "good" : "warn", detail: page.finalUrl === input.toString() ? "No redirect was needed." : "The page resolves to " + page.finalUrl },
       { name: "robots.txt", status: robots && robots.status === 200 ? "good" : "warn", detail: robots ? "robots.txt returned HTTP " + robots.status + "." : "robots.txt could not be retrieved." },
       { name: "XML sitemap", status: sitemapValid ? "good" : "warn", detail: sitemapValid ? "A sitemap.xml file with sitemap markup was found." : sitemap ? "sitemap.xml returned content that did not look like a valid sitemap." : "No sitemap.xml was found at the site root." },
       { name: "Internal link sample", status: linkResults.some(x => !x.ok) ? "warn" : "good", detail: linkResults.length + " same-origin links sampled; " + linkResults.filter(x => !x.ok).length + " could not be fetched successfully." }
