@@ -16,7 +16,7 @@ if(req.method==="POST"&&req.body?.action==="send-agency-client"){
  const clients=await db("seo_agency_clients?id=eq."+clientId+"&agency_id=eq."+agency.id+"&active=eq.true&select=*&limit=1");const client=clients[0];if(!client)return res.status(404).json({error:"Active client website not found."});
  if(!client.contact_email)return res.status(400).json({error:"Add a report recipient email to this client first."});
  const audits=await db("seo_audit_history?user_id=eq."+u.id+"&url=ilike."+encodeURIComponent("%"+client.domain+"%")+"&select=url,score,summary,checked_at&order=checked_at.desc&limit=30");
- const latestAudit=audits.find(row=>auditMatchesDomain(row.url,client.domain))
+ const latestAudit=audits.find(row=>auditMatchesDomain(row.url,client.domain));
  if(!latestAudit)return res.status(404).json({error:"No saved SEO audit exists for this client domain yet. Run and save an audit first."});
  const branding={brandName:client.report_brand_name||agency.name,logoUrl:client.report_logo_url||agency.logo_url,primaryColor:client.report_primary_color||agency.primary_color};
  const claimedAt=new Date().toISOString(),cutoff=new Date(Date.now()-6*60*60*1000).toISOString(),previousSentAt=client.last_report_sent_at||null;
