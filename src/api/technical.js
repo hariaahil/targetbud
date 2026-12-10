@@ -2,10 +2,14 @@ import dns from "node:dns/promises";
 import http from "node:http";
 import https from "node:https";
 import net from "node:net";
+import { createHash } from "node:crypto";
 
 const MAX_BYTES = 600_000;
 const TIMEOUT_MS = 6000;
 const MAX_LINKS = 8;
+const MAX_REQUESTS = 24;
+const rateBuckets = new Map();
+let activeAudits = 0;
 
 function publicIp(ip, family) {
   if (family === 4) {
@@ -95,6 +99,37 @@ function extractLinks(html, base) {
   return [...found];
 }
 
+async function rateLimit(ip) {
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (redisUrl && redisToken) {
+    const key = "targetbud:seo:technical:" + createHash("sha256").update(ip).digest("hex");
+    try {
+      const response = await fetch(redisUrl.replace(/\\/$/, "") + "/pipeline", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + redisToken, "Content-Type": "application/json" },
+        body: JSON.stringify([["INCR", key], ["EXPIRE", key, 60]]),
+        signal: AbortSignal.timeout(2500)
+      });
+      if (!response.ok) return null;
+      const result = await response.json();
+      const count = Number(result?.[0]?.result);
+      return Number.isFinite(count) ? count <= MAX_REQUESTS : null;
+    } catch { return null; }
+  }
+  if (process.env.VERCEL_ENV === "production") return null;
+  const now = Date.now();
+  for (const [key, bucket] of rateBuckets) if (bucket.resetAt <= now) rateBuckets.delete(key);
+  const bucket = rateBuckets.get(ip);
+  if (!bucket || bucket.resetAt <= now) {
+    rateBuckets.set(ip, { count: 1, resetAt: now + 60_000 });
+    return true;
+  }
+  if (bucket.count >= MAX_REQUESTS) return false;
+  bucket.count += 1;
+  return true;
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -103,6 +138,13 @@ export default async function handler(req, res) {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed." });
   }
+  const forwarded = String(req.headers["x-vercel-forwarded-for"] || req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  const ip = forwarded || req.socket?.remoteAddress || "unknown";
+  const allowed = await rateLimit(ip);
+  if (allowed === null) return res.status(503).json({ error: "The technical analyzer is temporarily unavailable." });
+  if (!allowed) return res.status(429).json({ error: "Too many technical audits. Please wait a minute and try again." });
+  if (activeAudits >= 2) return res.status(503).json({ error: "The technical analyzer is busy. Please try again shortly." });
+  activeAudits += 1;
   try {
     const raw = req.body?.url;
     if (typeof raw !== "string" || raw.length > 2048) return res.status(400).json({ error: "Enter a valid website URL." });
@@ -150,5 +192,7 @@ export default async function handler(req, res) {
     });
   } catch (error) {
     return res.status(502).json({ error: "Technical audit could not complete: " + (error.message || "Unknown error") });
+  } finally {
+    activeAudits = Math.max(0, activeAudits - 1);
   }
 }
