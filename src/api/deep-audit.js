@@ -177,7 +177,8 @@ export default async function handler(req,res){
       if(internal){const done=pages.length+failures.length;await writeJobProgress(jobId,workerToken,Math.min(92,15+Math.round(done/pageLimit*77)),"Scanned "+done+" of up to "+pageLimit+" pages")}
     }
     const duplicate=(field)=>{const map=new Map();for(const p of pages){const v=(p[field]||"").toLowerCase().trim();if(v){if(!map.has(v))map.set(v,[]);map.get(v).push(p.url)}}return [...map.entries()].filter(([,urls])=>urls.length>1).map(([value,urls])=>({value,urls}))};
-    const malformedSchema=pages.flatMap(p=>p.structuredData.filter(x=>!x.valid).map(x=>({url:p.url,issue:x.type})));\n    const schemaFindings=pages.flatMap(p=>p.schemaDiagnostics.missingRequired.map(x=>({url:p.url,type:x.type,missingProperty:x.property})));
+    const malformedSchema=pages.flatMap(p=>p.structuredData.filter(x=>!x.valid).map(x=>({url:p.url,issue:x.type}))); 
+    const schemaFindings=pages.flatMap(p=>p.schemaDiagnostics.missingRequired.map(x=>({url:p.url,type:x.type,missingProperty:x.property})));
     const missingHreflang=pages.filter(p=>p.hreflang.length===0).map(p=>p.url);
     const psiKey=process.env.GOOGLE_PAGESPEED_API_KEY;
     let performance=null;
