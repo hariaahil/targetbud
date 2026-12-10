@@ -1,7 +1,5 @@
-import { createHash } from "node:crypto";
-
-const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
-const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+const supabaseUrl = String(process.env.SUPABASE_URL || "").replace(/\/$/, "");
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const timeout = (ms = 12000) => AbortSignal.timeout(ms);
 
 function normalizeResults(rows, provider) {
@@ -20,43 +18,20 @@ function normalizeResults(rows, provider) {
   }).filter(r => r.url.startsWith("https://") || r.url.startsWith("http://"));
 }
 
-async function redisCommand(command) {
-  if (!redisUrl || !redisToken) {
-    if ((process.env.TARGETBUD_ENV === "production" || process.env.VERCEL_ENV === "production")) throw new Error("SERP usage controls are unavailable.");
-    return null;
-  }
-  const response = await fetch(redisUrl.replace(/\/$/, "") + "/pipeline", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + redisToken, "Content-Type": "application/json" },
-    body: JSON.stringify([command]),
-    signal: timeout(3000)
-  });
-  if (!response.ok) throw new Error("SERP usage controls are unavailable.");
-  const data = await response.json();
-  return data?.[0]?.result ?? null;
-}
-
 async function reserveMonthly(provider, limit) {
-  const month = new Date().toISOString().slice(0, 7);
-  const key = "targetbud:serp:monthly:" + provider + ":" + month;
-  const count = Number(await redisCommand(["INCR", key]));
-  if (!Number.isFinite(count)) throw new Error("SERP usage controls are unavailable.");
-  if (count === 1) await redisCommand(["EXPIRE", key, 60 * 60 * 24 * 40]);
-  if (count > limit) {
-    await redisCommand(["DECR", key]);
-    return false;
-  }
-  return true;
+  if (!supabaseUrl || !serviceKey) throw new Error("SERP usage controls are not configured.");
+  const response = await fetch(supabaseUrl + "/rest/v1/rpc/reserve_seo_serp_monthly_usage", {
+    method: "POST",
+    headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_provider: provider, p_month_start: new Date().toISOString().slice(0, 7) + "-01", p_limit: limit }),
+    signal: timeout(4000)
+  });
+  if (!response.ok) throw new Error("SERP monthly usage controls are unavailable.");
+  return (await response.json()) === true;
 }
 
 async function rateLimit(req) {
-  const rawIp = String(req.headers["x-vercel-forwarded-for"] || req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
-  const ipHash = createHash("sha256").update(rawIp).digest("hex").slice(0, 32);
-  const key = "targetbud:serp:ip:" + ipHash + ":" + new Date().toISOString().slice(0, 10);
-  const count = Number(await redisCommand(["INCR", key]));
-  if (!Number.isFinite(count)) return null;
-  if (count === 1) await redisCommand(["EXPIRE", key, 60 * 60 * 30]);
-  return count <= 3;
+  return req.cloudflareRateLimitApplied ? true : null;
 }
 
 async function brightData(query, country, language, device) {
