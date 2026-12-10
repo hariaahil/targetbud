@@ -10,7 +10,9 @@
   },
   "previews": {},
   "compatibility_flags": [
-    "global_fetch_strictly_public"
+    "global_fetch_strictly_public",
+    "nodejs_compat",
+    "nodejs_compat_populate_process_env"
   ],
   "ratelimits": [
     {
@@ -21,5 +23,8 @@
         "period": 60
       }
     }
-  ]
+  ],
+  "vars": {
+    "TARGETBUD_ENV": "production"
+  }
 }
