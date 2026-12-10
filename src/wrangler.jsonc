@@ -26,5 +26,12 @@
   ],
   "vars": {
     "TARGETBUD_ENV": "production"
+  },
+  "triggers": {
+    "crons": [
+      "*/5 * * * *",
+      "0 2 * * *",
+      "0 3 * * *"
+    ]
   }
 }
