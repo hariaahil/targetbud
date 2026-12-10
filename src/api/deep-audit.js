@@ -4,7 +4,7 @@ import https from "node:https";
 import net from "node:net";
 import { createHash } from "node:crypto";
 
-const TIMEOUT = 7000, MAX_BYTES = 900000, MAX_PAGES = 15, MAX_REQUESTS = 24;
+const TIMEOUT = 7000, MAX_BYTES = 900000, MAX_PAGES = 8, MAX_REQUESTS = 24;
 const buckets = new Map();
 let active = 0;
 
