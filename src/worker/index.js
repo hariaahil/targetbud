@@ -1,5 +1,11 @@
 const MAIN_HOST = "targetbud.com";
 const SEO_HOST = "seo.targetbud.com";
+const WORKERS_DEV_HOST = "targetbud.thari6262.workers.dev";
+
+function isAllowedHost(hostname) {
+  return hostname === MAIN_HOST || hostname === "www.targetbud.com" || hostname === SEO_HOST ||
+    hostname === WORKERS_DEV_HOST || /^[a-z0-9-]+-targetbud\\.thari6262\\.workers\\.dev$/.test(hostname);
+}
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -21,6 +27,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const hostname = url.hostname.toLowerCase();
+    if (!isAllowedHost(hostname)) return new Response("Unknown TargetBud host", { status: 404 });
 
     if (url.pathname === "/health") {
       return json({ ok: true, service: "targetbud-edge", release: "cloudflare-host-router" });
@@ -38,10 +45,6 @@ export default {
     }
 
     const isSeoHost = hostname === SEO_HOST;
-    const isMainHost = hostname === MAIN_HOST || hostname === "www.targetbud.com";
-    if (!isSeoHost && !isMainHost && !hostname.endsWith(".workers.dev")) {
-      return new Response("Unknown TargetBud host", { status: 404 });
-    }
 
     const assetUrl = new URL(request.url);
     if (isDocumentNavigation(request) && (assetUrl.pathname === "/" || !assetUrl.pathname.split("/").pop().includes("."))) {
