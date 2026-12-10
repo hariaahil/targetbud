@@ -1,23 +1,20 @@
-import dns from "node:dns/promises";
-import net from "node:net";
 import { createSign } from "node:crypto";
 
-function isPublic(ip, family) {
-  if (family === 4) {
-    const p = ip.split(".").map(Number); if (p.length !== 4 || p.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return false;
-    const [a,b,c] = p;
-    return !(a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && (b === 0 || b === 168)) || (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) || (a === 203 && b === 0) || (a === 192 && b === 0 && c === 2));
-  }
-  const v = ip.toLowerCase().split("%")[0];
-  return family === 6 && /^[23][0-9a-f]{3}:/.test(v) && !v.startsWith("2001:db8:") && !v.startsWith("2001:10:") && !v.startsWith("2002:");
-}
 async function assertPublic(raw) {
-  const u = new URL(raw);
-  if (!["http:", "https:"].includes(u.protocol) || u.username || u.password || (u.port && !((u.protocol === "http:" && u.port === "80") || (u.protocol === "https:" && u.port === "443")))) throw new Error("Only public HTTP(S) URLs on standard ports are supported.");
-  if (u.hostname === "localhost" || u.hostname.endsWith(".localhost") || u.hostname.endsWith(".local")) throw new Error("Private hosts are not allowed.");
-  const family = net.isIP(u.hostname), rows = family ? [{ address: u.hostname, family }] : await dns.lookup(u.hostname, { all: true, verbatim: true });
-  if (!rows.length || rows.some(x => !isPublic(x.address, x.family))) throw new Error("Private or reserved network addresses are not allowed.");
-  return u;
+  let url;
+  try { url = new URL(raw); } catch { throw new Error("Enter a valid URL."); }
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
+      (url.port && !((url.protocol === "http:" && url.port === "80") || (url.protocol === "https:" && url.port === "443")))) {
+    throw new Error("Only public HTTP(S) URLs on standard ports are supported.");
+  }
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+      host.endsWith(".internal") || host.endsWith(".test") || host.endsWith(".invalid") ||
+      host.endsWith(".example") || host.endsWith(".onion") || host.endsWith(".arpa") ||
+      /^[0-9.]+$/.test(host) || host.includes(":")) {
+    throw new Error("Only publicly accessible domain names can be analyzed.");
+  }
+  return url;
 }
 function b64(value) { return Buffer.from(typeof value === "string" ? value : JSON.stringify(value)).toString("base64url"); }
 async function googleAccessToken() {
@@ -94,19 +91,9 @@ async function rateLimit(req) {
   const now=Date.now();for(const [k,v] of requestBuckets)if(v.until<=now)requestBuckets.delete(k);
   const b=requestBuckets.get(ip);if(!b||b.until<=now){requestBuckets.set(ip,{n:1,until:now+60000});return true}if(b.n>=6)return false;b.n++;return true;
 }
-async function renderWithBrowserless(url) {
-  const token = process.env.BROWSERLESS_TOKEN;
-  if (!token) return { configured: false, message: "JavaScript rendering is optional and requires BROWSERLESS_TOKEN. The standard crawl remains HTML-only." };
-  const endpoint = new URL("https://chrome.browserless.io/content");
-  endpoint.searchParams.set("token", token);
-  const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: url.toString(), gotoOptions: { waitUntil: "networkidle2", timeout: 12000 } }), signal: AbortSignal.timeout(18000) });
-  if (!response.ok) throw new Error("Browser rendering provider returned HTTP " + response.status + ".");
-  const html = await response.text();
-  if (html.length > 1500000) throw new Error("Rendered page exceeded the 1.5 MB limit.");
-  const clean = html.replace(/<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<[^>]+>/gi, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
-  const title = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, "").trim() || "";
-  const h1 = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)].map(m => m[1].replace(/<[^>]+>/g, "").trim()).filter(Boolean);
-  return { configured: true, title, h1, wordCount: (clean.match(/[\p{L}\p{N}]{2,}/gu) || []).length, renderedHtmlBytes: Buffer.byteLength(html), note: "Rendered snapshot from a headless browser. Dynamic pages may vary by consent, location and session." };
+async function renderWithBrowserless(_url) {
+  // Disabled on Workers until the browser provider confirms public-only egress.
+  return { configured: false, message: "Remote browser rendering is disabled until provider-side SSRF protections are verified." };
 }
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
