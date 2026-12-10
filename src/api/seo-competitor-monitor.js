@@ -83,7 +83,7 @@ export default async function handler(req, res) {
   res.setHeader("X-Content-Type-Options", "nosniff");
   if (req.method === "GET" && process.env.CRON_SECRET && req.headers.authorization === "Bearer " + process.env.CRON_SECRET) {
     try {
-      const due = await db("seo_competitor_projects?active=eq.true&frequency=neq.manual&next_run_at=lte." + encodeURIComponent(new Date().toISOString()) + "&select=*&order=next_run_at.asc&limit=10");
+      const due = await db("seo_competitor_projects?active=eq.true&frequency=neq.manual&next_run_at=lte." + encodeURIComponent(new Date().toISOString()) + "&select=*&order=next_run_at.asc&limit=2");
       let checked = 0, failed = 0;
       for (const project of due) {
         try {
