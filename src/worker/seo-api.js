@@ -84,7 +84,6 @@ async function safeGet(rawUrl, maxBytes = MAX_HTML_BYTES) {
       url = parseTarget(new URL(location, url).toString());
       continue;
     }
-    if (!response.ok) throw new Error("Website returned HTTP " + response.status + ".");
     const contentType = response.headers.get("content-type") || "";
     if (!/text\/html|application\/xhtml\+xml/i.test(contentType)) {
       throw new Error("The URL did not return an HTML page.");
@@ -118,7 +117,7 @@ function meta(html, key, value) {
   return "";
 }
 
-function analyzeHtml(html, url, headers) {
+function analyzeHtml(html, url, headers, status) {
   const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
   const title = titleMatch ? decode(titleMatch[1].replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ") : "";
   const description = meta(html, "name", "description");
@@ -152,7 +151,7 @@ function analyzeHtml(html, url, headers) {
   ];
   return {
     url, checkedAt: new Date().toISOString(), checks,
-    page: { title, description, h1Count: h1.length, imageCount: images.length, imagesWithoutAlt: missingAlt,
+    page: { status, title, description, h1Count: h1.length, imageCount: images.length, imagesWithoutAlt: missingAlt,
       canonical, robots: robots || "Not specified", ogTitle, ogDescription, viewport, htmlLang, h2Count,
       structuredData, responseRobots: headers.get("x-robots-tag") || "" }
   };
@@ -194,7 +193,7 @@ async function technicalAudit(rawUrl) {
     }
   }));
   const checks = [
-    { name: "Page HTTP status", status: "good", detail: "Final response returned HTTP " + page.status + "." },
+    { name: "Page HTTP status", status: page.status >= 200 && page.status < 400 ? "good" : "bad", detail: "Final response returned HTTP " + page.status + "." },
     { name: "HTTPS", status: new URL(page.url).protocol === "https:" ? "good" : "warn", detail: new URL(page.url).protocol === "https:" ? "The final page uses HTTPS." : "The final page uses HTTP, not HTTPS." },
     { name: "Redirect destination", status: page.url.replace(/\/$/, "") === rawUrl.replace(/\/$/, "") ? "good" : "warn", detail: "The page resolves to " + page.url },
     { name: "robots.txt", status: robots?.status === 200 ? "good" : "warn", detail: robots ? "robots.txt returned HTTP " + robots.status + "." : "robots.txt could not be retrieved." },
@@ -277,7 +276,7 @@ export async function handleSeoApi(request, env, ctx) {
     if (url.pathname === "/api/analyze") {
       const target = parseTarget(body?.url);
       const page = await safeGet(target.toString());
-      return json(analyzeHtml(page.html, page.url, page.headers));
+      return json(analyzeHtml(page.html, page.url, page.headers, page.status));
     }
     const target = parseTarget(body?.url);
     return json(await technicalAudit(target.toString()));
