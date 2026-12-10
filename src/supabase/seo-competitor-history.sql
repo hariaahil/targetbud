@@ -43,3 +43,5 @@ revoke insert, update, delete on public.seo_competitor_projects from authenticat
 revoke insert, update, delete on public.seo_competitor_snapshots from authenticated;
 grant select on public.seo_competitor_projects to authenticated;
 grant select on public.seo_competitor_snapshots to authenticated;
+grant select, insert, update, delete on public.seo_competitor_projects to service_role;
+grant select, insert, update, delete on public.seo_competitor_snapshots to service_role;
