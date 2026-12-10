@@ -1,3 +1,4 @@
+import {hasCronBearer} from "./seo-agency-utils.js";
 import { createHash } from "node:crypto";
 const supa=process.env.SUPABASE_URL,anon=process.env.SUPABASE_ANON_KEY,service=process.env.SUPABASE_SERVICE_ROLE_KEY;
 const timeout=()=>AbortSignal.timeout(12000);
@@ -9,7 +10,7 @@ export default async function handler(req,res){
 res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
 if(!supa||!anon||!service)return res.status(503).json({error:"Configure Supabase server credentials and run the SEO tracking SQL migration."});
 try{
-if(req.method==="GET"&&process.env.CRON_SECRET&&req.headers.authorization==="Bearer "+process.env.CRON_SECRET){
+if(req.method==="GET"&&hasCronBearer(req,process.env.CRON_SECRET)){
 if(!process.env.CRON_SECRET||req.headers.authorization!=="Bearer "+process.env.CRON_SECRET)return res.status(401).json({error:"Unauthorized cron request."});
 if(!process.env.SERPAPI_API_KEY)return res.status(503).json({error:"SERPAPI_API_KEY is required for scheduled rank tracking."});
 const items=await supaFetch("seo_tracked_keywords?active=eq.true&select=*&order=created_at.asc");
