@@ -358,3 +358,37 @@ Completed crawl jobs now receive a prioritized, evidence-linked SEO action plan 
 - **Vercel plan blocker:** the connected team is on Hobby. Its Cron Jobs support only once-daily execution; the current app config includes a five-minute crawl worker and fifteen-minute competitor monitor. Those sub-daily schedules cannot be relied on with this plan. Keep the current functionality intact; use Vercel Pro or an external scheduler before enabling production background processing.
 - Not executed: authenticated API integration tests, cross-account isolation tests, worker lease/retry and pause/cancel runtime tests, live DataForSEO/SERPAPI/Google/Resend/PageSpeed provider tests, scheduled invocation tests and browser end-to-end tests. These require deployed preview/runtime credentials and provider access.
 - Release decision: **not release-ready** until the Hobby scheduling constraint is resolved and runtime/security integration tests pass. PR #4 remains draft/open. No merge, production deployment or promotion was performed.
+
+
+## Current deployment architecture decision (2026-12-10)
+
+### Public URLs and deployment model
+- One production Cloudflare Worker named `targetbud` serves both public hostnames:
+  - `https://targetbud.com` — primary TargetBud / SiteForge application.
+  - `https://seo.targetbud.com` — SEO Analyzer application.
+- Both hostnames are built from the same repository and same production deployment.
+- The Worker selects the SEO Analyzer HTML entry when the request host is `seo.targetbud.com`; shared static assets and API endpoints are served by the same Worker.
+- Preview work is isolated on the `cloudflare/seo-launch` branch. Feature branches must open PRs targeting `cloudflare/seo-launch`; preview validation happens before approval to promote to `main`.
+- `main` remains the production branch. Never configure the production deployment to deploy from `cloudflare/seo-launch`.
+- Do not change production DNS, attach custom domains, deploy to production, or merge into `main` until both hostnames and their critical journeys have passed preview validation and the user explicitly approves promotion.
+
+### Current integration status
+- SiteForge remains the primary `src/index.html` entry point.
+- SEO Analyzer is a second Vite HTML entry at `src/seo-analyzer.html`.
+- `src/worker/index.js` routes the SEO hostname root and `/tools/seo-analyzer` to `/seo-analyzer.html`; the root hostname continues to use the SiteForge SPA.
+- `src/wrangler.jsonc` must use Worker name `targetbud` for the single-production-Worker architecture.
+- This integration is in PR #5 targeting `cloudflare/seo-launch`. PR #5 must not be merged without explicit user approval.
+- A Cloudflare preview build was manually requested for branch `fix/cloudflare-worker-config`, but initialization reported `unable to verify Worker`. This is a blocked preview, not a successful deployment. Investigate the Worker Build configuration / script verification before retrying.
+- The current Cloudflare Workers Builds configuration was observed with production branch `cloudflare/seo-launch`. This is not the desired final state. Correct it to production branch `main` only with a safe plan that does not trigger an unapproved production deployment; use `cloudflare/seo-launch` for previews.
+- Do not retry Vercel deployments while the Hobby build quota returns 402. The Vercel statuses on this PR currently fail due to the build-rate limit; this does not establish a Cloudflare build result.
+- Existing DNS records have not been changed. Root `targetbud.com` still points to the previous hosting IP; `seo.targetbud.com` has not yet been created/attached. Preserve all current DNS records until preview is verified.
+
+### Required release checklist
+1. Fix Cloudflare preview build initialization and confirm the preview build runs from the PR branch without publishing production.
+2. Confirm the Vite build emits both `dist/index.html` and `dist/seo-analyzer.html`.
+3. Test SiteForge root, authentication, templates, dashboard/editor routes and public storefront behavior.
+4. Test SEO hostname routing, SEO HTML, shared assets, `/api/health` and `/api/analyze`.
+5. Review API security: current Worker analyzer uses fetch-based URL validation and is not equivalent to the Node API's DNS-pinned SSRF controls. Do not expose it publicly until DNS-rebinding/private-address egress protection is verified.
+6. Configure Cloudflare production branch as `main` and preview branch as `cloudflare/seo-launch`, without triggering production prematurely.
+7. Attach both custom hostnames to the same Worker and update DNS only after the user approves production promotion.
+8. Merge PR #5 to the preview branch only after preview validation and user approval. Promote to `main` only after separate explicit approval.
