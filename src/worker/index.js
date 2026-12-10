@@ -26,7 +26,7 @@ function isDocumentNavigation(request) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const hostname = url.hostname.toLowerCase();
     if (!isAllowedHost(hostname)) return new Response("Unknown TargetBud host", { status: 404 });
@@ -36,7 +36,7 @@ export default {
     }
 
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
-      return handleSeoApi(request, env);
+      return handleSeoApi(request, env, ctx);
     }
 
     if (!env.ASSETS || typeof env.ASSETS.fetch !== "function") {
@@ -61,5 +61,23 @@ export default {
       statusText: response.statusText,
       headers
     });
+  },
+
+  async scheduled(controller, env, ctx) {
+    if (!env.CRON_SECRET || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return;
+    const headers = { authorization: "Bearer " + env.CRON_SECRET };
+    let request = null;
+    if (controller.cron === "*/5 * * * *") {
+      request = new Request("https://seo.targetbud.com/api/seo-crawl-worker", {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/json" },
+        body: "{}"
+      });
+    } else if (controller.cron === "0 2 * * *") {
+      request = new Request("https://seo.targetbud.com/api/seo-tracking", { headers });
+    } else if (controller.cron === "0 3 * * *") {
+      request = new Request("https://seo.targetbud.com/api/seo-report-delivery", { headers });
+    }
+    if (request) ctx.waitUntil(handleSeoApi(request, env, ctx));
   }
 };
