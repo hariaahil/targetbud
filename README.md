@@ -12,7 +12,7 @@ Older SiteForge-centric sections in this handover are retained as historical arc
   - `https://seo.targetbud.com/` — the SEO Analyzer application.
 - The parent homepage and SEO Analyzer are separate Vite HTML entries in the same build; SEO API endpoints remain server-side Vercel functions.
 - Host-based rewrites serve the SEO entry on the SEO hostname; the parent site serves the root hostname. Static assets and `/api/*` are shared.
-- `targetbud.com` and `seo.targetbud.com` must both be attached to the same production project before DNS is changed. DNS is externally hosted at GoDaddy; do not assume Cloudflare is authoritative.
+- `targetbud.com` and `seo.targetbud.com` are attached to the same Vercel project (`targetbud-platform`). The active authoritative DNS zone is Cloudflare. The apex still points to the previous A record and the SEO subdomain has no DNS record; update DNS only after the production deployment is ready.
 - `main` is the only production branch. Feature branches are validation-only and must never deploy to production.
 - Keep the existing `siteforge-admin` project and `siteforge.targetbud.com` domain untouched as historical infrastructure. Do not use SiteForge as the TargetBud homepage.
 - Do not deploy the Cloudflare Worker stub as the production SEO backend; its non-basic API paths currently return HTTP 501. The complete SEO API implementation is in `src/api` and `src/server/api` for Vercel Functions.
@@ -27,7 +27,7 @@ Older SiteForge-centric sections in this handover are retained as historical arc
 
 ## Non-negotiable architecture
 - One GitHub repository: `hariaahil/targetbud`
-- One existing Vercel project: `siteforge-admin`
+- One existing Vercel project: `siteforge-admin` (historical SiteForge; preserve) plus the unified TargetBud project `targetbud-platform`
 - One existing Supabase project (Mumbai region)
 - Keep the existing production deployment and Supabase data intact while migrating.
 - Canonical SiteForge domain: `https://siteforge.targetbud.com`
