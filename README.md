@@ -301,8 +301,8 @@ The feature branch now includes a historical organic competitor workspace:
 
 ### Phase 3 database and configuration
 
-1. `src/supabase/seo-competitor-history.sql` was applied to the connected Supabase project on December 10, 2026 as migration `seo_competitor_history`.
+1. `src/supabase/seo-competitor-history.sql` was applied to the connected Supabase project on December 10, 2026 as migration `20261210061633` (`seo_competitor_history`).
 2. Verification confirmed RLS on both tables, one owner-scoped SELECT policy per table, no anonymous SELECT, no authenticated direct writes, and service-role SELECT/INSERT access.
 3. DataForSEO credentials already used by the SEO research workspace are required: `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD`. Optional alert destination: `SEO_COMPETITOR_ALERT_WEBHOOK_URL` (server-side only).
-4. Vercel Cron is configured for `/api/seo-competitor-monitor` daily at 05:30 UTC. Only active Daily/Weekly projects whose next run is due are scanned; at most ten projects are processed per invocation.
+4. Vercel Cron is configured for `/api/seo-competitor-monitor` every 15 minutes at minute 0, 15, 30 and 45 UTC. Only active Daily/Weekly projects whose next run is due are scanned; at most two projects are processed per invocation to stay within the 60-second function budget.
 5. Build, authenticated API, DataForSEO provider, Cron, alert webhook and end-to-end runtime tests have not yet been run. Keep the PR draft until those checks pass.
