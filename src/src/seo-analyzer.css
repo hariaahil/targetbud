@@ -38,3 +38,19 @@
 .seo-action-item p{margin:7px 0;font-size:14px}
 .seo-action-url{overflow-wrap:anywhere;font-size:12px!important}
 .seo-action-plan>small{display:block;margin-top:12px;color:var(--seo-muted,#687386)}
+
+/* Phase 5: agency workspace and white-label client reports */
+.seo-agency-workspace{margin-top:22px}
+.seo-agency-heading,.seo-agency-client-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.seo-agency-heading h4{margin:5px 0}
+.seo-agency-heading p,.seo-agency-client-head p{color:var(--seo-muted,#687386);font-size:13px;margin:5px 0}
+.seo-agency-brand-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.seo-agency-brand-form label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--seo-text,#344054)}
+.seo-agency-brand-form input{min-width:0;width:100%;box-sizing:border-box}
+.seo-agency-brand-form input[type=color]{height:40px;padding:3px}
+.seo-agency-brand-form>button,.seo-agency-actions{align-self:end}
+.seo-agency-actions{display:flex;gap:8px;flex-wrap:wrap}
+.seo-agency-client{border:1px solid var(--seo-border,#dce2ea);border-radius:12px;padding:14px;margin:12px 0;background:var(--seo-card,#fff)}
+.seo-agency-client-head{align-items:center}
+.seo-agency-client-head p{overflow-wrap:anywhere}
+@media(max-width:640px){.seo-agency-brand-form{grid-template-columns:1fr}.seo-agency-actions button{flex:1}}
