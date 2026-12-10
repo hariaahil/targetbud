@@ -75,3 +75,6 @@ The deep crawl now parses JSON-LD and applies a small set of common required-pro
 ## Integration cost model
 
 The standard crawler and local structured-data linting do not require a paid data API. Google Search Console access is free. Browser rendering and DataForSEO keyword/backlink datasets can incur third-party charges. Keep those credentials disabled on the free tier until usage, pricing and subscription controls are ready.
+
+- Google URL Inspection API: with the Search Console service account configured, the report also checks Google's indexing verdict, coverage state, fetch and robots status, canonical URLs and last crawl timestamp for the submitted URL.
+- Chrome UX Report field metrics: when Google PageSpeed Insights returns field data, the report displays available page- or origin-level LCP, INP and CLS percentiles. Field data may be unavailable for low-traffic pages; Lighthouse lab results remain separate.
