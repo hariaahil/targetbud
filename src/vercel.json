@@ -1,10 +1,38 @@
 {
   "rewrites": [
-    { "source": "/tools/seo-analyzer", "destination": "/seo-analyzer.html" },
-    { "source": "/((?!assets/|api/).*)", "destination": "/" }
+    {
+      "source": "/tools/seo-analyzer",
+      "destination": "/seo-analyzer.html"
+    },
+    {
+      "source": "/((?!assets/|api/).*)",
+      "destination": "/"
+    }
   ],
   "headers": [
-    { "source": "/tools/seo-analyzer", "headers": [{ "key": "X-Robots-Tag", "value": "index, follow" }] },
-    { "source": "/api/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }
+    {
+      "source": "/tools/seo-analyzer",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "index, follow"
+        }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/seo-tracking",
+      "schedule": "0 3 * * *"
+    }
   ]
 }
