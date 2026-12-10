@@ -14,7 +14,7 @@ export default async function handler(req,res){
     const u=await user(req);if(!u?.id)return res.status(401).json({error:"Sign in to manage crawl jobs."});
     if(req.method==="GET"){
       const [jobs,schedules]=await Promise.all([
-        db("seo_crawl_jobs?user_id=eq."+u.id+"&select=id,url,page_limit,max_depth,status,progress,stage,error,created_at,started_at,completed_at,updated_at&order=created_at.desc&limit=30"),
+        db("seo_crawl_jobs?user_id=eq."+u.id+"&select=id,url,page_limit,max_depth,status,progress,stage,error,result,created_at,started_at,completed_at,updated_at&order=created_at.desc&limit=30"),
         db("seo_crawl_schedules?user_id=eq."+u.id+"&select=id,url,page_limit,max_depth,frequency,active,next_run_at,last_enqueued_at,created_at&order=created_at.desc&limit=10")
       ]);
       return res.status(200).json({jobs,schedules});
