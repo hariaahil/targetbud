@@ -1,3 +1,5 @@
+import { handleSeoApi } from "./seo-api.js";
+
 const MAIN_HOST = "targetbud.com";
 const SEO_HOST = "seo.targetbud.com";
 const WORKERS_DEV_HOST = "targetbud.thari6262.workers.dev";
@@ -34,10 +36,7 @@ export default {
     }
 
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
-      return json({
-        error: "api_migration_incomplete",
-        message: "The Cloudflare API migration is not complete. No legacy API handler is exposed through this Worker."
-      }, 503);
+      return handleSeoApi(request, env);
     }
 
     if (!env.ASSETS || typeof env.ASSETS.fetch !== "function") {
