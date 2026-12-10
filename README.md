@@ -18,12 +18,14 @@ TargetBud is a unified SaaS platform. SiteForge is its website-building module.
 - `/admin` — platform administration
 - `/dashboard` — customer workspace
 - `/builder/:siteId` — website editor
+- `/tools/seo-analyzer` — TargetBud SEO Analyzer (separate Vite HTML entry)
 
 ## Product modules
 1. Public SiteForge marketplace and template previews.
 2. Basic and Advanced website editor modes using one shared page model.
 3. Shared Commerce Engine for products, variants, inventory, carts, checkout, orders, refunds, shipping and customer accounts.
 4. Platform administration, tenant management, plans and analytics.
+5. TargetBud Advanced SEO Analyzer and research workspace (details and handoff status below).
 
 ## Existing infrastructure to preserve
 - Vercel project: `siteforge-admin` (Vite)
@@ -35,12 +37,186 @@ TargetBud is a unified SaaS platform. SiteForge is its website-building module.
 ## Migration / safety rules
 - Recover and inspect the existing source before replacing it.
 - Preserve current production behavior until the replacement is built and tested.
-- Never commit Supabase service-role keys, payment secrets, or customer data.
+- Never commit Supabase service-role keys, payment secrets, OAuth secrets, API credentials, or customer data.
 - Never store raw payment-card data; use provider tokenization and store provider references/status only.
 - Make schema changes through reviewed, additive migrations; preserve tenant isolation and RLS.
 - Verify build, authentication, public pages, tenant boundaries and commerce flows before production promotion.
 
+---
+
+# AI / developer handoff — TargetBud SEO Analyzer
+
+> Read this section before making any changes to the repository. It records the current working branch, non-negotiable instructions, completed work, known gaps, configuration dependencies and the next steps so another ChatGPT conversation or AI coding tool can continue without restarting or duplicating work.
+
+## Current working state
+
+- Repository: `hariaahil/targetbud`
+- Active development branch: `feature/targetbud-seo-analyzer`
+- Base branch: `main`
+- Last inspected comparison: feature branch was **101 commits ahead of main and 0 behind** at the time of inspection. Re-check GitHub before relying on this count.
+- Existing PR reference from project discussions: PR #4. Verify its live status before taking PR actions.
+- The SEO Analyzer is served at `/tools/seo-analyzer` using a separate Vite HTML entry. Existing SiteForge continues to use its original `index.html` and `src/main.jsx` entry.
+- Feature work must remain on `feature/targetbud-seo-analyzer` unless the project owner explicitly changes this instruction.
+
+## Critical instructions — do not violate
+
+1. **Do all SEO development on `feature/targetbud-seo-analyzer`.**
+2. **Do not modify, merge into, rebase, or push changes to `main`** unless the project owner explicitly authorizes it.
+3. **Do not deploy or promote to production.** No production deployment, alias change, or Vercel promotion until explicitly approved.
+4. Keep the existing SiteForge application, routes, Vercel project, Supabase project and production behavior untouched.
+5. Do not replace SiteForge files or its entry point to add SEO functionality. Keep the SEO Analyzer as its separate entry.
+6. Inspect the current branch and existing code before editing. Reuse existing modules; do not rebuild features that already exist.
+7. Make focused, additive changes. Preserve existing API contracts, authentication, RLS, tenant isolation, rate limits and SSRF protections.
+8. Never commit secrets. Provider credentials belong in server-side environment variables only; never expose them through `VITE_` variables.
+9. Update this README (or the relevant module documentation) when implementation/configuration status materially changes.
+10. Do not call a feature complete merely because source code exists. Distinguish **implemented in code**, **configured**, and **verified by tests/runtime**.
+11. Before any merge/release, run build and functional/security/integration checks and report exact results. Do not claim tests were run unless they were actually run.
+12. When continuing in a new AI chat/tool, first read this handoff, inspect the current branch/PR and recent commits, then verify the code before deciding what remains.
+
+## SEO Analyzer implementation map
+
+The SEO work is under the `src` project directory. Key files observed on the feature branch:
+
+- `src/SEO_ANALYZER.md` — module documentation, configuration requirements, safety boundaries and release checklist.
+- `src/seo-analyzer.html` — separate HTML entry.
+- `src/src/SeoAnalyzer.jsx` — analyzer UI.
+- `src/src/SeoSuitePanel.jsx` — advanced SEO workspace UI.
+- `src/src/seo-analyzer.css` — analyzer styles.
+- `src/src/seo-entry.jsx` — SEO entry point.
+- `src/api/analyze.js` — page analysis endpoint.
+- `src/api/technical.js` — technical SEO checks.
+- `src/api/deep-audit.js` — bounded multi-page crawl and audit.
+- `src/api/serp.js` — SERP lookup and provider normalization.
+- `src/api/seo-suite.js` — keyword research, competitors, content gaps, backlinks, local checks and map visibility.
+- `src/api/seo-enhancements.js` — optional advanced integrations such as Search Console, indexing and provider-backed data.
+- `src/api/seo-tracking.js` — authenticated keyword tracking, rank history, threshold controls and scheduled checks.
+- `src/api/seo-gbp.js` — optional Google Business Profile OAuth, locations and reviews.
+- `src/api/seo-history.js` — saved audit history.
+- `src/api/seo-report-delivery.js` — scheduled branded email/PDF report delivery.
+- `src/supabase/seo-audit-history.sql` — audit history schema and RLS.
+- `src/supabase/seo-tracking.sql` — tracked keywords, rank history and RLS.
+- `src/supabase/seo-integrations.sql` — Google Business Profile token storage and report subscriptions.
+- `src/vercel.json` — SEO route rewrites and scheduled cron definitions.
+- `src/vite.config.js` — multiple Vite HTML entries.
+
+Always fetch the latest branch version of a file before editing; this file map can become stale.
+
+## Completed / present in feature branch
+
+The following functionality was found in source during the December 10, 2026 branch review. The project owner also confirmed the latest implementation checkpoint below.
+
+### Core analyzer and crawl
+- Single-page on-page SEO analysis: title, description, headings, canonical, robots/noindex, Open Graph, viewport, image alt attributes, JSON-LD presence and language.
+- Technical checks: HTTP status, HTTPS, redirects, root robots.txt, sitemap and a small sample of same-origin links.
+- Bounded deep audit: discovers pages through sitemap and page links, analyzes up to **8 pages**, reports duplicate titles/descriptions and content/heading/structured-data signals.
+- Optional Google PageSpeed Insights mobile diagnostics and CrUX field data where available.
+- Read-only crawler with DNS/public-IP checks, redirect revalidation, request limits, timeouts and byte limits to reduce SSRF risk.
+
+### SERP and research workspace
+- Manual keyword SERP lookup with configured provider options (Bright Data, SerpApi, SearXNG fallback).
+- Keyword research and keyword clustering.
+- Competitor discovery.
+- Competitor keyword/content-gap analysis.
+- Backlink explorer and referring-domain samples.
+- Content optimizer (editorial heuristic, not a Google ranking score).
+- Local SEO on-page checklist.
+- Local Maps visibility snapshot using a configured SERP provider. This is a localized third-party snapshot, not an official Google local ranking grid/API.
+
+### Tracking and reporting
+- Signed-in users can save keyword/domain tracking pairs.
+- Rank history and latest-position comparison for the same keyword tracked across multiple domains.
+- Per-keyword alert thresholds: Off, Top 3, Top 5, Top 10, Top 20, Top 50 or Top 100.
+- Pause/resume tracking without deleting history.
+- Authenticated API controls for tracking settings.
+- CSV export for keyword research, competitor lists, content gaps, backlink samples, referring domains and local map results. CSV exports only include rows already returned to the browser.
+- Saved audit history and comparison between two saved audits for the same URL.
+- Google Business Profile OAuth connection, location listing and review reading (credential/API-access dependent).
+- Scheduled daily/weekly branded HTML email summaries with a generated PDF attachment (Resend, Supabase and Vercel Cron dependent).
+- Existing browser print-to-PDF report.
+
+### Latest owner-confirmed implementation checkpoint
+
+The project owner reported that the following work was implemented and committed to `feature/targetbud-seo-analyzer`:
+- Custom rank alerts: Off, Top 3, 5, 10, 20, 50 or 100 per tracked keyword.
+- Pause/resume keyword tracking without deleting ranking history.
+- CSV exports for keyword research, competitors, content gaps, backlinks and referring-domain results.
+- Authenticated tracking controls through the signed-in user's API.
+- Updated database migration, setup documentation and PR description.
+
+This checkpoint is consistent with the source inspected on the branch. Do not re-implement these features unless a fresh code review or test demonstrates a defect.
+
+## Known remaining development gaps
+
+These are the next practical development items identified during the branch review. Re-check the latest source and PR before starting because work may have progressed since this snapshot.
+
+1. **Configurable full-site crawler**
+   - Current deep crawler is bounded to a fixed maximum of 8 pages.
+   - Add user-configurable crawl depth and page limit with safe hard ceilings, per-user/IP quotas, concurrency and timeout/byte budgets.
+   - Make crawl scheduling configurable only after safe queueing, authorization and resource controls are designed.
+   - Preserve the existing SSRF defenses: public DNS/IP validation, pinned connections, redirect revalidation, standard ports only, size/time limits and no private/localhost targets.
+2. **Historical backlink monitoring**
+   - Explorer exists, but durable periodic backlink snapshots, added/lost link detection, history views and alerts were not confirmed.
+3. **Competitor history and richer comparisons**
+   - Competitor discovery and keyword-gap analysis exist.
+   - Tracked keyword positions can be compared across domains, but a dedicated historical competitor intelligence/reporting view was not confirmed.
+4. **White-label client reporting**
+   - Scheduled branded email/PDF delivery exists in code.
+   - Custom per-client logos, brand colors, layouts and client-facing report customization remain future enhancements.
+5. **Validation and release readiness**
+   - Full production build, endpoint/runtime checks, provider integration checks, Supabase migration/RLS verification, OAuth test, cron test, email/PDF delivery test, responsive UI test, security review and end-to-end tests were not verified in the branch inspection.
+   - The module documentation itself says the new modules had not yet completed build, runtime, provider, security or end-to-end validation in that implementation pass.
+
+## External configuration / integration dependencies
+
+Features that are present in code may remain unavailable until configured. Verify environment variables and provider permissions without exposing secret values.
+
+- **Upstash Redis:** `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` — shared production rate limits/quotas.
+- **PageSpeed Insights:** `GOOGLE_PAGESPEED_API_KEY` — optional mobile Lighthouse diagnostics.
+- **Search Console:** `GOOGLE_SEARCH_CONSOLE_SERVICE_ACCOUNT_JSON`, optional `GOOGLE_SEARCH_CONSOLE_SITE_URL` — requires service account access to the property.
+- **DataForSEO:** `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD`; optional `DATAFORSEO_LOCATION_CODE`, `DATAFORSEO_LANGUAGE_CODE` — paid keyword, competitor and backlink datasets; check account quotas/costs.
+- **SERP providers:** `BRIGHTDATA_API_KEY`, `BRIGHTDATA_SERP_ZONE`, `SERPAPI_API_KEY`, or `SEARXNG_BASE_URL` and optional `SEARXNG_API_KEY`. Use the provider actually configured and label metasearch data accurately.
+- **Deep crawl/browser rendering:** optional `BROWSERLESS_TOKEN`; external service may incur charges.
+- **Supabase history/tracking/integrations:** client `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`; server `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. Service-role key must remain server-side.
+- **Google Business Profile:** `GBP_CLIENT_ID`, `GBP_CLIENT_SECRET`, `GBP_REDIRECT_URI`, `GBP_TOKEN_ENCRYPTION_KEY`; Google Cloud APIs, OAuth consent, Business Profile API access and user authorization are required.
+- **Scheduled jobs:** `CRON_SECRET`; verify Vercel Cron availability and project settings. Existing cron entries are daily rank tracking at 03:00 UTC and report delivery at 04:00 UTC.
+- **Email reports:** `RESEND_API_KEY`, `RESEND_FROM_EMAIL`; sender/domain must be verified with Resend. Optional `TARGETBUD_SEO_URL`.
+- **Provider quota controls:** review `SERP_BRIGHTDATA_MONTHLY_LIMIT`, `SERP_SERPAPI_MONTHLY_LIMIT`, `SERP_SEARXNG_MONTHLY_LIMIT`, `SEO_TRACKING_DAILY_LIMIT` and any module-specific quotas. Configure caps at or below actual provider entitlements.
+- Supabase migrations to review/apply in the intended non-production/test environment: `src/supabase/seo-audit-history.sql`, then `src/supabase/seo-tracking.sql`, then `src/supabase/seo-integrations.sql`. Do not apply schema changes to production without explicit authorization and a migration/RLS review.
+
+The detailed and potentially more current setup instructions are in `src/SEO_ANALYZER.md`. Read it before changing integrations.
+
+## Recommended next work order
+
+1. Inspect latest branch commits, PR #4 and current code; confirm no one has already completed the items below.
+2. Implement configurable crawl depth/page limits with safe hard ceilings and tests. Keep the existing fixed safe default for backwards compatibility.
+3. Implement historical backlink snapshots, added/lost link detection, history UI and configurable alerts.
+4. Implement dedicated competitor history and historical comparison reports.
+5. Implement white-label PDF/client report branding and client-facing report controls.
+6. Run full build, API, database/RLS, provider, cron, OAuth, report delivery, responsive, security and end-to-end validation.
+7. Update this handoff with exact completed items and test evidence.
+8. Only after owner approval, discuss merge/release. Do not merge or deploy by default.
+
+## Required handoff format for future AI sessions
+
+At the start of a continuation:
+- State the repository and active branch discovered from GitHub.
+- State whether main/production were left untouched.
+- List verified completed work separately from code-present-but-unconfigured features.
+- List remaining work and test evidence.
+- Identify the single next task before editing.
+- Do not ask the owner to repeat instructions already recorded here.
+
+At the end of a work session:
+- Record changed files and the commit SHA.
+- Record build/test commands and their actual outcomes (including failures/not run).
+- Record required environment variables/migrations without revealing values.
+- Update the completed/remaining sections above.
+- Confirm no merge or production deployment occurred unless explicitly authorized.
+
+---
+
 ## Recovery status (2026-12-09)
+
 The current production deployment source tree contains:
 - `src/index.html`
 - `src/package.json`
