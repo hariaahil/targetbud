@@ -70,3 +70,18 @@ test("API enforces a streamed JSON request-body ceiling", async () => {
   }), env());
   assert.equal(response.status, 413);
 });
+
+test("page analyzer reports HTML 404 status instead of rejecting the page", async t => {
+  t.mock.method(globalThis, "fetch", async () => new Response(
+    '<html><head><title>Not Found</title></head><body><h1>Not Found</h1></body></html>',
+    { status: 404, headers: { "content-type": "text/html; charset=utf-8" } }
+  ));
+  const response = await handleSeoApi(new Request("https://seo.targetbud.com/api/analyze", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ url: "https://example.com/missing" })
+  }), env());
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.page.status, 404);
+  assert.equal(data.checks.find(item => item.name === "Page HTTP status").status, "bad");
+});
