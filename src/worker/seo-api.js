@@ -1,3 +1,4 @@
+import { handleLegacyApi } from "./legacy-adapter.js";
 const MAX_URL_LENGTH = 2048;
 const MAX_HTML_BYTES = 1_500_000;
 const MAX_REDIRECTS = 4;
@@ -264,6 +265,9 @@ async function checkRateLimit(request, env, path) {
 
 export async function handleSeoApi(request, env) {
   const url = new URL(request.url);
+  if (url.pathname !== "/api/analyze" && url.pathname !== "/api/technical") {
+    return handleLegacyApi(request, env);
+  }
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
   let body;
   try { body = await readJsonBody(request); }
@@ -275,11 +279,8 @@ export async function handleSeoApi(request, env) {
       const page = await safeGet(target.toString());
       return json(analyzeHtml(page.html, page.url, page.headers));
     }
-    if (url.pathname === "/api/technical") {
-      const target = parseTarget(body?.url);
-      return json(await technicalAudit(target.toString()));
-    }
-    return json({ error: "This SEO feature is not yet available on the Cloudflare runtime.", code: "feature_not_migrated" }, 501);
+    const target = parseTarget(body?.url);
+    return json(await technicalAudit(target.toString()));
   } catch (error) {
     const message = error?.name === "TimeoutError" || error?.name === "AbortError"
       ? "The website took too long to respond. Please try again."
