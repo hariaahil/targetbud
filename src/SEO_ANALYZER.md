@@ -61,7 +61,7 @@ The one-shot deep-audit endpoint remains synchronous. Phase 1B adds a separate d
 - One Vite build creates two HTML entries: `index.html` for `targetbud.com` and `seo-analyzer.html` for `seo.targetbud.com`.
 - The canonical Cloudflare Worker is `targetbud`, defined by `src/worker/index.js` and `src/wrangler.jsonc`. Its host-aware router selects the correct entry and applies security headers.
 - Static assets are served through the Worker's `ASSETS` binding. Both hostnames are intended to share the same Worker and API surface.
-- The current Worker returns HTTP 503 for `/api/*` while the secure Workers API migration is incomplete. This is intentional fail-closed behavior, not a successful API response.
+- The Worker dispatches `/api/analyze` and `/api/technical` to `src/worker/seo-api.js`. Unported legacy API paths return HTTP 501 with `feature_not_migrated`; they are not silently simulated. The rate-limit binding is `SEO_RATE_LIMITER` (12 requests per minute per client IP and route, approximate per Cloudflare location). The `global_fetch_strictly_public` compatibility flag is enabled so outbound fetches are constrained to public Internet routing; application URL validation and per-redirect validation remain mandatory.
 - The older launch-branch Worker is not the production Worker: it has a limited single-page analyzer and 501 responses for other routes, and its URL validation is not equivalent to DNS-pinned SSRF protection.
 - Production build command from `src`: `npm install && npm run build`; production deploy command: `npm run deploy`.
 - Cloudflare currently has no custom domains or routes attached to this Worker. Do not change DNS or attach domains until the API migration and browser/runtime tests pass.
