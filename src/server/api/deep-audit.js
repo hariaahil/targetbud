@@ -120,7 +120,7 @@ async function reserveDaily(identity){
   const redis=process.env.UPSTASH_REDIS_REST_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN;
   const key="targetbud:seo:deep:daily:"+createHash("sha256").update(identity).digest("hex");
   if(redis&&token){try{const r=await fetch(redis.replace(/\/$/,"")+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify([["SET",key,"1","EX",900,"NX"]]),signal:AbortSignal.timeout(2500)});if(!r.ok)return {allowed:null,key};const d=await r.json();return {allowed:d?.[0]?.result==="OK",key}}catch{return {allowed:null,key}}}
-  if(process.env.VERCEL_ENV==="production")return {allowed:null,key};
+  if((process.env.TARGETBUD_ENV==="production"||process.env.VERCEL_ENV==="production"))return {allowed:null,key};
   const now=Date.now();for(const [k,v] of dailyFallback)if(v.until<=now)dailyFallback.delete(k);
   const old=dailyFallback.get(key);if(old)return {allowed:false,key};
   dailyFallback.set(key,{until:now+900000});return {allowed:true,key};
@@ -146,7 +146,7 @@ async function writeJobProgress(jobId,workerToken,progress,stage){
 async function rate(ip){
   const url=process.env.UPSTASH_REDIS_REST_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN;
   if(url&&token){try{const key="targetbud:seo:deep:"+createHash("sha256").update(ip).digest("hex");const r=await fetch(url.replace(/\/$/,"")+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify([["INCR",key],["EXPIRE",key,60]]),signal:AbortSignal.timeout(2500)});if(!r.ok)return null;const d=await r.json();const n=Number(d?.[0]?.result);return Number.isFinite(n)?n<=MAX_REQUESTS:null}catch{return null}}
-  if(process.env.VERCEL_ENV==="production")return null;
+  if((process.env.TARGETBUD_ENV==="production"||process.env.VERCEL_ENV==="production"))return null;
   const now=Date.now();for(const [k,v] of buckets)if(v.until<=now)buckets.delete(k);
   const b=buckets.get(ip);if(!b||b.until<=now){buckets.set(ip,{n:1,until:now+60000});return true}if(b.n>=MAX_REQUESTS)return false;b.n++;return true;
 }
