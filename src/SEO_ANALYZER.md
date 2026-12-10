@@ -78,3 +78,5 @@ The standard crawler and local structured-data linting do not require a paid dat
 
 - Google URL Inspection API: with the Search Console service account configured, the report also checks Google's indexing verdict, coverage state, fetch and robots status, canonical URLs and last crawl timestamp for the submitted URL.
 - Chrome UX Report field metrics: when Google PageSpeed Insights returns field data, the report displays available page- or origin-level LCP, INP and CLS percentiles. Field data may be unavailable for low-traffic pages; Lighthouse lab results remain separate.
+
+- Cloud-synced history is optional and uses Supabase Auth. Set client build variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`; set server variables `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`. Run `src/supabase/seo-audit-history.sql` once in the Supabase SQL editor. The server validates the user's access token before reading or writing rows; the service-role key stays server-side.
