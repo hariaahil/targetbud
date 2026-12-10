@@ -31,10 +31,10 @@ test("non-document asset requests keep their path", async () => {
   assert.equal(await response.text(), "/assets/app.js");
 });
 
-test("API routes fail closed until the secure Workers API port is complete", async () => {
-  const response = await worker.fetch(request("seo.targetbud.com", "/api/analyze", "application/json"), { ASSETS: assetsStub() });
-  assert.equal(response.status, 503);
-  assert.equal((await response.json()).error, "api_migration_incomplete");
+test("migrated API routes reject non-POST methods with a method error", async () => {
+  const response = await worker.fetch(request("seo.targetbud.com", "/api/analyze", "application/json"), { ASSETS: assetsStub(), SEO_RATE_LIMITER: { async limit() { return { success: true }; } } });
+  assert.equal(response.status, 405);
+  assert.equal((await response.json()).error, "Method not allowed.");
 });
 
 test("health endpoint is available without static assets", async () => {
