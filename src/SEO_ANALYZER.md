@@ -35,7 +35,7 @@ Configure these server-side Vercel environment variables before enabling product
 - `UPSTASH_REDIS_REST_TOKEN`
 - `GOOGLE_PAGESPEED_API_KEY` — optional Google PageSpeed Insights API key to enable mobile Lighthouse diagnostics. Without it, the report clearly marks PageSpeed as not configured.
 
-The endpoint uses Upstash Redis for a shared per-IP quota (12 scans per 60 seconds). It hashes the client address before using it as a Redis key. In production, requests fail closed with HTTP 503 if the distributed limiter is not configured or unavailable. The in-memory limiter is only a local/preview fallback.
+The endpoints use Upstash Redis for shared request quotas. The deep crawler also reserves one successful crawl per authenticated Supabase user per 24 hours; guests are limited by client IP. Failed crawls release the reservation so users can retry. The enhanced integrations endpoint is limited to six requests per IP per minute. It hashes the client address before using it as a Redis key. In production, requests fail closed with HTTP 503 if the distributed limiter is not configured or unavailable. The in-memory limiter is only a local/preview fallback.
 
 ## Scanner safety boundaries
 
@@ -46,7 +46,7 @@ The endpoint uses Upstash Redis for a shared per-IP quota (12 scans per 60 secon
 - Request timeouts, redirect limits, a response-byte cap, per-instance request throttling and concurrency limits reduce abuse.
 - The scanner never logs in, submits forms or changes the target website.
 
-The shared Upstash limiter is the production control. The in-memory limiter is only a local/preview fallback and must not be relied on for public production traffic.
+The shared Upstash limiter is the production control. The in-memory limiter is only a local/preview fallback and must not be relied on for public production traffic. Daily crawl quotas use Supabase Auth identity when configured and otherwise fall back to a hashed guest IP.
 
 ## Scope
 
