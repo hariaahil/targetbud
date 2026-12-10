@@ -1,0 +1,30 @@
+import { createHash } from "node:crypto";
+const supa=process.env.SUPABASE_URL,anon=process.env.SUPABASE_ANON_KEY,service=process.env.SUPABASE_SERVICE_ROLE_KEY;
+const timeout=AbortSignal.timeout(12000);
+async function supaFetch(path,options={}){const r=await fetch(supa.replace(/\/$/,"")+"/rest/v1/"+path,{...options,headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json",Prefer:"return=representation",...(options.headers||{})},signal:timeout});const body=await r.text();if(!r.ok)throw Error("Tracking database returned HTTP "+r.status+": "+body.slice(0,200));return body?JSON.parse(body):[]}
+async function userFrom(req){const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");if(!token||!supa||!anon||!service)return null;const r=await fetch(supa.replace(/\/$/,"")+"/auth/v1/user",{headers:{apikey:anon,Authorization:"Bearer "+token},signal:timeout});if(!r.ok)return null;return await r.json()}
+function host(v){try{return new URL(v.includes("://")?v:"https://"+v).hostname.replace(/^www\./,"").toLowerCase()}catch{return""}}
+async function recordRank(item){if(!process.env.SERPAPI_API_KEY)return{error:"SERPAPI_API_KEY is not configured; scheduled ranking checks are paused."};const u=new URL("https://serpapi.com/search.json");for(const [k,v] of Object.entries({engine:"google",q:item.keyword,gl:item.country||"in",hl:item.language||"en",device:item.device||"desktop",num:"100",api_key:process.env.SERPAPI_API_KEY}))u.searchParams.set(k,v);const r=await fetch(u,{signal:timeout});if(!r.ok)throw Error("SerpApi returned HTTP "+r.status);const d=await r.json();if(d.error)throw Error(String(d.error));const target=host(item.domain),match=(d.organic_results||[]).find(x=>host(x.link||"")===target||host(x.link||"").endsWith("."+target));return{position:match?.position??null,url:match?.link??null,provider:"SerpApi",checked_at:new Date().toISOString()}}
+export default async function handler(req,res){
+res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
+if(!supa||!anon||!service)return res.status(503).json({error:"Configure Supabase server credentials and run the SEO tracking SQL migration."});
+try{
+if(req.method==="GET"&&req.headers.authorization?.startsWith("Bearer ")===false){
+if(!process.env.CRON_SECRET||req.headers.authorization!=="Bearer "+process.env.CRON_SECRET)return res.status(401).json({error:"Unauthorized cron request."});
+if(!process.env.SERPAPI_API_KEY)return res.status(503).json({error:"SERPAPI_API_KEY is required for scheduled rank tracking."});
+const items=await supaFetch("seo_tracked_keywords?active=eq.true&select=*");
+let checked=0,failed=0;
+for(const item of items){try{const rank=await recordRank(item);if(rank.error){failed++;continue}await supaFetch("seo_rank_history",{method:"POST",body:JSON.stringify({tracked_keyword_id:item.id,user_id:item.user_id,keyword:item.keyword,domain:item.domain,position:rank.position,ranking_url:rank.url,provider:rank.provider,checked_at:rank.checked_at})});await supaFetch("seo_tracked_keywords?id=eq."+item.id,{method:"PATCH",body:JSON.stringify({last_checked_at:rank.checked_at,last_position:rank.position})});checked++}catch{failed++}}
+return res.status(200).json({scheduled:true,total:items.length,checked,failed,checkedAt:new Date().toISOString()})
+}
+if(req.method!=="GET"&&req.method!=="POST"&&req.method!=="DELETE"){res.setHeader("Allow","GET, POST, DELETE");return res.status(405).json({error:"Method not allowed."})}
+const user=await userFrom(req);if(!user?.id)return res.status(401).json({error:"Sign in to manage scheduled keyword tracking."});
+if(req.method==="GET"){const rows=await supaFetch("seo_tracked_keywords?user_id=eq."+user.id+"&select=*&order=created_at.desc");return res.status(200).json({items:rows})}
+if(req.method==="DELETE"){const id=String(req.body?.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(400).json({error:"Invalid tracking item."});await supaFetch("seo_tracked_keywords?id=eq."+id+"&user_id=eq."+user.id,{method:"DELETE"});return res.status(200).json({deleted:true})}
+const keyword=typeof req.body?.keyword==="string"?req.body.keyword.trim().slice(0,120):"",domain=host(String(req.body?.domain||"")),country=/^[a-z]{2}$/.test(req.body?.country||"")?req.body.country:"in",device=req.body?.device==="mobile"?"mobile":"desktop";
+if(keyword.length<2||!domain)return res.status(400).json({error:"Provide a keyword and valid domain."});
+const existing=await supaFetch("seo_tracked_keywords?user_id=eq."+user.id+"&keyword=eq."+encodeURIComponent(keyword)+"&domain=eq."+encodeURIComponent(domain)+"&select=id");
+if(existing.length>=50)return res.status(429).json({error:"Maximum 50 tracked keyword/domain pairs per account."});
+const rows=await supaFetch("seo_tracked_keywords",{method:"POST",body:JSON.stringify({user_id:user.id,keyword,domain,country,device,active:true})});return res.status(201).json({item:rows[0]});
+}catch(e){return res.status(500).json({error:e.message||"Rank tracking request failed."})}
+}
