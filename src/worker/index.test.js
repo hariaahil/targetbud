@@ -63,3 +63,8 @@ test("unknown hosts cannot reach API routes", async () => {
   const response = await worker.fetch(request("attacker.example", "/api/analyze", "application/json"), { ASSETS: assetsStub() });
   assert.equal(response.status, 404);
 });
+
+test("preview workers.dev hostnames are rejected in production", async () => {
+  const response = await worker.fetch(request("pr-123-targetbud.thari6262.workers.dev"), { ASSETS: assetsStub() });
+  assert.equal(response.status, 404);
+});
