@@ -137,6 +137,7 @@ function analyzeHtml(html, url, headers, status) {
   const structuredData = /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>/i.test(html);
   const noindex = /noindex/i.test(robots) || /noindex/i.test(headers.get("x-robots-tag") || "");
   const checks = [
+    { name: "Page HTTP status", status: status >= 200 && status < 400 ? "good" : "bad", detail: "Final response returned HTTP " + status + "." },
     { name: "Page title", status: title.length >= 10 && title.length <= 60 ? "good" : title ? "warn" : "bad", detail: title ? "A title is present. Aim for a clear title around 50–60 characters." : "Add a descriptive HTML title." },
     { name: "Meta description", status: description.length >= 70 && description.length <= 160 ? "good" : description ? "warn" : "bad", detail: description ? "A description is present. Keep it useful and concise." : "Add a unique meta description." },
     { name: "H1 heading", status: h1.length === 1 ? "good" : h1.length ? "warn" : "bad", detail: h1.length === 1 ? "One primary H1 was found." : h1.length ? "Multiple H1 headings found; check the page hierarchy." : "Add a clear H1 heading." },
