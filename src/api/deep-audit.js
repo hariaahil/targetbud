@@ -86,15 +86,15 @@ function pageData(html,url){
 }
 const dailyFallback=new Map();
 async function quotaIdentity(req,ip){
-  const token=String(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");
+  const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
   const base=process.env.SUPABASE_URL,anon=process.env.SUPABASE_ANON_KEY;
-  if(token&&base&&anon){try{const r=await fetch(base.replace(/\\/$/,"")+"/auth/v1/user",{headers:{apikey:anon,Authorization:"Bearer "+token},signal:AbortSignal.timeout(3000)});if(r.ok){const u=await r.json();if(u.id)return "user:"+u.id}}catch{}}
+  if(token&&base&&anon){try{const r=await fetch(base.replace(/\/$/,"")+"/auth/v1/user",{headers:{apikey:anon,Authorization:"Bearer "+token},signal:AbortSignal.timeout(3000)});if(r.ok){const u=await r.json();if(u.id)return "user:"+u.id}}catch{}}
   return "ip:"+ip;
 }
 async function reserveDaily(identity){
   const redis=process.env.UPSTASH_REDIS_REST_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN;
   const key="targetbud:seo:deep:daily:"+createHash("sha256").update(identity).digest("hex");
-  if(redis&&token){try{const r=await fetch(redis.replace(/\\/$/,"")+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify([["SET",key,"1","EX",900,"NX"]]),signal:AbortSignal.timeout(2500)});if(!r.ok)return {allowed:null,key};const d=await r.json();return {allowed:d?.[0]?.result==="OK",key}}catch{return {allowed:null,key}}}
+  if(redis&&token){try{const r=await fetch(redis.replace(/\/$/,"")+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify([["SET",key,"1","EX",900,"NX"]]),signal:AbortSignal.timeout(2500)});if(!r.ok)return {allowed:null,key};const d=await r.json();return {allowed:d?.[0]?.result==="OK",key}}catch{return {allowed:null,key}}}
   if(process.env.VERCEL_ENV==="production")return {allowed:null,key};
   const now=Date.now();for(const [k,v] of dailyFallback)if(v.until<=now)dailyFallback.delete(k);
   const old=dailyFallback.get(key);if(old)return {allowed:false,key};
@@ -102,7 +102,7 @@ async function reserveDaily(identity){
 }
 async function finishDaily(key,success){
   const redis=process.env.UPSTASH_REDIS_REST_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN;
-  if(redis&&token){const cmd=success?["SET",key,"1","EX",86400]:["DEL",key];await fetch(redis.replace(/\\/$/,"")+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify([cmd]),signal:AbortSignal.timeout(2500)}).catch(()=>{});return}
+  if(redis&&token){const cmd=success?["SET",key,"1","EX",86400]:["DEL",key];await fetch(redis.replace(/\/$/,"")+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify([cmd]),signal:AbortSignal.timeout(2500)}).catch(()=>{});return}
   if(!success)dailyFallback.delete(key);else dailyFallback.set(key,{until:Date.now()+86400000});
 }
 async function rate(ip){
