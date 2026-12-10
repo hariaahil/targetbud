@@ -54,7 +54,7 @@ function title(html){return (html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[
 function meta(html,name){for(const t of html.match(/<meta\b[^>]*>/gi)||[])if(attr(t,"name").toLowerCase()===name)return attr(t,"content");return ""}
 function links(html,base){const out=new Set();for(const m of html.matchAll(/<a\b[^>]*href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>/gi)){try{const u=new URL(m[1]||m[2]||m[3],base);if(["http:","https:"].includes(u.protocol)){u.hash="";out.add(u.toString())}}catch{}}return [...out]}
 function schemaDiagnostics(html){
-  const scripts=[...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)].filter(m=>/application\\/ld\\+json/i.test(m[1]));
+  const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(m=>/application\/ld\+json/i.test(m[1]));
   const required={
     Organization:["name"],LocalBusiness:["name","address"],Product:["name","image"],Article:["headline","author","datePublished"],
     NewsArticle:["headline","author","datePublished"],BlogPosting:["headline","author","datePublished"],Event:["name","startDate","location"],
