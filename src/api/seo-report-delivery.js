@@ -13,15 +13,22 @@ if(req.method==="POST"&&req.body?.action==="send-agency-client"){
  const clientId=String(req.body?.clientId||"");if(!/^[0-9a-f-]{36}$/i.test(clientId))return res.status(400).json({error:"Invalid agency client."});
  const agencies=await db("seo_agencies?owner_user_id=eq."+u.id+"&select=id,name,logo_url,primary_color&limit=1");const agency=agencies[0];if(!agency)return res.status(404).json({error:"Agency workspace not found."});
  const clients=await db("seo_agency_clients?id=eq."+clientId+"&agency_id=eq."+agency.id+"&active=eq.true&select=*&limit=1");const client=clients[0];if(!client)return res.status(404).json({error:"Active client website not found."});
- if(client.last_report_sent_at&&Date.now()-new Date(client.last_report_sent_at).getTime()<6*60*60*1000)return res.status(429).json({error:"A report was sent to this client recently. Try again after the six-hour delivery cooldown."});
  if(!client.contact_email)return res.status(400).json({error:"Add a report recipient email to this client first."});
  const audits=await db("seo_audit_history?user_id=eq."+u.id+"&url=ilike."+encodeURIComponent("%"+client.domain+"%")+"&select=url,score,summary,checked_at&order=checked_at.desc&limit=30");
  const latestAudit=audits.find(row=>{try{return new URL(row.url).hostname.toLowerCase().replace(/^www\\./,"")===client.domain}catch{return false}});
  if(!latestAudit)return res.status(404).json({error:"No saved SEO audit exists for this client domain yet. Run and save an audit first."});
  const branding={brandName:client.report_brand_name||agency.name,logoUrl:client.report_logo_url||agency.logo_url,primaryColor:client.report_primary_color||agency.primary_color};
- const messageId=await send({domain:client.domain,email:client.contact_email},latestAudit,branding);
- await db("seo_agency_clients?id=eq."+client.id+"&agency_id=eq."+agency.id,{method:"PATCH",body:JSON.stringify({last_report_sent_at:new Date().toISOString()})});
- return res.status(200).json({sent:true,messageId,domain:client.domain});
+ const claimedAt=new Date().toISOString(),cutoff=new Date(Date.now()-6*60*60*1000).toISOString(),previousSentAt=client.last_report_sent_at||null;
+ const claimFilter=encodeURIComponent("(last_report_sent_at.is.null,last_report_sent_at.lt."+cutoff+")");
+ const claim=await db("seo_agency_clients?id=eq."+client.id+"&agency_id=eq."+agency.id+"&active=eq.true&or="+claimFilter,{method:"PATCH",body:JSON.stringify({last_report_sent_at:claimedAt})});
+ if(!claim.length)return res.status(429).json({error:"A report was sent to this client recently. Try again after the six-hour delivery cooldown."});
+ try{
+  const messageId=await send({domain:client.domain,email:client.contact_email},latestAudit,branding);
+  return res.status(200).json({sent:true,messageId,domain:client.domain});
+ }catch(error){
+  await db("seo_agency_clients?id=eq."+client.id+"&agency_id=eq."+agency.id+"&last_report_sent_at=eq."+encodeURIComponent(claimedAt),{method:"PATCH",body:JSON.stringify({last_report_sent_at:previousSentAt})}).catch(()=>{});
+  throw error;
+ }
 }
 
 if(req.method==="GET"){const rows=await db("seo_report_subscriptions?user_id=eq."+u.id+"&select=id,email,domain,frequency,active,last_sent_at&order=created_at.desc");return res.status(200).json({subscriptions:rows})}
