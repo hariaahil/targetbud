@@ -141,7 +141,7 @@ export default async function handler(req,res){
     const allowed=await rate(ip);if(allowed===null)return res.status(503).json({error:"Deep audit is temporarily unavailable."});if(!allowed)return res.status(429).json({error:"Audit limit reached; try again in a minute."});
     const quota=await reserveDaily(await quotaIdentity(req,ip));if(quota.allowed===null)return res.status(503).json({error:"Daily crawl limits are temporarily unavailable."});if(!quota.allowed)return res.status(429).json({error:"You have used your one deep crawl for the last 24 hours. Try again tomorrow."});dailyKey=quota.key;
   }
-  if(active>=1){await finishDaily(dailyKey,false);dailyKey=null;return res.status(503).json({error:"A deep audit is already running. Try again shortly."});}active++;
+  if(active>=1){if(dailyKey)await finishDaily(dailyKey,false);dailyKey=null;return res.status(503).json({error:"A deep audit is already running. Try again shortly."});}active++;
   try{
     const raw=req.body?.url;if(typeof raw!=="string"||raw.length>2048)return res.status(400).json({error:"Enter a valid URL."});
     let start;try{start=new URL(raw)}catch{return res.status(400).json({error:"Enter a complete URL."})}
