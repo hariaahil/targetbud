@@ -20,6 +20,47 @@ TargetBud is a unified SaaS platform. SiteForge is its website-building module.
 - `/builder/:siteId` — website editor
 - `/tools/seo-analyzer` — TargetBud SEO Analyzer (separate Vite HTML entry)
 
+## Product vision and goals
+
+### Long-term vision (12–36 months)
+
+Build TargetBud into a dependable, modular, AI-assisted business growth platform for individuals, creators, small businesses and agencies. The goal is to bring the practical tools needed to launch, operate, measure and grow a business into one connected ecosystem—not a collection of disconnected demos.
+
+Long-term outcomes:
+- **One connected platform:** a shared identity, workspace, billing/plan model, tenant isolation and consistent navigation across modules.
+- **Launch online quickly:** SiteForge website/store builder, reusable industry templates, custom domains, hosting and publishing workflows.
+- **Run commerce end to end:** reusable commerce services for catalog, variants, inventory, cart, checkout, orders, payments, shipping, returns/refunds and customer management, using trusted external payment/shipping providers where appropriate.
+- **Grow visibility and acquisition:** SEO Analyzer, keyword and competitor research, technical audits, rank monitoring, local SEO, content planning and reporting.
+- **Understand business performance:** a TargetBud Today command center with a live snapshot, important trends, tracked items, actionable alerts and useful metrics.
+- **AI-assisted execution:** turn goals into guided learning/action plans, recommendations and repeatable workflows; explain why an action is recommended and let the user approve consequential actions.
+- **Agency-ready delivery:** multi-client workspaces, permissions, reusable templates, white-label reporting and client-friendly collaboration.
+- **Sustainable product:** reliable security, privacy, accessibility, performance, supportability and transparent operating costs; prefer free/open services where practical, but do not compromise reliability or user data to avoid reasonable provider costs.
+
+A separate market-intelligence/trading workspace has also been explored for TargetBud Today, including scheduled FYERS market scans and dashboards such as Top 10, Early Momentum and Extended/Chase Warning. Treat this as an optional, separately permissioned module with clear risk disclosures and data-provider limits; do not mix brokerage credentials or trading actions into SiteForge/Commerce or imply guaranteed returns.
+
+### Short-term goals (next 1–3 development cycles)
+
+Prioritize a usable, testable foundation over adding many unfinished features:
+1. **Stabilize the current feature branch:** inspect the live branch and PR, preserve the current work, fix build/runtime issues and establish repeatable tests.
+2. **Finish SEO Analyzer safely:** configurable crawl limits with hard safety ceilings; then backlink history and competitor history; then client-ready white-label reports.
+3. **Prove end-to-end SiteForge flows without disturbing production:** authentication, tenant isolation, create/edit/preview/publish a site, product management, cart/checkout integration, order status and refund workflow in a non-production environment.
+4. **Strengthen shared foundations:** consistent API/error handling, tenant-aware authorization, database migrations/RLS, audit logs, rate limits, monitoring and backup/recovery procedures.
+5. **Build the command center incrementally:** live snapshot, trending topics, tracked items and actionable alerts; clearly show data source, last-updated time, unavailable data and alert rationale.
+6. **Validate market scanner separately if pursued:** scheduled FYERS data retrieval, historical backtesting, Top 10/Early Momentum/Extended-Chase views, stale-data handling and paper/simulation validation before considering any live execution.
+7. **Prepare a real pilot:** choose a small number of test businesses/users, measure setup time, successful publishing, SEO task completion, checkout/order reliability and user feedback before broad launch.
+8. **Control costs:** document which integrations are free, usage-limited or paid; set quotas and alerts; never silently incur paid API usage.
+
+### Product and engineering principles
+
+- Ship complete user journeys, not just screens or API stubs.
+- Keep modules independently testable but share authentication, billing, tenant, design-system and observability foundations.
+- Make AI suggestions explainable and user-controlled. Require explicit confirmation for publishing, payments, refunds, external messages, account changes or financial transactions.
+- Show source, freshness and confidence for live/third-party data. Never fabricate rankings, metrics, reviews or market signals.
+- Build security and tenant isolation into every feature from the start.
+- Prefer additive migrations and backwards-compatible changes.
+- Measure quality through real tests and pilot outcomes; code presence alone is not proof of readiness.
+- Keep production stable. Feature-branch development and staging validation come before any approved release.
+
 ## Product modules
 1. Public SiteForge marketplace and template previews.
 2. Basic and Advanced website editor modes using one shared page model.
