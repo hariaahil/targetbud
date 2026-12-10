@@ -64,7 +64,7 @@ async function rateLimit(request, env, route) {
   return success;
 }
 
-export async function handleLegacyApi(request, env) {
+export async function handleLegacyApi(request, env, ctx) {
   const url = new URL(request.url);
   const match = url.pathname.match(/^\/api\/([a-z0-9-]+)$/);
   if (!match || !handlers[match[1]]) return json({ error: "API route not found." }, 404);
@@ -144,6 +144,15 @@ export async function handleLegacyApi(request, env) {
     const module = await handlers[match[1]]();
     await module.default(req, res);
     if (!sent) responseBody = null;
+    if (match[1] === "seo-crawl-jobs" && request.method === "POST" && status >= 200 && status < 300 &&
+        env.CRON_SECRET && typeof ctx?.waitUntil === "function") {
+      const workerRequest = new Request("https://seo.targetbud.com/api/seo-crawl-worker", {
+        method: "POST",
+        headers: { authorization: "Bearer " + env.CRON_SECRET, "content-type": "application/json" },
+        body: "{}"
+      });
+      ctx.waitUntil(handleLegacyApi(workerRequest, env, ctx));
+    }
     return new Response(responseBody, { status, headers: responseHeaders });
   } catch (error) {
     return json({ error: error?.message || "API request failed." }, 500);
