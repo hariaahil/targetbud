@@ -7,7 +7,7 @@ on:
       - "src/**"
       - ".github/workflows/seo-validation.yml"
   push:
-    branches: [feature/targetbud-seo-analyzer]
+    branches: [main]
     paths:
       - "src/**"
       - ".github/workflows/seo-validation.yml"
