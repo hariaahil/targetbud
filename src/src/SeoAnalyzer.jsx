@@ -1,4 +1,4 @@
-import React,{useState}from"react";
+import React,{useEffect,useState}from"react";
 import "./seo-analyzer.css";
 const checks=["Title","Meta description","H1 heading","Canonical URL","Robots directive","Open Graph title","Open Graph description","Viewport"];
 function scoreAudit(a){return Math.round((a.checks.filter(x=>x.status==="good").length/a.checks.length)*100)}
