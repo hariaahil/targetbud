@@ -112,6 +112,12 @@ async function readJobControl(jobId,workerToken){
   const r=await fetch(base+"/rest/v1/seo_crawl_jobs?"+q,{headers:{apikey:key,Authorization:"Bearer "+key},signal:AbortSignal.timeout(2500)});
   if(!r.ok)return null;const rows=await r.json();return rows[0]||null;
 }
+async function writeJobProgress(jobId,workerToken,progress,stage){
+  const base=String(process.env.SUPABASE_URL||"").replace(/\/$/,""),key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if(!base||!key)return;
+  const q=new URLSearchParams({id:"eq."+jobId,worker_token:"eq."+workerToken,status:"eq.running"});
+  await fetch(base+"/rest/v1/seo_crawl_jobs?"+q,{method:"PATCH",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({progress,stage,updated_at:new Date().toISOString(),lease_expires_at:new Date(Date.now()+55000).toISOString()}),signal:AbortSignal.timeout(2500)}).catch(()=>{});
+}
 async function rate(ip){
   const url=process.env.UPSTASH_REDIS_REST_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN;
   if(url&&token){try{const key="targetbud:seo:deep:"+createHash("sha256").update(ip).digest("hex");const r=await fetch(url.replace(/\/$/,"")+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify([["INCR",key],["EXPIRE",key,60]]),signal:AbortSignal.timeout(2500)});if(!r.ok)return null;const d=await r.json();const n=Number(d?.[0]?.result);return Number.isFinite(n)?n<=MAX_REQUESTS:null}catch{return null}}
@@ -168,6 +174,7 @@ export default async function handler(req,res){
           if(item.depth<maxDepth)for(const child of page.links)enqueue(child,item.depth+1);
         }else failures.push({url:item.url,depth:item.depth,status:r.status});
       }catch{failures.push({url:item.url,depth:item.depth,status:0})}
+      if(internal){const done=pages.length+failures.length;await writeJobProgress(jobId,workerToken,Math.min(92,15+Math.round(done/pageLimit*77)),"Scanned "+done+" of up to "+pageLimit+" pages")}
     }
     const duplicate=(field)=>{const map=new Map();for(const p of pages){const v=(p[field]||"").toLowerCase().trim();if(v){if(!map.has(v))map.set(v,[]);map.get(v).push(p.url)}}return [...map.entries()].filter(([,urls])=>urls.length>1).map(([value,urls])=>({value,urls}))};
     const malformedSchema=pages.flatMap(p=>p.structuredData.filter(x=>!x.valid).map(x=>({url:p.url,issue:x.type})));\n    const schemaFindings=pages.flatMap(p=>p.schemaDiagnostics.missingRequired.map(x=>({url:p.url,type:x.type,missingProperty:x.property})));
