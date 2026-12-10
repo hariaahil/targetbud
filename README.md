@@ -575,7 +575,7 @@ A recursive Git tree comparison was performed for `main`, `feature/targetbud-seo
 
 ## Cloudflare production secrets required
 
-The public Supabase URL and anon key are configured as non-secret Worker vars in `src/wrangler.jsonc`. Never commit the Supabase service-role key or cron token.
+The public Supabase URL and anon key are configured as non-secret Worker vars in `src/wrangler.jsonc` and as Vite build variables in `src/.env.production` for browser Supabase Auth. Never commit the Supabase service-role key or cron token.
 
 Before the first production deploy, add these two secrets to the existing Worker named `targetbud` (Cloudflare Dashboard → Workers & Pages → targetbud → Settings → Variables and Secrets → Add secret), or run the Wrangler commands from `src/`:
 
