@@ -1,11 +1,12 @@
 {
-  "name": "siteforge",
+  "name": "targetbud",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build"
+    "build": "vite build",
+    "test:seo": "node --test api/*.test.js server/api/*.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",
@@ -13,7 +14,7 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^5.4.10"
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.2"
   }
 }
