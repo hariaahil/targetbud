@@ -3,6 +3,20 @@
 
 > **Current deployment authority (2026-12-11): Cloudflare only, main branch only.** The SEO Analyzer and TargetBud parent app are served by the single Worker named `targetbud`. The canonical hosts are `seo.targetbud.com` and `targetbud.com`. No Vercel deployment is used. The current Worker deliberately returns HTTP 503 for all API routes until the Workers-compatible API migration passes security and integration tests. The implementation notes below describe existing SEO features and legacy Node handlers; any Vercel, Vercel Cron, or Node-runtime configuration is historical reference only and is not active production infrastructure. Do not enable scheduled jobs, provider-backed features, or public crawling until their Cloudflare equivalents are implemented and verified.
 
+
+## Current Cloudflare runtime (source on main)
+
+- `/api/analyze` and `/api/technical` use the native Worker implementation in `src/worker/seo-api.js`.
+- The other exposed SEO API paths are routed through `src/worker/legacy-adapter.js`; Node compatibility supplies the supported crypto and Buffer APIs used by the existing handlers.
+- Deep audit and enhancements use strict URL validation and Cloudflare public-only outbound fetch mode. Redirects are manually revalidated. Browserless rendering is disabled until provider-side SSRF protections are verified.
+- Crawl jobs invoke deep audit in-process; they do not self-fetch the Worker or depend on a Vercel origin.
+- Cron schedules in `src/wrangler.jsonc`: crawl worker every 5 minutes, keyword tracking at 02:00 UTC, scheduled reports at 03:00 UTC.
+- The `SEO_RATE_LIMITER` binding applies 12 requests per minute per IP and route. Deep-audit daily quotas and monthly SERP provider budgets use service-role-only Supabase storage; Upstash is not required by the Cloudflare runtime.
+- Supabase migrations `seo_audit_history`, `seo_tracking`, `seo_integrations`, `seo_deep_audit_quota` and `seo_serp_usage` have been applied and verified with RLS enabled.
+- GitHub Actions run `48637131621` passed SEO tests, syntax checks, dependency audit, Vite production build and Wrangler dry-run validation.
+
+**Deployment gate:** the deployed Worker currently has no secret bindings and has not been redeployed. Add `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` as Cloudflare Worker secrets before deploying. The public Supabase URL and anon key are configured as non-secret vars. Do not attach custom domains or change DNS until the release is verified.
+
 The SEO Analyzer is served at `/tools/seo-analyzer` on the main TargetBud domain. It is a separate Vite HTML entry so its title, description, canonical URL and Open Graph metadata are present in the initial response. SiteForge continues to use the existing `index.html` and `src/main.jsx` entry.
 
 ## Included
@@ -18,8 +32,8 @@ The SEO Analyzer is served at `/tools/seo-analyzer` on the main TargetBud domain
 - Duplicate title/description detection across the sampled pages, word-count and heading summaries, basic frequent-topic term extraction, image-alt counts, internal/external link counts, hreflang and pagination annotations.
 - JSON-LD syntax parsing and type detection (not full Schema.org or Google rich-result validation).
 - Optional Google PageSpeed Insights mobile Lighthouse categories and lab diagnostics.
-- Recent audit history stored locally in the visitor's browser (not cloud-synced).
-- Technical checks run read-only and use public-address DNS validation, pinned connections, redirect revalidation, byte caps and timeouts.
+- Recent audit history is stored locally and optionally cloud-synced for signed-in users through Supabase.
+- Technical checks run read-only using the Cloudflare `global_fetch_strictly_public` flag, strict URL validation, manual redirect revalidation, byte caps and timeouts.
 
 ## AdSense configuration
 
@@ -39,18 +53,18 @@ The following are legacy Node-handler variables only. They are not active in the
 - `UPSTASH_REDIS_REST_TOKEN`
 - `GOOGLE_PAGESPEED_API_KEY` — optional Google PageSpeed Insights API key to enable mobile Lighthouse diagnostics. Without it, the report clearly marks PageSpeed as not configured.
 
-The endpoints use Upstash Redis for shared request quotas. The deep crawler also reserves one successful crawl per authenticated Supabase user per 24 hours; guests are limited by client IP. Failed crawls release the reservation so users can retry. The enhanced integrations endpoint is limited to six requests per IP per minute. It hashes the client address before using it as a Redis key. In production, requests fail closed with HTTP 503 if the distributed limiter is not configured or unavailable. The in-memory limiter is only a local/preview fallback.
+Legacy Node handlers used Upstash for shared request quotas. The Cloudflare runtime instead uses the `SEO_RATE_LIMITER` binding and Supabase service-only quota tables; Upstash is not required.
 
 ## Scanner safety boundaries
 
 - Only HTTP and HTTPS are accepted; only standard web ports are allowed.
-- DNS answers are resolved and checked before connection. The request is pinned to the vetted IP to reduce DNS-rebinding/SSRF risk.
+- The Worker enables `global_fetch_strictly_public` so outbound fetches are constrained to public Internet routing. URL validation rejects credentials, nonstandard ports, local/reserved hostnames and IP literals.
 - Redirects are followed manually and every destination is resolved and checked again.
 - Credentials in URLs, private/reserved address ranges, localhost, non-HTML responses and oversized pages are rejected.
 - Request timeouts, redirect limits, a response-byte cap, per-instance request throttling and concurrency limits reduce abuse.
 - The scanner never logs in, submits forms or changes the target website.
 
-The shared Upstash limiter is the production control. The in-memory limiter is only a local/preview fallback and must not be relied on for public production traffic. Daily crawl quotas use Supabase Auth identity when configured and otherwise fall back to a hashed guest IP.
+Cloudflare rate limiting is enforced before API adapter dispatch. Deep-audit daily quotas hash the authenticated Supabase user ID or guest IP and reserve one successful crawl per UTC day in the server-only `seo_deep_audit_usage` table. Failed crawls release the reservation.
 
 ## Scope
 
@@ -61,7 +75,7 @@ The one-shot deep-audit endpoint remains synchronous. Phase 1B adds a separate d
 - One Vite build creates two HTML entries: `index.html` for `targetbud.com` and `seo-analyzer.html` for `seo.targetbud.com`.
 - The canonical Cloudflare Worker is `targetbud`, defined by `src/worker/index.js` and `src/wrangler.jsonc`. Its host-aware router selects the correct entry and applies security headers.
 - Static assets are served through the Worker's `ASSETS` binding. Both hostnames are intended to share the same Worker and API surface.
-- The Worker dispatches `/api/analyze` and `/api/technical` to `src/worker/seo-api.js`. Unported legacy API paths return HTTP 501 with `feature_not_migrated`; they are not silently simulated. The rate-limit binding is `SEO_RATE_LIMITER` (12 requests per minute per client IP and route, approximate per Cloudflare location). The `global_fetch_strictly_public` compatibility flag is enabled so outbound fetches are constrained to public Internet routing; application URL validation and per-redirect validation remain mandatory.
+- The Worker dispatches `/api/analyze` and `/api/technical` to `src/worker/seo-api.js`; all other exposed SEO paths are mapped in `src/worker/legacy-adapter.js` to their existing handlers. The rate-limit binding is `SEO_RATE_LIMITER` (12 requests per minute per client IP and route, approximate per Cloudflare location). The `global_fetch_strictly_public` compatibility flag is enabled so outbound fetches are constrained to public Internet routing; application URL validation and per-redirect validation remain mandatory.
 - The older launch-branch Worker is not the production Worker: it has a limited single-page analyzer and 501 responses for other routes, and its URL validation is not equivalent to DNS-pinned SSRF protection.
 - Production build command from `src`: `npm install && npm run build`; production deploy command: `npm run deploy`.
 - Cloudflare currently has no custom domains or routes attached to this Worker. Do not change DNS or attach domains until the API migration and browser/runtime tests pass.
@@ -69,13 +83,13 @@ The one-shot deep-audit endpoint remains synchronous. Phase 1B adds a separate d
 
 ## Legacy Node handler and scheduled-job notes
 
-The remaining sections describe functionality implemented in the existing Node API handlers and their former scheduling model. They are a feature inventory/reference, not proof that these jobs are active on Cloudflare. No Cloudflare Cron Trigger, Queue, Workflow, distributed rate limiter, or public API route is currently enabled. Port and test each feature before enabling it.
+The remaining sections describe functionality implemented in the existing Node API handlers and their former scheduling model. They are a feature inventory/reference, not proof that these jobs are active on Cloudflare. Cloudflare Cron schedules are configured in source for crawl jobs, ranking checks and report delivery; they become active only after the Worker is deployed with the required secrets.
 
 ## Optional advanced integrations
 
 The report now exposes optional integrations without making the free crawler dependent on paid services:
 
-- **JavaScript-rendered snapshot:** set `BROWSERLESS_TOKEN` to enable a headless-browser snapshot. This is an external service and may incur usage charges. Review the provider's network-isolation and allowed-host controls before enabling it for public users; the ordinary HTTP crawler remains available without it.
+- **JavaScript-rendered snapshot:** headless-browser snapshots are disabled on Cloudflare until the Browserless provider confirms public-only egress and adequate SSRF protections. Do not configure `BROWSERLESS_TOKEN` before that review.
 - **Google Search Console query data:** set `GOOGLE_SEARCH_CONSOLE_SERVICE_ACCOUNT_JSON` to the complete service-account JSON and optionally `GOOGLE_SEARCH_CONSOLE_SITE_URL` to the exact URL-prefix or domain property registered in Search Console. Add the service-account email as a permitted user of that property. This returns query clicks, impressions, CTR and average position for a recent finalized date range. Search Console is free, but requires property authorization.
 - **Keyword search-volume, organic difficulty and competition estimates:** set `DATAFORSEO_LOGIN` and `DATAFORSEO_PASSWORD`. Optional `DATAFORSEO_LOCATION_CODE` defaults to India (2356); `DATAFORSEO_LANGUAGE_CODE` defaults to English. Keyword volume, organic difficulty and Ads competition are separate paid third-party estimates and should be enabled only for a paid plan or controlled trial.
 - **Backlink summary:** uses the same DataForSEO credentials and returns provider-index backlink/referring-domain estimates. This is a paid data source, not Google's backlink database.
@@ -108,12 +122,12 @@ Provider order:
 
 Bright Data and SerpApi are actual Google SERP sources. SearXNG is a self-hosted metasearch fallback and must be labelled as metasearch data, not an exact Google ranking. Provider fallback occurs only when a configured provider cannot return results or its configured monthly request budget is exhausted.
 
-Production requires Upstash Redis for shared daily IP and monthly provider budgets. Configure:
+Cloudflare applies per-route rate limiting. Monthly provider budgets use the Supabase service-only `seo_serp_monthly_usage` table and `reserve_seo_serp_monthly_usage` RPC. Configure:
 
 - `SERP_BRIGHTDATA_MONTHLY_LIMIT` — defaults to 5000 requests.
 - `SERP_SERPAPI_MONTHLY_LIMIT` — defaults to 250 requests.
 - `SERP_SEARXNG_MONTHLY_LIMIT` — defaults to 1000 requests.
-- `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` — required for production quota enforcement.
+- No Upstash credentials are required for Cloudflare SERP quotas. The Worker requires `SUPABASE_SERVICE_ROLE_KEY` to call the quota RPC.
 
 The endpoint limits each IP to three SERP lookups per UTC day and reserves monthly provider usage before calling a provider. A reservation is intentionally conservative: provider failures may still consume the configured internal allowance. No provider is called from the normal audit flow, and the frontend never receives provider credentials. The monthly limits are TargetBud's own caps, not a guarantee that a provider's account plan includes that number of free searches. Set each cap at or below the current allowance shown in that provider account. When all configured providers reach their caps, the endpoint stops and returns an unavailable response; it does not spend beyond the configured budgets.
 
@@ -131,7 +145,7 @@ The report now includes a separate advanced workspace served by \`/api/seo-suite
 - **Content optimizer:** local editorial checklist for title, description, target phrase, headings, content depth and related terms. It requires the user to paste the page content. Its score is a heuristic, not a Google score; keyword density and word-count checks are not ranking prescriptions.
 - **Local SEO checklist:** page-signal checks for local business schema, NAP/contact details, local wording, maps link and hours. It does not access Google Business Profile or validate map-pack rankings.
 
-These research datasets require server-side \`DATAFORSEO_LOGIN\` and \`DATAFORSEO_PASSWORD\`, and may incur provider charges. Set \`DATAFORSEO_LOCATION_CODE\` and \`DATAFORSEO_LANGUAGE_CODE\` to match the target market. The endpoint uses the shared Upstash limiter and fails closed in production when it is unavailable. Provider output is third-party index data, not a guarantee of Google's complete keyword or backlink graph.
+These research datasets require server-side \`DATAFORSEO_LOGIN\` and \`DATAFORSEO_PASSWORD\`, and may incur provider charges. Set \`DATAFORSEO_LOCATION_CODE\` and \`DATAFORSEO_LANGUAGE_CODE\` to match the target market. The endpoint uses the Cloudflare rate-limit binding. Provider output is third-party index data, not a guarantee of Google's complete keyword or backlink graph.
 
 ## Scheduled rank tracking and alerts
 
@@ -143,7 +157,7 @@ These research datasets require server-side \`DATAFORSEO_LOGIN\` and \`DATAFORSE
 - \`SEO_TRACKING_DAILY_LIMIT\` caps the number of saved keywords checked per daily run (default 50, maximum 500). If more are saved, remaining items wait for the next run.
 - Each new rank record is stored in \`seo_rank_history\`. Optional \`SEO_ALERT_WEBHOOK_URL\` receives a Slack-compatible text webhook when a tracked keyword first reaches the default top-10 threshold. Do not expose this URL to the browser.
 
-Scheduled tracking is not active until the SQL migration and the required Vercel environment variables are configured. The webhook is optional; no email delivery provider is included. Cron availability depends on the Vercel plan and project configuration.
+Scheduled tracking becomes active after the Worker is deployed with `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` and `SERPAPI_API_KEY`. The webhook is optional; no email delivery provider is included. Cron availability depends on the Vercel plan and project configuration.
 
 ## Configurable crawl controls
 
@@ -354,7 +368,7 @@ This section supersedes all older Vercel deployment instructions above.
 - Repository: `hariaahil/targetbud`. The only active TargetBud development and release branch is `main`.
 - Hosting is Cloudflare Workers + Static Assets only. Do not use Vercel for TargetBud.
 - The existing Worker named `targetbud` is the canonical Worker. It must serve `targetbud.com` from `index.html` and `seo.targetbud.com` from `seo-analyzer.html`. Do not create a second SEO Worker.
-- The current main-branch Worker intentionally returns HTTP 503 for `/api/*` while the Workers API migration is incomplete. Keep this fail-closed behavior; do not replace it with the older `cloudflare/seo-launch` Worker, which only implements the single-page analyzer and returns HTTP 501 for most other features.
+- The currently deployed Worker still returns HTTP 503 for `/api/*` because it has not been redeployed. The current `main` source contains the Cloudflare API adapter and migrated handlers. Do not deploy until the required secrets are installed and runtime verification passes; do not replace it with the older `cloudflare/seo-launch` Worker.
 - The original Node handlers under `src/server/api` use DNS lookup and IP-pinned HTTP(S) sockets. Those protections are not directly portable to the Workers runtime. The older launch-branch scanner validates URL syntax and obvious private addresses but does not provide equivalent DNS pinning/rebinding protection. Do not expose it publicly until an equivalent SSRF-safe egress design, distributed rate limiting, auth and tenant isolation are implemented and tested.
 - Keep optional paid integrations (SERP/backlink providers, Browserless, Resend, PageSpeed API) disabled until credentials, quotas and costs are approved. Missing optional integrations must show an honest Coming Soon/unconfigured state, never fabricated data.
 - The SEO branch review found that the feature code, tests, SQL migrations and analyzer UI are already present on `main`. The only branch-only files were stale Vercel configuration files and the launch notes; do not copy the Vercel files. Preserve the useful launch notes here and in the root README.
