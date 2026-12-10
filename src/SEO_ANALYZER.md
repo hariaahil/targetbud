@@ -307,3 +307,14 @@ Completed crawl jobs now receive a prioritized, evidence-linked SEO action plan 
 - **Vercel plan blocker:** the connected team is on Hobby. Its Cron Jobs support only once-daily execution; the current app config includes a five-minute crawl worker and fifteen-minute competitor monitor. Those sub-daily schedules cannot be relied on with this plan. Keep the current functionality intact; use Vercel Pro or an external scheduler before enabling production background processing.
 - Not executed: authenticated API integration tests, cross-account isolation tests, worker lease/retry and pause/cancel runtime tests, live DataForSEO/SERPAPI/Google/Resend/PageSpeed provider tests, scheduled invocation tests and browser end-to-end tests. These require deployed preview/runtime credentials and provider access.
 - Release decision: **not release-ready** until the Hobby scheduling constraint is resolved and runtime/security integration tests pass. PR #4 remains draft/open. No merge, production deployment or promotion was performed.
+
+## Validation follow-up — 2026-12-11
+
+- Fixed the single-function API router to parse only exact `/api/{route}` paths and added route dispatch/404 tests.
+- Corrected over-escaped regular expressions in `analyze.js`, `technical.js` and `seo-crawl-jobs.js`. The technical scanner now correctly discovers same-origin links and sitemap references and strips trailing URL slashes.
+- Added loopback/private-target rejection tests for both the on-page and technical audit endpoints. Unsafe/non-public targets in the technical audit are now returned as HTTP 400 client errors.
+- Expanded the SEO test command to run tests from both `api/` and `server/api/`.
+- Added a CI syntax-check step for every API JavaScript module and changed the dependency audit to fail on high-severity vulnerabilities. The first syntax-check run exposed a malformed apostrophe in the scheduled-report email HTML string; it was corrected in `seo-report-delivery.js`. Verify a fresh run on the corrected branch head before marking the syntax gate passed.
+- A previous full test/build run on commit `c9e503ab63eb99110d1ef15fdc25bbc36c784265` passed. The stricter syntax-check gate has not yet passed on the corrected latest commit.
+- Live preview and end-to-end testing remain blocked by the Vercel deployment API daily quota. The production domain is not attached to the Vercel Analyzer project and no `seo.targetbud.com` DNS record exists in the connected Cloudflare zone. Do not change DNS or production during this validation phase.
+
