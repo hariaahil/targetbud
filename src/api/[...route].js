@@ -16,11 +16,16 @@ const handlers = {
   serp: () => import("../server/api/serp.js"),
   technical: () => import("../server/api/technical.js")
 };
+
 export default async function handler(req, res) {
-  const path = new URL(req.url, "https://targetbud.invalid").pathname;
-  const name = path.replace(/^\\/api\\//, "").replace(/\\/$/, "");
+  const segments = new URL(req.url, "https://targetbud.invalid").pathname.split("/").filter(Boolean);
+  const name = segments.length === 2 && segments[0] === "api" ? segments[1] : "";
   const load = handlers[name];
   if (!load) return res.status(404).json({ error: "API route not found." });
-  try { const mod = await load(); return mod.default(req, res); }
-  catch (error) { return res.status(500).json({ error: "API route failed to load." }); }
+  try {
+    const mod = await load();
+    return mod.default(req, res);
+  } catch {
+    return res.status(500).json({ error: "API route failed to load." });
+  }
 }
