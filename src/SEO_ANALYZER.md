@@ -1,5 +1,8 @@
 # TargetBud SEO Analyzer
 
+
+> **Current deployment authority (2026-12-11): Cloudflare only, main branch only.** The SEO Analyzer and TargetBud parent app are served by the single Worker named `targetbud`. The canonical hosts are `seo.targetbud.com` and `targetbud.com`. No Vercel deployment is used. The current Worker deliberately returns HTTP 503 for all API routes until the Workers-compatible API migration passes security and integration tests. The implementation notes below describe existing SEO features and legacy Node handlers; any Vercel, Vercel Cron, or Node-runtime configuration is historical reference only and is not active production infrastructure. Do not enable scheduled jobs, provider-backed features, or public crawling until their Cloudflare equivalents are implemented and verified.
+
 The SEO Analyzer is served at `/tools/seo-analyzer` on the main TargetBud domain. It is a separate Vite HTML entry so its title, description, canonical URL and Open Graph metadata are present in the initial response. SiteForge continues to use the existing `index.html` and `src/main.jsx` entry.
 
 ## Included
@@ -20,7 +23,7 @@ The SEO Analyzer is served at `/tools/seo-analyzer` on the main TargetBud domain
 
 ## AdSense configuration
 
-Set these Vercel environment variables after AdSense approval and ad-slot creation:
+After AdSense approval and ad-slot creation, configure these build-time variables in the Cloudflare Workers Builds environment for the TargetBud Worker:
 
 - `VITE_ADSENSE_CLIENT` — publisher client ID (for example, `ca-pub-...`).
 - `VITE_ADSENSE_SEO_TOP_SLOT` — responsive ad slot below the analyzer form.
@@ -30,7 +33,7 @@ If these values are absent, ad placements are not rendered. Do not add test clic
 
 ## Production rate limiting
 
-Configure these server-side Vercel environment variables before enabling production traffic:
+The following are legacy Node-handler variables only. They are not active in the current Worker runtime; do not treat them as configured production controls:
 
 - `UPSTASH_REDIS_REST_URL`
 - `UPSTASH_REDIS_REST_TOKEN`
@@ -53,16 +56,20 @@ The shared Upstash limiter is the production control. The in-memory limiter is o
 
 The one-shot deep-audit endpoint remains synchronous. Phase 1B adds a separate durable background-job path with per-page progress, pause/resume/cancel checks between page fetches, bounded worker leases and recurring schedules. The new path is code-present but not yet runtime-verified or enabled until its SQL migration and server configuration are applied. The core on-page HTML audit is not a ranking predictor. Separate optional modules provide bounded multi-page crawling, PageSpeed/CrUX data, Search Console indexing/query data, and third-party keyword/backlink estimates when configured. No module can guarantee rankings or fully validate Google's systems. The UI labels unavailable or heuristic signals so users do not mistake missing data for confirmed ranking issues.
 
-## Build and production host routing
+## Cloudflare build and host routing
 
-The Vercel project root is `src`. One Vite build creates two independent HTML entries:
-- `index.html` — TargetBud parent homepage and its public routes, served at `https://targetbud.com/`.
-- `seo-analyzer.html` — SEO Analyzer app, served at `https://seo.targetbud.com/`.
+- One Vite build creates two HTML entries: `index.html` for `targetbud.com` and `seo-analyzer.html` for `seo.targetbud.com`.
+- The canonical Cloudflare Worker is `targetbud`, defined by `src/worker/index.js` and `src/wrangler.jsonc`. Its host-aware router selects the correct entry and applies security headers.
+- Static assets are served through the Worker's `ASSETS` binding. Both hostnames are intended to share the same Worker and API surface.
+- The current Worker returns HTTP 503 for `/api/*` while the secure Workers API migration is incomplete. This is intentional fail-closed behavior, not a successful API response.
+- The older launch-branch Worker is not the production Worker: it has a limited single-page analyzer and 501 responses for other routes, and its URL validation is not equivalent to DNS-pinned SSRF protection.
+- Production build command from `src`: `npm install && npm run build`; production deploy command: `npm run deploy`.
+- Cloudflare currently has no custom domains or routes attached to this Worker. Do not change DNS or attach domains until the API migration and browser/runtime tests pass.
+- Cloudflare Workers Builds automation has been removed while the Worker is incomplete. Recreate a main-only build trigger after release readiness; do not add Vercel hosting or preview deployments.
 
-The same Vercel project serves both hostnames. `vercel.json` uses host-aware rewrites so the SEO hostname receives the SEO entry while the parent hostname receives the TargetBud homepage. The legacy `/tools/seo-analyzer` route remains an alias to the SEO app. Both hostnames share static assets and the server-side `/api/*` function router. Canonical metadata is hostname-specific.
+## Legacy Node handler and scheduled-job notes
 
-The Cloudflare Worker prototype is not the production API runtime: several of its paths deliberately return HTTP 501. Use the Vercel API router and `src/server/api` handlers for the complete SEO implementation. Do not route production traffic to the Worker stub.
-
+The remaining sections describe functionality implemented in the existing Node API handlers and their former scheduling model. They are a feature inventory/reference, not proof that these jobs are active on Cloudflare. No Cloudflare Cron Trigger, Queue, Workflow, distributed rate limiter, or public API route is currently enabled. Port and test each feature before enabling it.
 
 ## Optional advanced integrations
 
