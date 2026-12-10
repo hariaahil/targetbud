@@ -185,15 +185,14 @@ async function technicalAudit(rawUrl) {
   const sitemapRefs = (robots?.body || "").match(/^\s*Sitemap:\s*(\S+)/gim) || [];
   const sitemapValid = !!sitemap && sitemap.status === 200 && /<\?xml|<urlset|<sitemapindex/i.test(sitemap.body);
   const links = extractInternalLinks(page.html, page.url);
-  const linkResults = [];
-  for (const link of links) {
+  const linkResults = await Promise.all(links.map(async link => {
     try {
       const result = await fetchTextFile(link);
-      linkResults.push({ url: link, status: result.status, ok: result.status >= 200 && result.status < 400 });
+      return { url: link, status: result.status, ok: result.status >= 200 && result.status < 400 };
     } catch {
-      linkResults.push({ url: link, status: 0, ok: false, error: "Could not fetch" });
+      return { url: link, status: 0, ok: false, error: "Could not fetch" };
     }
-  }
+  }));
   const checks = [
     { name: "Page HTTP status", status: "good", detail: "Final response returned HTTP " + page.status + "." },
     { name: "HTTPS", status: new URL(page.url).protocol === "https:" ? "good" : "warn", detail: new URL(page.url).protocol === "https:" ? "The final page uses HTTPS." : "The final page uses HTTP, not HTTPS." },
