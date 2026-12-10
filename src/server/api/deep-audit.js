@@ -122,7 +122,12 @@ async function reserveDaily(identity){
   if(!base||!service)return {allowed:null,key:null};
   const identity_hash=createHash("sha256").update(identity).digest("hex");
   const usage_date=new Date().toISOString().slice(0,10);
-  const r=await fetch(base+"/rest/v1/seo_deep_audit_usage",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify({identity_hash,usage_date}),signal:AbortSignal.timeout(4000)});
+  let r;
+  try {
+    r=await fetch(base+"/rest/v1/seo_deep_audit_usage",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify({identity_hash,usage_date}),signal:AbortSignal.timeout(4000)});
+  } catch {
+    return {allowed:null,key:{identity_hash,usage_date}};
+  }
   if(r.status===409)return {allowed:false,key:{identity_hash,usage_date}};
   if(!r.ok)return {allowed:null,key:{identity_hash,usage_date}};
   return {allowed:true,key:{identity_hash,usage_date}};
