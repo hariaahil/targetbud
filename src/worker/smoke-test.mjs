@@ -51,7 +51,10 @@ try {
   }
   assert.ok(health, "Worker did not start.\n" + logs);
   assert.equal(health.status, 200, health.body);
-  assert.equal(JSON.parse(health.body).service, "targetbud-edge");
+  const healthData = JSON.parse(health.body);
+  assert.equal(healthData.service, "targetbud-edge");
+  assert.equal(healthData.ready, false);
+  assert.deepEqual(healthData.missingSecrets, ["SUPABASE_SERVICE_ROLE_KEY", "CRON_SECRET"]);
 
   const blockedHost = await request("/health", { host: "untrusted.example" });
   assert.equal(blockedHost.status, 404);
