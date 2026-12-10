@@ -32,3 +32,5 @@ drop policy if exists "Users manage own tracked keywords" on public.seo_tracked_
 create policy "Users manage own tracked keywords" on public.seo_tracked_keywords for all to authenticated using (auth.uid()=user_id) with check (auth.uid()=user_id);
 drop policy if exists "Users read own rank history" on public.seo_rank_history;
 create policy "Users read own rank history" on public.seo_rank_history for select to authenticated using (auth.uid()=user_id);
+
+alter table public.seo_tracked_keywords add column if not exists alert_below integer check (alert_below is null or alert_below between 1 and 100);
