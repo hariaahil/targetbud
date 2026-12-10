@@ -334,3 +334,7 @@ Completed crawl jobs now receive a prioritized, evidence-linked SEO action plan 
 - `seo.targetbud.com` is not attached to the Vercel Analyzer project and no matching DNS record exists in the connected Cloudflare zone. Leave DNS unchanged until the production-release phase.
 - Phase 1 is **not complete** until a fresh preview is available and browser/API/authentication/provider runtime checks pass. No merge to `main`, production deployment or DNS change has been performed.
 
+
+## Scheduling availability
+
+The current Vercel team is on the Hobby plan, which does not support the sub-daily worker cadence required for the five-minute crawl worker and 15-minute competitor monitor. The production `vercel.json` therefore intentionally contains no recurring Cron definitions. Do not describe recurring crawl, backlink or competitor monitoring as live until an approved external scheduler or compatible hosting plan is configured and its invocation is tested. Keep manual audit paths separate from scheduled monitoring. No paid scheduler or plan upgrade is enabled without owner approval.
