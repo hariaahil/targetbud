@@ -494,3 +494,53 @@ This section records observed repository and Cloudflare state. It supersedes any
 
 ### Tooling constraint
 TinyFish is not required for GitHub or Cloudflare administration. Use the GitHub and Cloudflare connectors/API directly. TinyFish browser automation was not started because its wallet was below zero; do not block GitHub/Cloudflare work on TinyFish.
+
+
+# Final SEO branch reconciliation and Cloudflare operating rules — 2026-12-11
+
+This is the latest authoritative status. It supersedes conflicting historical handoff notes, especially any instructions to use Vercel, develop on feature branches, deploy a separate SEO Worker, or keep Cloudflare builds watching a non-main branch.
+
+## Branch reconciliation result
+
+Repository: `hariaahil/targetbud`. The only active TargetBud source-of-truth branch is `main`.
+
+A recursive Git tree comparison was performed for `main`, `feature/targetbud-seo-analyzer`, and `cloudflare/seo-launch`.
+
+- The SEO Analyzer UI, API handler modules, API tests, Supabase SQL migrations, Vite dual-entry setup, SEO documentation, and Worker files from the SEO implementation are already present on `main`.
+- `feature/targetbud-seo-analyzer` had no missing SEO implementation files. Its only branch-only file was `src/vercel.json`, which is intentionally not imported because TargetBud is Cloudflare-only.
+- `cloudflare/seo-launch` had the same SEO implementation family, plus `CLOUDFLARE_SEO_LAUNCH.md` and an obsolete `src/vercel.json`. The useful launch acceptance criteria and security warnings have been consolidated into this README and `src/SEO_ANALYZER.md`. The Vercel config is intentionally excluded.
+- The launch branch's Worker is not a replacement for the current Worker: it only implements a limited on-page analyzer and returns 501 for most advanced features. Its outbound fetch protection is not equivalent to the existing DNS-resolved, IP-pinned Node scanner and must not be exposed as a production substitute.
+- Do not merge either old branch snapshot over `main`. This would downgrade newer files and could reintroduce Vercel settings. Treat the code already on `main` as the consolidated SEO implementation baseline.
+- Keep SiteForge branches and infrastructure separate. Do not merge SiteForge PRs/branches as part of this SEO reconciliation. The separate Digital Marketing MVP PR is also not an SEO branch and should be reviewed independently before any selective port.
+
+## Canonical Cloudflare Worker and cleanup
+
+- There is one TargetBud Worker script in the Cloudflare account: `targetbud`. It is the canonical Worker; do not create or deploy a duplicate SEO Worker.
+- Worker routing in `src/worker/index.js` is the correct host-aware foundation: `targetbud.com` and `www.targetbud.com` use `index.html`; `seo.targetbud.com` uses `seo-analyzer.html`.
+- The Worker currently returns HTTP 503 for `/api/*` with `api_migration_incomplete`. This is deliberate fail-closed behavior until the Workers API migration is complete. Do not change the 503 to a fake success, 501 placeholder, or unprotected fetch handler.
+- Cloudflare currently has no Worker custom domains or routes attached, and the `targetbud.com` zone has no `seo.targetbud.com` DNS record. Do not change DNS or attach production domains until the Worker and APIs pass the release gates.
+- The only configured Worker build trigger was watching `feature/targetbud-main-site` and using `npx wrangler preview` as its deploy command. That is not an acceptable production configuration. Keep automatic builds disabled until the Worker API migration is verified; when release-ready, configure the trigger to watch `main`, build from `/src`, run `npm install && npm run build`, and deploy with `npm run deploy`.
+- Do not delete the canonical `targetbud` Worker, the GitHub repository connection needed for its future deployment, DNS verification records, mail records, or SiteForge resources. No duplicate TargetBud Worker scripts were found in the account inventory.
+
+## Security and release blockers
+
+- The Node API handlers use `node:dns/promises`, `node:http`, `node:https`, `node:net` and IP-pinned sockets. Cloudflare Workers do not provide the same DNS pinning primitive. Design a verified SSRF-safe egress approach before exposing public crawl/analyze endpoints. Validate every redirect, reject credentials/nonstandard ports/private/reserved IPv4 and IPv6, enforce timeouts and response-size ceilings, and add distributed rate limits.
+- Port all currently supported API functionality with authentication, tenant isolation, Supabase RLS, persistence and rate limits. Do not route advanced API paths to fake results or pretend provider-dependent functionality is enabled.
+- Keep paid integrations disabled until credentials, permissions, quotas and costs are explicitly approved. Show honest unavailable/Coming Soon states.
+- Run unit tests, API security tests, Worker integration tests, production build, and browser checks for both hostnames before deploying. A passing static CI build does not prove production readiness.
+- Keep DNS unchanged until explicit release approval and successful end-to-end verification.
+
+## Work completed in this reconciliation
+
+- Compared the complete file trees of both SEO branches with `main` and confirmed the SEO feature files are already consolidated on `main`.
+- Excluded stale Vercel configuration instead of importing it.
+- Consolidated the useful Cloudflare launch notes and the security/release blockers into this handoff and `src/SEO_ANALYZER.md`.
+- Preserved the current canonical Worker and its fail-closed API behavior. No Worker deployment or DNS mutation was performed.
+
+## Next steps (main only)
+
+1. Finish a Workers-compatible API design that preserves the original SSRF, auth, tenant, quota and persistence guarantees.
+2. Add Worker-native handlers and integration tests for each SEO endpoint; keep unsupported provider-backed features visibly disabled.
+3. Verify build and runtime behavior on a non-production test hostname before any domain attachment.
+4. Configure Cloudflare Workers Builds for `main` and `npm run deploy` only after release readiness; then attach the two canonical hosts and verify them.
+5. Keep this README updated after each verified milestone. Never claim deployment, DNS or feature readiness without evidence.
