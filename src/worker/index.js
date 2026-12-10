@@ -6,7 +6,7 @@ const WORKERS_DEV_HOST = "targetbud.thari6262.workers.dev";
 
 function isAllowedHost(hostname) {
   return hostname === MAIN_HOST || hostname === "www.targetbud.com" || hostname === SEO_HOST ||
-    hostname === WORKERS_DEV_HOST || /^[a-z0-9-]+-targetbud\.thari6262\.workers\.dev$/.test(hostname);
+    hostname === WORKERS_DEV_HOST;
 }
 
 function json(body, status = 200) {
