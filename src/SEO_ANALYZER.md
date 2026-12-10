@@ -80,3 +80,27 @@ The standard crawler and local structured-data linting do not require a paid dat
 - Chrome UX Report field metrics: when Google PageSpeed Insights returns field data, the report displays available page- or origin-level LCP, INP and CLS percentiles. Field data may be unavailable for low-traffic pages; Lighthouse lab results remain separate.
 
 - Cloud-synced history is optional and uses Supabase Auth. Set client build variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`; set server variables `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`. Run `src/supabase/seo-audit-history.sql` once in the Supabase SQL editor. The server validates the user's access token before reading or writing rows; the service-role key stays server-side.
+
+
+## SERP keyword ranking lookup
+
+The analyzer includes a manual keyword ranking lookup at `/api/serp`. It does not run automatically during a website audit; a visitor must submit a keyword, country and device. The backend normalizes provider responses into one result format and checks whether the audited domain appears in the returned organic results.
+
+Provider order:
+
+1. Bright Data Google SERP API (`BRIGHTDATA_API_KEY`, `BRIGHTDATA_SERP_ZONE`).
+2. SerpApi Google Search API (`SERPAPI_API_KEY`).
+3. Self-hosted SearXNG (`SEARXNG_BASE_URL`, optional `SEARXNG_API_KEY`).
+
+Bright Data and SerpApi are actual Google SERP sources. SearXNG is a self-hosted metasearch fallback and must be labelled as metasearch data, not an exact Google ranking. Provider fallback occurs only when a configured provider cannot return results or its configured monthly request budget is exhausted.
+
+Production requires Upstash Redis for shared daily IP and monthly provider budgets. Configure:
+
+- `SERP_BRIGHTDATA_MONTHLY_LIMIT` — defaults to 5000 requests.
+- `SERP_SERPAPI_MONTHLY_LIMIT` — defaults to 250 requests.
+- `SERP_SEARXNG_MONTHLY_LIMIT` — defaults to 1000 requests.
+- `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` — required for production quota enforcement.
+
+The endpoint limits each IP to three SERP lookups per UTC day and reserves monthly provider usage before calling a provider. A reservation is intentionally conservative: provider failures may still consume the configured internal allowance. No provider is called from the normal audit flow, and the frontend never receives provider credentials. The monthly limits are TargetBud's own caps, not a guarantee that a provider's account plan includes that number of free searches. Set each cap at or below the current allowance shown in that provider account. When all configured providers reach their caps, the endpoint stops and returns an unavailable response; it does not spend beyond the configured budgets.
+
+Bright Data's parsed Google response uses `brd_json=1`; SerpApi uses its Google Search JSON endpoint; SearXNG requires JSON output to be enabled in the instance configuration. Review provider plan terms and quotas before enabling public access. SERP positions vary by country, language, device, personalization and time, and are a snapshot rather than a ranking guarantee.
