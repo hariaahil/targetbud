@@ -53,6 +53,19 @@ function attr(tag,key){const m=[...tag.matchAll(/([a-z:-]+)\s*=\s*(?:"([^"]*)"|'
 function title(html){return (html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim()}
 function meta(html,name){for(const t of html.match(/<meta\b[^>]*>/gi)||[])if(attr(t,"name").toLowerCase()===name)return attr(t,"content");return ""}
 function links(html,base){const out=new Set();for(const m of html.matchAll(/<a\b[^>]*href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>/gi)){try{const u=new URL(m[1]||m[2]||m[3],base);if(["http:","https:"].includes(u.protocol)){u.hash="";out.add(u.toString())}}catch{}}return [...out]}
+function schemaDiagnostics(html){
+  const scripts=[...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)].filter(m=>/application\\/ld\\+json/i.test(m[1]));
+  const required={
+    Organization:["name"],LocalBusiness:["name","address"],Product:["name","image"],Article:["headline","author","datePublished"],
+    NewsArticle:["headline","author","datePublished"],BlogPosting:["headline","author","datePublished"],Event:["name","startDate","location"],
+    Recipe:["name","image","recipeIngredient","recipeInstructions"],JobPosting:["title","description","datePosted","hiringOrganization","jobLocation"],
+    Course:["name","description","provider"],SoftwareApplication:["name","offers"],Review:["itemReviewed","reviewRating","author"]
+  };
+  const nodes=[];
+  const walk=(value)=>{if(!value||typeof value!=="object")return;if(Array.isArray(value)){value.forEach(walk);return}if(value["@type"]){const types=Array.isArray(value["@type"])?value["@type"]:[value["@type"]];for(const type of types){const short=String(type).split("/").pop();const missing=(required[short]||[]).filter(k=>value[k]===undefined||value[k]===null||value[k]==="");nodes.push({type:short,missingRequired:missing,knownType:!!required[short]});}}if(value["@graph"])walk(value["@graph"]);};
+  const errors=[];for(const m of scripts){try{walk(JSON.parse(m[2]))}catch{errors.push("Invalid JSON-LD syntax")}}
+  return {nodes,syntaxErrors:errors,knownTypeNodes:nodes.filter(n=>n.knownType).length,missingRequired:nodes.flatMap(n=>n.missingRequired.map(property=>({type:n.type,property})))};
+}
 function pageData(html,url){
   const text=html.replace(/<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<[^>]+>/gi," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
   const h1=[...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)].map(x=>x[1].replace(/<[^>]+>/g," ").trim());
@@ -68,7 +81,7 @@ function pageData(html,url){
   const keywords=Object.entries(counts).filter(([w])=>!["the","and","for","with","that","this","from","your","you","are","was","were","have","has","not","but","all","can","our","their","will","into","about","more","than","when","what","how","why","www","http","https"].includes(w)).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([word,count])=>({word,count}));
   const allLinks=links(html,url);
   return {url,title:title(html),description:meta(html,"description"),wordCount:words.length,h1,h2Count:h2.length,canonical,hreflang,prevNext,
-    images:imgs.length,imagesMissingAlt:imgs.filter(m=>!(/\salt\s*=/.test(m[1]))).length,structuredData:jsonLd,keywords,
+    images:imgs.length,imagesMissingAlt:imgs.filter(m=>!(/\salt\s*=/.test(m[1]))).length,structuredData:jsonLd,schemaDiagnostics:schemaDiagnostics(html),keywords,
     internalLinks:allLinks.filter(x=>new URL(x).origin===new URL(url).origin).length,externalLinks:allLinks.filter(x=>new URL(x).origin!==new URL(url).origin).length,links:allLinks};
 }
 async function rate(ip){
@@ -99,7 +112,7 @@ export default async function handler(req,res){
     const pages=[rootPage],failures=[];
     for(const url of queue){try{const r=await safeGet(url);if(r.status>=200&&r.status<300&&/(text\/html|application\/xhtml\+xml)/i.test(r.headers["content-type"]||""))pages.push(pageData(r.body,r.url));else failures.push({url,status:r.status})}catch{failures.push({url,status:0})}}
     const duplicate=(field)=>{const map=new Map();for(const p of pages){const v=(p[field]||"").toLowerCase().trim();if(v){if(!map.has(v))map.set(v,[]);map.get(v).push(p.url)}}return [...map.entries()].filter(([,urls])=>urls.length>1).map(([value,urls])=>({value,urls}))};
-    const malformedSchema=pages.flatMap(p=>p.structuredData.filter(x=>!x.valid).map(x=>({url:p.url,issue:x.type})));
+    const malformedSchema=pages.flatMap(p=>p.structuredData.filter(x=>!x.valid).map(x=>({url:p.url,issue:x.type})));\n    const schemaFindings=pages.flatMap(p=>p.schemaDiagnostics.missingRequired.map(x=>({url:p.url,type:x.type,missingProperty:x.property})));
     const missingHreflang=pages.filter(p=>p.hreflang.length===0).map(p=>p.url);
     const psiKey=process.env.GOOGLE_PAGESPEED_API_KEY;
     let performance=null;
@@ -110,11 +123,11 @@ export default async function handler(req,res){
       {name:"Duplicate meta descriptions",status:duplicate("description").length?"warn":"good",detail:duplicate("description").length+" duplicate description groups found."},
       {name:"Hreflang",status:missingHreflang.length===pages.length?"warn":"good",detail:missingHreflang.length+" of "+pages.length+" pages have no hreflang annotations; only relevant for multilingual/multiregional sites."},
       {name:"Pagination hints",status:pages.some(p=>p.prevNext.length)?"good":"warn",detail:pages.filter(p=>p.prevNext.length).length+" pages include rel=prev/next hints. These are informational, not a Google ranking requirement."},
-      {name:"Structured data JSON",status:malformedSchema.length?"bad":pages.some(p=>p.structuredData.length)?"good":"warn",detail:malformedSchema.length+" malformed JSON-LD blocks found across "+pages.length+" pages. This checks JSON syntax, not Google rich-result eligibility."}
+      {name:"Structured data validation",status:malformedSchema.length||schemaFindings.length?"warn":pages.some(p=>p.structuredData.length)?"good":"warn",detail:malformedSchema.length+" invalid JSON-LD blocks; "+schemaFindings.length+" missing common required properties for recognized Schema.org types. This is a lightweight rule check, not Google rich-result eligibility validation."}
     ];
     if(performance?.scores)checks.push({name:"PageSpeed Insights (mobile)",status:(performance.scores.performance??0)>=90?"good":(performance.scores.performance??0)>=50?"warn":"bad",detail:"Mobile Lighthouse performance score: "+performance.scores.performance+"/100. Lab measurement; results vary."});
     else checks.push({name:"PageSpeed Insights",status:"warn",detail:"Not configured. Add GOOGLE_PAGESPEED_API_KEY to enable mobile Lighthouse and Core Web Vitals lab diagnostics."});
-    return res.status(200).json({checkedAt:new Date().toISOString(),crawl:{pages:pages.map(({links:unused,...p})=>p),pageCount:pages.length,failedPages:failures,limit:MAX_PAGES},duplicates:{titles:duplicate("title"),descriptions:duplicate("description")},schema:{malformed:malformedSchema},hreflang:{pagesWithoutAnnotations:missingHreflang},performance,checks});
+    return res.status(200).json({checkedAt:new Date().toISOString(),crawl:{pages:pages.map(({links:unused,...p})=>p),pageCount:pages.length,failedPages:failures,limit:MAX_PAGES},duplicates:{titles:duplicate("title"),descriptions:duplicate("description")},schema:{malformed:malformedSchema,findings:schemaFindings},hreflang:{pagesWithoutAnnotations:missingHreflang},performance,checks});
   }catch(e){return res.status(502).json({error:"Deep audit failed: "+(e.message||"Unknown error")})}
   finally{active=Math.max(0,active-1)}
 }
