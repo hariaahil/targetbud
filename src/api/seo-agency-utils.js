@@ -16,3 +16,7 @@ export function auditMatchesDomain(auditUrl,domain){
   return !!domain&&host===domain;
  }catch{return false}
 }
+
+export function hasCronBearer(req,secret){
+ return !!secret&&req?.headers?.authorization==="Bearer "+secret;
+}
