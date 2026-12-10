@@ -10,7 +10,7 @@ async function validateUrl(raw) {
     throw new Error("Only public HTTP(S) URLs on standard ports are supported.");
   }
   const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+  if (!host || !host.includes(".") || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
       host.endsWith(".internal") || host.endsWith(".test") || host.endsWith(".invalid") ||
       host.endsWith(".example") || host.endsWith(".onion") || host.endsWith(".arpa") ||
       /^[0-9.]+$/.test(host) || host.includes(":")) {
