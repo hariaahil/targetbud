@@ -318,3 +318,13 @@ Completed crawl jobs now receive a prioritized, evidence-linked SEO action plan 
 - A previous full test/build run on commit `c9e503ab63eb99110d1ef15fdc25bbc36c784265` passed. The stricter syntax-check gate has not yet passed on the corrected latest commit.
 - Live preview and end-to-end testing remain blocked by the Vercel deployment API daily quota. The production domain is not attached to the Vercel Analyzer project and no `seo.targetbud.com` DNS record exists in the connected Cloudflare zone. Do not change DNS or production during this validation phase.
 
+## Latest Phase 1 verification — 2026-12-11
+
+- Strict GitHub Actions run `48626515191` passed on commit `c145d8b3b63801d9517f6602fa9e0f0e9556d961`: SEO API tests, all API JavaScript syntax checks, high-severity npm audit and Vite production build.
+- Supabase migration `seo_table_privilege_hardening` (version `20261210191819`) was applied. Verified RLS remains enabled on all eight SEO tables; anonymous SELECT is denied; authenticated users retain SELECT only on the six owner-scoped SEO job/backlink/competitor tables and have no direct INSERT/UPDATE/DELETE/TRUNCATE/TRIGGER privileges. Agency tables are server/service-role only.
+- Supabase Security Advisor still reports the intentionally used tenant-owner SECURITY DEFINER helper (its body checks `owner_user_id = auth.uid()`) and leaked-password protection disabled. The latter remains an owner decision; do not change it without approval.
+- Vercel's latest available Analyzer preview is still an older failed deployment rejected by the Hobby 12-function limit. The current branch consolidates APIs into one catch-all function, but a fresh preview has not yet been created.
+- Vercel deployment API calls are temporarily blocked by the account's 100-per-24-hour limit. Wait for reset; do not repeatedly retry.
+- `seo.targetbud.com` is not attached to the Vercel Analyzer project and no matching DNS record exists in the connected Cloudflare zone. Leave DNS unchanged until the production-release phase.
+- Phase 1 is **not complete** until a fresh preview is available and browser/API/authentication/provider runtime checks pass. No merge to `main`, production deployment or DNS change has been performed.
+
