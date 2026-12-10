@@ -36,7 +36,7 @@ export default async function handler(req,res){
       if(active.length>=3)return res.status(429).json({error:"You can have up to 3 active crawl jobs at a time."});
       if(recent.length>=10)return res.status(429).json({error:"Daily crawl-job limit reached (10 jobs per 24 hours)."});
       const rows=await db("seo_crawl_jobs",{method:"POST",body:JSON.stringify({user_id:u.id,url:body.url,...cfg,status:"queued",progress:0,stage:"Starting immediately"})});
-      const origin=String(process.env.TARGETBUD_SEO_INTERNAL_URL||(process.env.VERCEL_URL?"https://"+process.env.VERCEL_URL:"")).replace(/\\/$/,"");
+      const origin=String(process.env.TARGETBUD_SEO_INTERNAL_URL||(process.env.VERCEL_URL?"https://"+process.env.VERCEL_URL:"")).replace(/\/$/,"");
       const workerSecret=process.env.CRON_SECRET;
       if(origin&&workerSecret){
         try{
