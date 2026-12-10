@@ -2,7 +2,7 @@
 
 **Current product direction (authoritative):** TargetBud is a digital-marketing tools platform. The SEO Analyzer is the first standalone product; the parent platform is `targetbud.com`. SiteForge is historical/retired from the active product direction and must be preserved without expanding or changing its production environment.
 
-Older SiteForge-centric sections in this handover are retained as historical architecture notes only. Where they conflict with this current direction or the `Current product direction and release gate` section below, follow the current direction.
+Older SiteForge-centric and Vercel-centric sections in this handover are historical notes only. The authoritative execution rules are: work directly on `main`; deploy TargetBud only on Cloudflare; keep `targetbud.com` and `seo.targetbud.com` on the single TargetBud Worker; preserve SiteForge and its infrastructure; do not change DNS until the Worker is complete and verified. Any older branch, Vercel, or release instructions below that conflict with these rules are superseded.
 
 ## Production application architecture (authoritative — Cloudflare only)
 - `main` is the single source of truth. All approved TargetBud application code, public pages, SEO Analyzer code, API implementation, tests, migrations and deployment configuration belong in this repository on `main`.
@@ -67,7 +67,7 @@ A separate market-intelligence/trading workspace has also been explored for Targ
 ### Short-term goals (next 1–3 development cycles)
 
 Prioritize a usable, testable foundation over adding many unfinished features:
-1. **Stabilize the current feature branch:** inspect the live branch and PR, preserve the current work, fix build/runtime issues and establish repeatable tests.
+1. **Stabilize `main`:** inspect the current main commit, fix build/runtime issues directly on `main`, and keep repeatable tests green.
 2. **Finish SEO Analyzer safely:** configurable crawl limits with hard safety ceilings; then backlink history and competitor history; then client-ready white-label reports.
 3. **Prove end-to-end SiteForge flows without disturbing production:** authentication, tenant isolation, create/edit/preview/publish a site, product management, cart/checkout integration, order status and refund workflow in a non-production environment.
 4. **Strengthen shared foundations:** consistent API/error handling, tenant-aware authorization, database migrations/RLS, audit logs, rate limits, monitoring and backup/recovery procedures.
@@ -118,16 +118,16 @@ Prioritize a usable, testable foundation over adding many unfinished features:
 ## Current working state
 
 - Repository: `hariaahil/targetbud`
-- Active development branch: `feature/targetbud-seo-analyzer`
+- Active development branch: `main` (the only branch to change for TargetBud work).
 - Base branch: `main`
 - Last inspected comparison (December 10, 2026): feature branch is **111 commits ahead of main and 0 behind**. Re-check GitHub before relying on this count.
 - Existing PR reference from project discussions: PR #4. Verify its live status before taking PR actions.
 - The SEO Analyzer is served at `https://seo.targetbud.com/` using a separate Vite HTML entry. The TargetBud parent site is served at `https://targetbud.com/`.
-- Feature work must remain on `feature/targetbud-seo-analyzer` unless the project owner explicitly changes this instruction.
+- Do not create feature branches or PRs for TargetBud unless the project owner explicitly changes this instruction.
 
 ## Critical instructions — do not violate
 
-1. **Do all TargetBud and SEO development directly on `main`, as explicitly directed by the project owner.**
+1. **Do all TargetBud and SEO development directly on `main`. Do not create feature branches or PRs.**
 2. **`main` is the sole source of truth and production branch.**
 3. **Deploy TargetBud only through Cloudflare. Never use Vercel for TargetBud hosting or production deployment.**
 4. Keep existing SiteForge application, routes, infrastructure and Supabase data untouched.
@@ -211,7 +211,7 @@ The following functionality was found in source during the December 10, 2026 bra
 
 ### Latest owner-confirmed implementation checkpoint
 
-The project owner reported that the following work was implemented and committed to `feature/targetbud-seo-analyzer`:
+Historical checkpoint: the project owner previously reported the following work on `feature/targetbud-seo-analyzer`. Treat that branch as historical; inspect `main` before reusing any of it:
 - Custom rank alerts: Off, Top 3, 5, 10, 20, 50 or 100 per tracked keyword.
 - Pause/resume keyword tracking without deleting ranking history.
 - CSV exports for keyword research, competitors, content gaps, backlinks and referring-domain results.
@@ -396,7 +396,7 @@ This section supersedes older SiteForge-centric product descriptions below where
 - The parent website is `https://targetbud.com/`.
 - All tools are intended to be free to users for now. Initial monetization may use AdSense after policy/consent readiness. Do not introduce subscriptions, paid tiers or paywalls without a separate product decision.
 - SiteForge is no longer the active product direction. Preserve its historical source, data and infrastructure; do not route new users to it, delete it, or change its production environment as part of SEO Analyzer work.
-- Keep SEO Analyzer code on `feature/targetbud-seo-analyzer`. Keep parent-site work on `feature/targetbud-main-site`.
+- Keep all TargetBud code, including the SEO Analyzer and parent platform, directly on `main`. Do not create separate feature branches.
 
 ## User-approved execution order
 1. **SEO Analyzer first:** validate and fix the Analyzer; do not proceed to production until its required checks pass.
@@ -443,3 +443,17 @@ This section supersedes older SiteForge-centric product descriptions below where
 - **Domain:** `seo.targetbud.com` is not attached to the Vercel Analyzer project and no matching DNS record exists in the connected Cloudflare zone. This is intentionally left unchanged until the approved production phase.
 - **Phase 1 status:** source-level fixes and strict CI pass; database SEO-table grants are hardened. Live preview, real-browser UI, authenticated multi-user isolation and end-to-end provider/runtime tests are still pending. **Not production-ready yet.**
 
+
+
+## Authoritative continuation note — 2026-12-11 (supersedes older handoff text)
+
+- Repository: `hariaahil/targetbud`; branch: `main` only.
+- TargetBud hosting: Cloudflare Workers + Static Assets only. Do not deploy TargetBud to Vercel.
+- Canonical hosts: `targetbud.com` for the main digital-marketing platform and `seo.targetbud.com` for the SEO Analyzer.
+- Existing SiteForge service and its infrastructure must remain untouched.
+- Do not modify DNS until the complete Worker and API have passed preview/integration tests.
+- The current GitHub Actions validation run `48631065677` completed successfully: SEO tests, API syntax checks, npm high-severity audit and Vite production build all passed.
+- The current Cloudflare Worker in `src/worker/index.js` serves the two static HTML entries by hostname and returns HTTP 503 for all `/api/*` routes. This is intentionally fail-closed; it is not yet a complete production application.
+- `src/wrangler.jsonc` includes the Static Assets binding and `previews: {}`. From the `src` working directory, production command is `npm run deploy`; local development is `npm run preview`. Do not configure `npx wrangler preview` as a production deploy command.
+- The successful GitHub validation does not prove a Cloudflare deployment. No production deploy, DNS change, or public-domain verification is recorded as completed.
+- Next engineering task: port the existing SEO API handlers to the Workers runtime without weakening SSRF, authentication, tenant isolation, rate limits or Supabase RLS. Keep paid providers disabled unless the owner approves credentials and costs. Add Worker integration/security tests before enabling API routing.
