@@ -68,9 +68,16 @@ async function keywordResearch(keywords) {
   if (!process.env.DATAFORSEO_LOGIN || !process.env.DATAFORSEO_PASSWORD) return { configured: false, message: "Keyword volume and competition estimates require a connected keyword-data provider. The current crawler's topic terms are not search-volume data." };
   const terms = [...new Set((Array.isArray(keywords) ? keywords : []).filter(x => typeof x === "string").map(x => x.trim()).filter(x => x.length >= 2 && x.length <= 80))].slice(0, 8);
   if (!terms.length) return { configured: true, rows: [], message: "No suitable topic terms were found on the sampled pages." };
-  const data = await dataForSeo("/v3/keyword_data/google_ads/search_volume/live", [{ keywords: terms, location_code: Number(process.env.DATAFORSEO_LOCATION_CODE || 2356), language_code: process.env.DATAFORSEO_LANGUAGE_CODE || "en" }]);
-  const rows = data?.tasks?.[0]?.result || [];
-  return { configured: true, rows: rows.map(x => ({ keyword: x.keyword, searchVolume: x.search_volume ?? null, competition: x.competition ?? null, competitionIndex: x.competition_index ?? null, cpc: x.cpc ?? null, monthlySearches: x.monthly_searches || [] })) };
+  const payload = [{ keywords: terms, location_code: Number(process.env.DATAFORSEO_LOCATION_CODE || 2356), language_code: process.env.DATAFORSEO_LANGUAGE_CODE || "en" }];
+  const [volumeResult, difficultyResult] = await Promise.allSettled([
+    dataForSeo("/v3/keyword_data/google_ads/search_volume/live", payload),
+    dataForSeo("/v3/dataforseo_labs/google/keyword_difficulty/live", payload)
+  ]);
+  if (volumeResult.status === "rejected") throw volumeResult.reason;
+  const volumeRows = volumeResult.value?.tasks?.[0]?.result || [];
+  const difficultyRows = difficultyResult.status === "fulfilled" ? (difficultyResult.value?.tasks?.[0]?.result || []) : [];
+  const difficultyMap = new Map(difficultyRows.map(x => [x.keyword, x.keyword_difficulty ?? null]));
+  return { configured: true, rows: volumeRows.map(x => ({ keyword: x.keyword, searchVolume: x.search_volume ?? null, competition: x.competition ?? null, competitionIndex: x.competition_index ?? null, keywordDifficulty: difficultyMap.get(x.keyword) ?? null, cpc: x.cpc ?? null, monthlySearches: x.monthly_searches || [] })), difficultyAvailable: difficultyResult.status === "fulfilled" };
 }
 async function backlinkSummary(host) {
   if (!process.env.DATAFORSEO_LOGIN || !process.env.DATAFORSEO_PASSWORD) return { configured: false, message: "Backlink metrics require a connected backlink-data provider." };
