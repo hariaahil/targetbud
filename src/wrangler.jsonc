@@ -25,7 +25,9 @@
     }
   ],
   "vars": {
-    "TARGETBUD_ENV": "production"
+    "TARGETBUD_ENV": "production",
+    "SUPABASE_URL": "https://essqrkverkwwznymhsms.supabase.co",
+    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzc3Fya3Zlcmt3d3pueW1oc21zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MDYyNDIsImV4cCI6MjExMjM4MjI0Mn0.8xPfq5hRRhk_6Gjc3QnMuVEwgrfnTTDcCxGxUtD8xak"
   },
   "triggers": {
     "crons": [
