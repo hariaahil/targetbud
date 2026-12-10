@@ -29,30 +29,11 @@
       ]
     }
   ],
-  "crons": [
-    {
-      "path": "/api/seo-tracking",
-      "schedule": "0 3 * * *"
-    },
-    {
-      "path": "/api/seo-report-delivery",
-      "schedule": "0 4 * * *"
-    },
-    {
-      "path": "/api/seo-crawl-worker",
-      "schedule": "*/5 * * * *"
-    },
-    {
-      "path": "/api/seo-backlink-monitor",
-      "schedule": "0 5 * * *"
-    },
-    {
-      "path": "/api/seo-competitor-monitor",
-      "schedule": "*/15 * * * *"
-    }
-  ],
   "functions": {
     "api/seo-crawl-worker.js": {
+      "maxDuration": 60
+    },
+    "api/seo-crawl-jobs.js": {
       "maxDuration": 60
     },
     "api/deep-audit.js": {
