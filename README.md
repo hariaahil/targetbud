@@ -126,7 +126,11 @@ The SEO work is under the `src` project directory. Key files observed on the fea
 - `src/src/seo-entry.jsx` — SEO entry point.
 - `src/api/analyze.js` — page analysis endpoint.
 - `src/api/technical.js` — technical SEO checks.
-- `src/api/deep-audit.js` — bounded multi-page crawl and audit.
+- `src/api/deep-audit.js` — bounded multi-page crawl and audit, including worker-only job control/progress hooks.
+- `src/api/seo-crawl-jobs.js` — authenticated crawl job and recurring schedule management.
+- `src/api/seo-crawl-worker.js` — CRON_SECRET-protected worker, lease claims, retries and recurring schedule enqueueing.
+- `src/src/SeoCrawlJobs.jsx` — signed-in background crawl job workspace.
+- `src/supabase/seo-crawl-jobs.sql` — durable crawl-job/schedule schema and owner-scoped RLS.
 - `src/api/serp.js` — SERP lookup and provider normalization.
 - `src/api/seo-suite.js` — keyword research, competitors, content gaps, backlinks, local checks and map visibility.
 - `src/api/seo-enhancements.js` — optional advanced integrations such as Search Console, indexing and provider-backed data.
@@ -192,8 +196,12 @@ These are the next practical development items identified during the branch revi
 
 1. **Configurable full-site crawler**
    - **Phase 1A implemented in code:** page-limit choices of 8, 15 or 25; depth choices of 1, 2 or 3; hard ceilings of 25 pages, 3 link levels, 28 page fetches and an 18-second crawl time budget; same-origin breadth-first discovery; UI reports failed and discovered-but-unscanned pages and whether the time budget was reached.
-   - The crawler is still a synchronous request. Live progress, pause/resume, durable background jobs and configurable recurring full-site crawl schedules are **not implemented**.
-   - Phase 1B architecture review is in progress. It should add an authenticated durable job queue, worker time budgets, cancellation/pause state, per-user quotas, retry/idempotency and scheduled execution. Keep job creation/status user-scoped; workers must use a lease/claim mechanism and re-check cancellation between bounded batches. Do not implement this as a long-running browser request.
+   - The original one-shot audit remains synchronous. Phase 1B background-job code is now present on this branch: signed-in job creation/listing, pause/resume/cancel actions, per-page progress persistence, a CRON_SECRET-protected worker with conditional lease claims/retries, and daily/weekly recurring schedules.
+   - Limits in code: 3 active jobs and 10 jobs per rolling 24 hours per user; up to 5 active schedules; one job per worker invocation; up to 3 worker attempts with a 55-second lease.
+   - `src/supabase/seo-crawl-jobs.sql` is a new migration file. It has **not** been applied to the connected Supabase project. The UI/worker is therefore not operational until the migration and server configuration are completed.
+   - Vercel Cron is configured for every five minutes and the worker/deep-audit functions request 60-second duration. Confirm the Vercel plan supports both settings before deployment.
+   - Phase 1B code is committed but has not been build-, runtime-, race-, auth/RLS-, cron- or end-to-end-tested. Do not describe it as production-ready.
+   - The worker reuses the existing SSRF-hardened crawler; pause/cancel are checked between page fetches, not during an in-flight request. Do not move crawl work into a long-running browser request.
    - Preserve the existing SSRF defenses: public DNS/IP validation, pinned connections, redirect revalidation, standard ports only, size/time limits and no private/localhost targets.
 2. **Historical backlink monitoring**
    - Explorer exists, but durable periodic backlink snapshots, added/lost link detection, history views and alerts were not confirmed.
@@ -222,14 +230,14 @@ Features that are present in code may remain unavailable until configured. Verif
 - **Scheduled jobs:** `CRON_SECRET`; verify Vercel Cron availability and project settings. Existing cron entries are daily rank tracking at 03:00 UTC and report delivery at 04:00 UTC.
 - **Email reports:** `RESEND_API_KEY`, `RESEND_FROM_EMAIL`; sender/domain must be verified with Resend. Optional `TARGETBUD_SEO_URL`.
 - **Provider quota controls:** review `SERP_BRIGHTDATA_MONTHLY_LIMIT`, `SERP_SERPAPI_MONTHLY_LIMIT`, `SERP_SEARXNG_MONTHLY_LIMIT`, `SEO_TRACKING_DAILY_LIMIT` and any module-specific quotas. Configure caps at or below actual provider entitlements.
-- Supabase migrations to review/apply in the intended non-production/test environment: `src/supabase/seo-audit-history.sql`, then `src/supabase/seo-tracking.sql`, then `src/supabase/seo-integrations.sql`. A read-only inspection of the connected Supabase project on December 10, 2026 found only the SiteForge schema and no SEO tables or SEO migration-history entries; these SEO SQL files have not been applied there. Do not apply schema changes to production without explicit authorization and a migration/RLS review.
+- Supabase migrations to review/apply in the intended non-production/test environment: `src/supabase/seo-audit-history.sql`, then `src/supabase/seo-tracking.sql`, then `src/supabase/seo-integrations.sql`, then `src/supabase/seo-crawl-jobs.sql`. A read-only inspection of the connected Supabase project on December 10, 2026 found only the SiteForge schema and no SEO tables or SEO migration-history entries; these SEO SQL files have not been applied there. Do not apply schema changes to production without explicit authorization and a migration/RLS review.
 
 The detailed and potentially more current setup instructions are in `src/SEO_ANALYZER.md`. Read it before changing integrations.
 
 ## Recommended next work order
 
 1. **Phase 1A is now implemented in code:** configurable page/depth controls, same-origin breadth-first crawl, page/fetch/time ceilings and crawl coverage feedback. It has not yet been build- or runtime-tested.
-2. Implement Phase 1B: durable background crawl jobs with live progress, pause/resume, cancellation, quotas and configurable recurring schedules.
+2. **Phase 1B code is now committed but unverified:** complete SQL/RLS review and non-production migration, verify Vercel Cron/function-duration compatibility, then run build, API, auth isolation, worker lease/retry, pause/cancel and end-to-end tests.
 3. Implement historical backlink snapshots, added/lost link detection, history UI and configurable alerts.
 4. Implement dedicated competitor history and historical comparison reports.
 5. Implement white-label PDF/client report branding and client-facing report controls.
