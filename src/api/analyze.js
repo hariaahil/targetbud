@@ -2,6 +2,7 @@ import dns from "node:dns/promises";
 import http from "node:http";
 import https from "node:https";
 import net from "node:net";
+import { createHash } from "node:crypto";
 
 const MAX_BYTES = 1_500_000;
 const TIMEOUT_MS = 8_000;
@@ -140,7 +141,26 @@ function getTitle(html) {
   const match = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
   return match ? decode(match[1].replace(/<[^>]*>/g," ")).replace(/\s+/g," ") : "";
 }
-function rateLimit(ip) {
+async function rateLimit(ip) {
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (redisUrl && redisToken) {
+    const key = "targetbud:seo:rate:" + createHash("sha256").update(ip).digest("hex");
+    try {
+      const response = await fetch(redisUrl.replace(/\\/$/, "") + "/pipeline", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + redisToken, "Content-Type": "application/json" },
+        body: JSON.stringify([["INCR", key], ["EXPIRE", key, 60]]),
+        signal: AbortSignal.timeout(2500)
+      });
+      if (!response.ok) return null;
+      const result = await response.json();
+      const count = Number(result?.[0]?.result);
+      if (!Number.isFinite(count)) return null;
+      return count <= MAX_REQUESTS;
+    } catch { return null; }
+  }
+  if (process.env.VERCEL_ENV === "production") return null;
   const now = Date.now();
   for (const [key, bucket] of rateBuckets) if (bucket.resetAt <= now) rateBuckets.delete(key);
   const bucket = rateBuckets.get(ip);
@@ -163,7 +183,9 @@ export default async function handler(req, res) {
   }
   const forwarded = String(req.headers["x-vercel-forwarded-for"] || req.headers["x-forwarded-for"] || "").split(",")[0].trim();
   const ip = forwarded || req.socket?.remoteAddress || "unknown";
-  if (!rateLimit(ip)) return res.status(429).json({ error: "Too many scans. Please wait a minute and try again." });
+  const allowed = await rateLimit(ip);
+  if (allowed === null) return res.status(503).json({ error: "The analyzer is temporarily unavailable. Please try again shortly." });
+  if (!allowed) return res.status(429).json({ error: "Too many scans. Please wait a minute and try again." });
   if (activeScans >= MAX_CONCURRENT_SCANS) return res.status(503).json({ error: "The analyzer is busy. Please try again in a moment." });
   activeScans += 1;
   try {
