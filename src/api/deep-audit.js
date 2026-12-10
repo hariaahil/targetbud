@@ -105,6 +105,13 @@ async function finishDaily(key,success){
   if(redis&&token){const cmd=success?["SET",key,"1","EX",86400]:["DEL",key];await fetch(redis.replace(/\/$/,"")+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify([cmd]),signal:AbortSignal.timeout(2500)}).catch(()=>{});return}
   if(!success)dailyFallback.delete(key);else dailyFallback.set(key,{until:Date.now()+86400000});
 }
+async function readJobControl(jobId,workerToken){
+  const base=String(process.env.SUPABASE_URL||"").replace(/\/$/,""),key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if(!base||!key)return null;
+  const q=new URLSearchParams({id:"eq."+jobId,worker_token:"eq."+workerToken,select:"status,pause_requested,cancel_requested"});
+  const r=await fetch(base+"/rest/v1/seo_crawl_jobs?"+q,{headers:{apikey:key,Authorization:"Bearer "+key},signal:AbortSignal.timeout(2500)});
+  if(!r.ok)return null;const rows=await r.json();return rows[0]||null;
+}
 async function rate(ip){
   const url=process.env.UPSTASH_REDIS_REST_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN;
   if(url&&token){try{const key="targetbud:seo:deep:"+createHash("sha256").update(ip).digest("hex");const r=await fetch(url.replace(/\/$/,"")+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify([["INCR",key],["EXPIRE",key,60]]),signal:AbortSignal.timeout(2500)});if(!r.ok)return null;const d=await r.json();const n=Number(d?.[0]?.result);return Number.isFinite(n)?n<=MAX_REQUESTS:null}catch{return null}}
@@ -116,9 +123,18 @@ export default async function handler(req,res){
   res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
   if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed."})}
   const ip=String(req.headers["x-vercel-forwarded-for"]||req.headers["x-forwarded-for"]||req.socket?.remoteAddress||"unknown").split(",")[0].trim();
+  const internal=!!process.env.CRON_SECRET&&req.headers.authorization==="Bearer "+process.env.CRON_SECRET;
+  const jobId=String(req.body?.jobId||""),workerToken=String(req.body?.workerToken||"");
+  if(internal){
+    if(!/^[0-9a-f-]{36}$/i.test(jobId)||!/^[0-9a-f-]{36}$/i.test(workerToken))return res.status(401).json({error:"Invalid internal crawl-job credentials."});
+    const control=await readJobControl(jobId,workerToken);
+    if(!control||control.status!=="running"||control.cancel_requested||control.pause_requested)return res.status(409).json({error:"Crawl job is no longer runnable."});
+  }
   let dailyKey=null,dailyCommitted=false;
-  const allowed=await rate(ip);if(allowed===null)return res.status(503).json({error:"Deep audit is temporarily unavailable."});if(!allowed)return res.status(429).json({error:"Audit limit reached; try again in a minute."});
-  const quota=await reserveDaily(await quotaIdentity(req,ip));if(quota.allowed===null)return res.status(503).json({error:"Daily crawl limits are temporarily unavailable."});if(!quota.allowed)return res.status(429).json({error:"You have used your one deep crawl for the last 24 hours. Try again tomorrow."});dailyKey=quota.key;
+  if(!internal){
+    const allowed=await rate(ip);if(allowed===null)return res.status(503).json({error:"Deep audit is temporarily unavailable."});if(!allowed)return res.status(429).json({error:"Audit limit reached; try again in a minute."});
+    const quota=await reserveDaily(await quotaIdentity(req,ip));if(quota.allowed===null)return res.status(503).json({error:"Daily crawl limits are temporarily unavailable."});if(!quota.allowed)return res.status(429).json({error:"You have used your one deep crawl for the last 24 hours. Try again tomorrow."});dailyKey=quota.key;
+  }
   if(active>=1){await finishDaily(dailyKey,false);dailyKey=null;return res.status(503).json({error:"A deep audit is already running. Try again shortly."});}active++;
   try{
     const raw=req.body?.url;if(typeof raw!=="string"||raw.length>2048)return res.status(400).json({error:"Enter a valid URL."});
@@ -141,7 +157,9 @@ export default async function handler(req,res){
     for(const url of sitemapPages)enqueue(url,1);
     for(const url of rootPage.links)enqueue(url,1);
     let crawlFetches=0;const crawlStartedAt=Date.now();
+    let haltedStatus=null;
     while(queue.length&&pages.length<pageLimit&&crawlFetches<MAX_CRAWL_FETCHES&&Date.now()-crawlStartedAt<MAX_CRAWL_DURATION_MS){
+      if(internal){const control=await readJobControl(jobId,workerToken);if(!control||control.status!=="running"||control.pause_requested||control.cancel_requested){haltedStatus=control?.cancel_requested?"cancelled":control?.pause_requested?"paused":control?.status||"cancelled";break}}
       const item=queue.shift();crawlFetches++;
       try{
         const r=await safeGet(item.url);
@@ -168,7 +186,7 @@ export default async function handler(req,res){
     if(performance?.scores)checks.push({name:"PageSpeed Insights (mobile)",status:(performance.scores.performance??0)>=90?"good":(performance.scores.performance??0)>=50?"warn":"bad",detail:"Mobile Lighthouse performance score: "+performance.scores.performance+"/100. Lab measurement; results vary."});
     else checks.push({name:"PageSpeed Insights",status:"warn",detail:"Not configured. Add GOOGLE_PAGESPEED_API_KEY to enable mobile Lighthouse and Core Web Vitals lab diagnostics."});
     await finishDaily(dailyKey,true);dailyCommitted=true;
-    return res.status(200).json({checkedAt:new Date().toISOString(),crawl:{pages:pages.map(({links:unused,...p})=>p),pageCount:pages.length,failedPages:failures,limit:pageLimit,maxDepth,requests:crawlFetches,remainingDiscovered:queue.length,timeBudgetReached:queue.length>0&&pages.length<pageLimit&&crawlFetches<MAX_CRAWL_FETCHES&&Date.now()-crawlStartedAt>=MAX_CRAWL_DURATION_MS},duplicates:{titles:duplicate("title"),descriptions:duplicate("description")},schema:{malformed:malformedSchema,findings:schemaFindings},hreflang:{pagesWithoutAnnotations:missingHreflang},performance,checks});
+    return res.status(200).json({checkedAt:new Date().toISOString(),crawl:{pages:pages.map(({links:unused,...p})=>p),pageCount:pages.length,failedPages:failures,limit:pageLimit,maxDepth,requests:crawlFetches,remainingDiscovered:queue.length,haltedStatus,timeBudgetReached:queue.length>0&&pages.length<pageLimit&&crawlFetches<MAX_CRAWL_FETCHES&&Date.now()-crawlStartedAt>=MAX_CRAWL_DURATION_MS},duplicates:{titles:duplicate("title"),descriptions:duplicate("description")},schema:{malformed:malformedSchema,findings:schemaFindings},hreflang:{pagesWithoutAnnotations:missingHreflang},performance,checks});
   }catch(e){return res.status(502).json({error:"Deep audit failed: "+(e.message||"Unknown error")})}
   finally{if(dailyKey&&!dailyCommitted)await finishDaily(dailyKey,false);active=Math.max(0,active-1)}
 }
