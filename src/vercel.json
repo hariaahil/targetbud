@@ -42,5 +42,13 @@
       "path": "/api/seo-crawl-worker",
       "schedule": "*/5 * * * *"
     }
-  ]
+  ],
+  "functions": {
+    "api/seo-crawl-worker.js": {
+      "maxDuration": 60
+    },
+    "api/deep-audit.js": {
+      "maxDuration": 60
+    }
+  }
 }
