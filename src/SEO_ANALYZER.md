@@ -104,3 +104,33 @@ Production requires Upstash Redis for shared daily IP and monthly provider budge
 The endpoint limits each IP to three SERP lookups per UTC day and reserves monthly provider usage before calling a provider. A reservation is intentionally conservative: provider failures may still consume the configured internal allowance. No provider is called from the normal audit flow, and the frontend never receives provider credentials. The monthly limits are TargetBud's own caps, not a guarantee that a provider's account plan includes that number of free searches. Set each cap at or below the current allowance shown in that provider account. When all configured providers reach their caps, the endpoint stops and returns an unavailable response; it does not spend beyond the configured budgets.
 
 Bright Data's parsed Google response uses `brd_json=1`; SerpApi uses its Google Search JSON endpoint; SearXNG requires JSON output to be enabled in the instance configuration. Review provider plan terms and quotas before enabling public access. SERP positions vary by country, language, device, personalization and time, and are a snapshot rather than a ranking guarantee.
+
+
+## Advanced SEO workspace modules
+
+The report now includes a separate advanced workspace served by \`/api/seo-suite\`:
+
+- **Keyword research:** DataForSEO Labs keyword suggestions and related keywords, approximate search-volume/difficulty fields when returned, heuristic search-intent labels, and token-overlap keyword clusters.
+- **Competitor discovery:** DataForSEO Labs competing-domain estimates for the selected country/language.
+- **Content gaps:** DataForSEO Labs domain-intersection results comparing the analyzed domain with one competitor.
+- **Backlink explorer:** DataForSEO backlink summary, up to 100 backlink rows and up to 100 referring-domain rows, including source/target URLs, anchor text, follow status and available provider rank fields.
+- **Content optimizer:** local editorial checklist for title, description, target phrase, headings, content depth and related terms. It requires the user to paste the page content. Its score is a heuristic, not a Google score; keyword density and word-count checks are not ranking prescriptions.
+- **Local SEO checklist:** page-signal checks for local business schema, NAP/contact details, local wording, maps link and hours. It does not access Google Business Profile or validate map-pack rankings.
+
+These research datasets require server-side \`DATAFORSEO_LOGIN\` and \`DATAFORSEO_PASSWORD\`, and may incur provider charges. Set \`DATAFORSEO_LOCATION_CODE\` and \`DATAFORSEO_LANGUAGE_CODE\` to match the target market. The endpoint uses the shared Upstash limiter and fails closed in production when it is unavailable. Provider output is third-party index data, not a guarantee of Google's complete keyword or backlink graph.
+
+## Scheduled rank tracking and alerts
+
+- Signed-in users can save up to 50 keyword/domain pairs. The API uses Supabase Auth and the service role only on the server.
+- Run \`src/supabase/seo-tracking.sql\` in the Supabase SQL editor after the audit-history migration. It creates tracked-keyword and rank-history tables with per-user RLS.
+- Configure \`SUPABASE_URL\`, \`SUPABASE_ANON_KEY\`, and \`SUPABASE_SERVICE_ROLE_KEY\`.
+- Configure \`SERPAPI_API_KEY\` for daily scheduled Google SERP snapshots.
+- Vercel Cron calls \`/api/seo-tracking\` daily at 03:00 UTC. Set \`CRON_SECRET\` in Vercel so the scheduled request is authenticated.
+- \`SEO_TRACKING_DAILY_LIMIT\` caps the number of saved keywords checked per daily run (default 50, maximum 500). If more are saved, remaining items wait for the next run.
+- Each new rank record is stored in \`seo_rank_history\`. Optional \`SEO_ALERT_WEBHOOK_URL\` receives a Slack-compatible text webhook when a tracked keyword first reaches the default top-10 threshold. Do not expose this URL to the browser.
+
+Scheduled tracking is not active until the SQL migration and the required Vercel environment variables are configured. The webhook is optional; no email delivery provider is included. Cron availability depends on the Vercel plan and project configuration.
+
+## Release checklist
+
+The new modules have not been build-, runtime-, provider-, security- or end-to-end-tested in this implementation pass. Before release, validate DataForSEO task payloads and account quotas, Supabase migrations/RLS, cron authentication and schedule, SERP response normalization, webhook delivery, and the full responsive UI. Do not treat provider fields as guaranteed when a provider omits them.
