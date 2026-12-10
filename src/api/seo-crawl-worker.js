@@ -10,10 +10,14 @@ async function enqueueDueSchedules(now){
   for(const s of due){
     try{
       const next=isoNext(now,s.frequency);
+      const [activeUser,recentUser,activeSchedule]=await Promise.all([
+        db("seo_crawl_jobs?user_id=eq."+s.user_id+"&status=in.(queued,running,paused)&select=id"),
+        db("seo_crawl_jobs?user_id=eq."+s.user_id+"&created_at=gte."+encodeURIComponent(new Date(now.getTime()-86400000).toISOString())+"&select=id"),
+        db("seo_crawl_jobs?schedule_id=eq."+s.id+"&status=in.(queued,running,paused)&select=id")
+      ]);
       const moved=await db("seo_crawl_schedules?id=eq."+s.id+"&active=eq.true&next_run_at=eq."+encodeURIComponent(s.next_run_at),{method:"PATCH",body:JSON.stringify({next_run_at:next,last_enqueued_at:now.toISOString(),updated_at:now.toISOString()})});
       if(!moved.length)continue;
-      const active=await db("seo_crawl_jobs?schedule_id=eq."+s.id+"&status=in.(queued,running,paused)&select=id");
-      if(active.length)continue;
+      if(activeUser.length>=3||recentUser.length>=10||activeSchedule.length)continue;
       await db("seo_crawl_jobs",{method:"POST",body:JSON.stringify({user_id:s.user_id,schedule_id:s.id,url:s.url,page_limit:s.page_limit,max_depth:s.max_depth,status:"queued",progress:0,stage:"Scheduled crawl queued"})});
       enqueued++;
     }catch{}
