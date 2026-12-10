@@ -121,21 +121,19 @@ async function analyze(request) {
     const schema=/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>/i.test(html);
     const noindex=/noindex/i.test(robots)||/noindex/i.test(headers.get("x-robots-tag")||"");
     const checks=[
-      {name:"Page title",status:title.length>=10&&title.length<=60?"good":title?"warning":"error",detail:title?title.length+" characters":"No title tag found."},
-      {name:"Meta description",status:description.length>=120&&description.length<=160?"good":description?"warning":"error",detail:description?description.length+" characters":"No meta description found."},
-      {name:"H1 heading",status:h1.length===1?"good":h1.length===0?"error":"warning",detail:h1.length+" H1 heading(s) found."},
-      {name:"H2 headings",status:h2Count>0?"good":"warning",detail:h2Count+" H2 heading(s) found."},
-      {name:"Canonical URL",status:canonical?"good":"warning",detail:canonical||"No canonical link found."},
-      {name:"Image alt text",status:missingAlt===0?"good":"warning",detail:missingAlt+" of "+images.length+" images are missing alt attributes."},
-      {name:"Mobile viewport",status:viewport?"good":"error",detail:viewport?"Viewport meta tag found.":"No viewport meta tag found."},
-      {name:"HTML language",status:lang?"good":"warning",detail:lang||"No lang attribute on the HTML element."},
-      {name:"Open Graph title",status:ogTitle?"good":"warning",detail:ogTitle||"No og:title found."},
-      {name:"Open Graph description",status:ogDescription?"good":"warning",detail:ogDescription?"Present.":"No og:description found."},
-      {name:"Structured data",status:schema?"good":"warning",detail:schema?"JSON-LD structured data found.":"No JSON-LD structured data found."},
-      {name:"Indexability",status:noindex?"error":"good",detail:noindex?"A noindex directive was found.":"No noindex directive detected."}
+      {name:"Page title",status:title.length>=10&&title.length<=60?"good":title?"warn":"bad",detail:title? "A title is present. Aim for a clear title around 50–60 characters.":"Add a descriptive HTML title."},
+      {name:"Meta description",status:description.length>=70&&description.length<=160?"good":description?"warn":"bad",detail:description?"A description is present. Keep it useful and concise.":"Add a unique meta description."},
+      {name:"H1 heading",status:h1.length===1?"good":h1.length?"warn":"bad",detail:h1.length===1?"One primary H1 was found.":h1.length?"Multiple H1 headings found; check the page hierarchy.":"Add a clear H1 heading."},
+      {name:"Canonical URL",status:canonical?"good":"warn",detail:canonical?"A canonical link is present.":"Consider adding a canonical URL."},
+      {name:"Robots directive",status:noindex?"warn":"good",detail:noindex?"A noindex directive was detected. Confirm this is intentional.":"No noindex directive was detected."},
+      {name:"Open Graph title",status:ogTitle?"good":"warn",detail:ogTitle?"Social sharing title found.":"Add og:title for social previews."},
+      {name:"Open Graph description",status:ogDescription?"good":"warn",detail:ogDescription?"Social sharing description found.":"Add og:description for social previews."},
+      {name:"Mobile viewport",status:viewport?"good":"bad",detail:viewport?"A mobile viewport declaration was found.":"Add a responsive viewport meta tag."},
+      {name:"Image alt text",status:missingAlt===0?"good":"warn",detail:images.length?missingAlt+" of "+images.length+" images are missing an alt attribute.":"No images were found in the returned HTML."},
+      {name:"Structured data",status:schema?"good":"warn",detail:schema?"JSON-LD structured data was found.":"No JSON-LD structured data was detected."},
+      {name:"HTML language",status:lang?"good":"warn",detail:lang?"The document language is set to "+lang+".":"Set a valid lang attribute on the html element."}
     ];
-    const score=Math.round(checks.reduce((n,c)=>n+(c.status==="good"?1:c.status==="warning"?0.5:0),0)/checks.length*100);
-    return json({url,score,title,description,robots,canonical,h1,checks,summary:{good:checks.filter(x=>x.status==="good").length,warning:checks.filter(x=>x.status==="warning").length,error:checks.filter(x=>x.status==="error").length},analyzedAt:new Date().toISOString(),engine:"TargetBud on-page HTML analyzer"});
+    return json({url,checkedAt:new Date().toISOString(),checks,page:{title,description,h1Count:h1.length,imageCount:images.length,imagesWithoutAlt:missingAlt,canonical,robots:robots||"Not specified",ogTitle,ogDescription,viewport,htmlLang:lang,h2Count,structuredData,responseRobots:headers.get("x-robots-tag")||""}});
   } catch(e) { return json({error:e.message||"The page could not be analyzed."},400); }
 }
 const COMING_SOON=new Set(["deep-audit","seo-agency","seo-backlink-monitor","seo-competitor-monitor","seo-crawl-jobs","seo-crawl-worker","seo-enhancements","seo-gbp","seo-history","seo-report-delivery","seo-suite","seo-tracking","serp","technical"]);
