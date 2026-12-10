@@ -54,8 +54,10 @@ export default async function handler(req,res){
         if(["completed","failed","cancelled"].includes(current.status))return res.status(409).json({error:"This job has already finished."});
         patch=current.status==="queued"||current.status==="paused"?{status:"cancelled",cancel_requested:true,stage:"Cancelled",completed_at:new Date().toISOString()}:{cancel_requested:true,stage:"Cancellation requested"};
       }
-      const updated=await db("seo_crawl_jobs?id=eq."+id+"&user_id=eq."+u.id,{method:"PATCH",body:JSON.stringify(patch)});
-      return res.status(200).json({job:updated[0]||{id,status:current.status}});
+      const expectedStatus=action==="resume"?"paused":current.status;
+      const updated=await db("seo_crawl_jobs?id=eq."+id+"&user_id=eq."+u.id+"&status=eq."+expectedStatus,{method:"PATCH",body:JSON.stringify({...patch,updated_at:new Date().toISOString()})});
+      if(!updated.length)return res.status(409).json({error:"The crawl job changed state. Refresh and try again."});
+      return res.status(200).json({job:updated[0]});
     }
     if(req.method==="DELETE"){
       const id=String(req.body?.id||"");
