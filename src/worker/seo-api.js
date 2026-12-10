@@ -227,6 +227,34 @@ async function fetchTextFile(rawUrl) {
   throw new Error("Unable to fetch resource.");
 }
 
+async function readJsonBody(request, maxBytes = 8192) {
+  const reader = request.body?.getReader();
+  if (!reader) throw new Error("Request body is required.");
+  const chunks = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel();
+        const error = new Error("Request body is too large.");
+        error.status = 413;
+        throw error;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try { return JSON.parse(new TextDecoder().decode(bytes)); }
+  catch { throw new Error("Request body must be valid JSON."); }
+}
+
 async function checkRateLimit(request, env, path) {
   if (!env.SEO_RATE_LIMITER) return false;
   const ip = request.headers.get("cf-connecting-ip") || "unknown";
@@ -237,10 +265,9 @@ async function checkRateLimit(request, env, path) {
 export async function handleSeoApi(request, env) {
   const url = new URL(request.url);
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
-  const declaredLength = Number(request.headers.get("content-length") || 0);
-  if (declaredLength > 8192) return json({ error: "Request body is too large." }, 413);
   let body;
-  try { body = await request.json(); } catch { return json({ error: "Request body must be valid JSON." }, 400); }
+  try { body = await readJsonBody(request); }
+  catch (error) { return json({ error: error.message }, error.status || 400); }
   try {
     if (!await checkRateLimit(request, env, url.pathname)) return json({ error: "Too many requests. Please wait and try again." }, 429);
     if (url.pathname === "/api/analyze") {
