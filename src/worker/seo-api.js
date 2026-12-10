@@ -78,6 +78,7 @@ async function safeGet(rawUrl, maxBytes = MAX_HTML_BYTES) {
     });
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get("location");
+      await response.body?.cancel();
       if (!location || hop === MAX_REDIRECTS) throw new Error("The website redirected too many times.");
       url = parseTarget(new URL(location, url).toString());
       continue;
@@ -236,6 +237,8 @@ async function checkRateLimit(request, env, path) {
 export async function handleSeoApi(request, env) {
   const url = new URL(request.url);
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > 8192) return json({ error: "Request body is too large." }, 413);
   let body;
   try { body = await request.json(); } catch { return json({ error: "Request body must be valid JSON." }, 400); }
   try {
