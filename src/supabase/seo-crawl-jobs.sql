@@ -30,7 +30,8 @@ create unique index if not exists seo_crawl_jobs_idempotency_idx on public.seo_c
 alter table public.seo_crawl_jobs enable row level security;
 drop policy if exists "Users read own SEO crawl jobs" on public.seo_crawl_jobs;
 create policy "Users read own SEO crawl jobs" on public.seo_crawl_jobs for select to authenticated using ((select auth.uid()) = user_id);
-revoke insert, update, delete on public.seo_crawl_jobs from anon, authenticated;
+revoke all on public.seo_crawl_jobs from anon;
+revoke insert, update, delete on public.seo_crawl_jobs from authenticated;
 grant select on public.seo_crawl_jobs to authenticated;
 
 create table if not exists public.seo_crawl_schedules (
@@ -51,7 +52,8 @@ create index if not exists seo_crawl_schedules_user_idx on public.seo_crawl_sche
 alter table public.seo_crawl_schedules enable row level security;
 drop policy if exists "Users read own SEO crawl schedules" on public.seo_crawl_schedules;
 create policy "Users read own SEO crawl schedules" on public.seo_crawl_schedules for select to authenticated using ((select auth.uid()) = user_id);
-revoke insert, update, delete on public.seo_crawl_schedules from anon, authenticated;
+revoke all on public.seo_crawl_schedules from anon;
+revoke insert, update, delete on public.seo_crawl_schedules from authenticated;
 grant select on public.seo_crawl_schedules to authenticated;
 
 do $ begin
