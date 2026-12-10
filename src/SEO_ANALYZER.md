@@ -11,7 +11,7 @@ The SEO Analyzer is served at `/tools/seo-analyzer` on the main TargetBud domain
 - Dedicated page audit endpoint at `/api/analyze` and technical audit endpoint at `/api/technical`.
 - Technical checks for final HTTP status, HTTPS, redirect destination, root robots.txt, root sitemap.xml markup, and up to eight sampled same-origin links.
 - Configurable same-origin crawl: 8, 15 or 25 pages and 1–3 link levels, discovered from sitemap and internal links. The synchronous endpoint enforces hard ceilings and a bounded crawl-fetch budget.
-- Durable background crawl jobs: authenticated queue creation/status/actions, worker lease/claim and retry handling, per-page progress updates, pause/resume/cancel controls, and daily/weekly recurring schedules. This Phase 1B code is present on the feature branch but requires the SQL migration, Vercel Cron configuration and runtime validation before it is operational.
+- Durable background crawl jobs: authenticated queue creation/status/actions, worker lease/claim and retry handling, per-page progress updates, pause/resume/cancel controls, and daily/weekly recurring schedules. The Phase 1B SQL migration has been applied to the connected Supabase project; server configuration, Vercel Cron compatibility and runtime validation are still required.
 - Duplicate title/description detection across the sampled pages, word-count and heading summaries, basic frequent-topic term extraction, image-alt counts, internal/external link counts, hreflang and pagination annotations.
 - JSON-LD syntax parsing and type detection (not full Schema.org or Google rich-result validation).
 - Optional Google PageSpeed Insights mobile Lighthouse categories and lab diagnostics.
@@ -202,13 +202,13 @@ The feature branch includes the following new background-crawl path:
 
 ### Phase 1B setup requirements
 
-1. Review and apply `src/supabase/seo-crawl-jobs.sql` in a non-production/test Supabase project first, after the existing SEO history/tracking/integration SQL files. It enables RLS and exposes only owner-scoped SELECT policies to authenticated users; job/schedule writes remain server-side.
+1. **Database migration applied:** `src/supabase/seo-crawl-jobs.sql` was applied to the connected Supabase project on December 10, 2026 (migration `20261210060935`). Verification confirmed both tables exist, RLS is enabled, owner-scoped SELECT policies are present, `anon` cannot SELECT, and `authenticated` cannot directly INSERT/UPDATE/DELETE. Do not reapply this migration.
 2. Configure server-only `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `CRON_SECRET`. Never expose the service-role key or cron secret through a `VITE_` variable.
 3. Ensure `TARGETBUD_SEO_INTERNAL_URL` points to the same deployment's base URL, or rely on Vercel's `VERCEL_URL` environment variable.
 4. Vercel Cron is configured for `/api/seo-crawl-worker` every five minutes. The worker and deep-audit functions request a 60-second maximum duration. Confirm the deployed Vercel plan supports sub-daily Cron and this function duration; otherwise the schedule/worker needs a compatible scheduler/runtime.
 5. Verify auth isolation, migration/RLS, lease races, retries, pause/cancel behavior, cron authentication, worker duration and full crawl output before enabling for customers.
 
-**Current status:** code is committed on `feature/targetbud-seo-analyzer`; the SQL has not been applied to the connected Supabase project; no deployment, build, runtime or end-to-end verification has been performed for Phase 1B.
+**Current status:** code is committed on `feature/targetbud-seo-analyzer`; the SQL migration is applied and its table/RLS/privilege state is verified in the connected Supabase project. No deployment, build, runtime, worker, cron or end-to-end verification has been performed for Phase 1B.
 
 ## Integration readiness notes
 
