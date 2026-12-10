@@ -22,7 +22,7 @@ function normalizeResults(rows, provider) {
 
 async function redisCommand(command) {
   if (!redisUrl || !redisToken) {
-    if (process.env.VERCEL_ENV === "production") throw new Error("SERP usage controls are unavailable.");
+    if ((process.env.TARGETBUD_ENV === "production" || process.env.VERCEL_ENV === "production")) throw new Error("SERP usage controls are unavailable.");
     return null;
   }
   const response = await fetch(redisUrl.replace(/\/$/, "") + "/pipeline", {
