@@ -15,7 +15,7 @@
 - Supabase migrations `seo_audit_history`, `seo_tracking`, `seo_integrations`, `seo_deep_audit_quota` and `seo_serp_usage` have been applied and verified with RLS enabled.
 - GitHub Actions run `48637131621` passed SEO tests, syntax checks, dependency audit, Vite production build and Wrangler dry-run validation.
 
-**Deployment gate:** the deployed Worker currently has no secret bindings and has not been redeployed. Add `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` as Cloudflare Worker secrets before deploying. The public Supabase URL and anon key are configured as non-secret vars. Do not attach custom domains or change DNS until the release is verified.
+**Deployment gate:** the deployed Worker currently has no secret bindings and has not been redeployed. Add `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` as Cloudflare Worker secrets before deploying. The public Supabase URL and anon key are configured as non-secret Worker vars and in `src/.env.production` for browser Supabase Auth. Do not attach custom domains or change DNS until the release is verified.
 
 The SEO Analyzer is served at `/tools/seo-analyzer` on the main TargetBud domain. It is a separate Vite HTML entry so its title, description, canonical URL and Open Graph metadata are present in the initial response. SiteForge continues to use the existing `index.html` and `src/main.jsx` entry.
 
