@@ -37,3 +37,5 @@ jobs:
         run: npm run build
       - name: Cloudflare Worker bundle and config validation
         run: npx wrangler deploy --dry-run --config wrangler.jsonc
+      - name: Cloudflare Worker runtime smoke test
+        run: node worker/smoke-test.mjs
