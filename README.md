@@ -358,3 +358,52 @@ Completed crawl jobs now receive a prioritized, evidence-linked SEO action plan 
 - **Vercel plan blocker:** the connected team is on Hobby. Its Cron Jobs support only once-daily execution; the current app config includes a five-minute crawl worker and fifteen-minute competitor monitor. Those sub-daily schedules cannot be relied on with this plan. Keep the current functionality intact; use Vercel Pro or an external scheduler before enabling production background processing.
 - Not executed: authenticated API integration tests, cross-account isolation tests, worker lease/retry and pause/cancel runtime tests, live DataForSEO/SERPAPI/Google/Resend/PageSpeed provider tests, scheduled invocation tests and browser end-to-end tests. These require deployed preview/runtime credentials and provider access.
 - Release decision: **not release-ready** until the Hobby scheduling constraint is resolved and runtime/security integration tests pass. PR #4 remains draft/open. No merge, production deployment or promotion was performed.
+
+---
+
+# Current product direction and release gate — 2026-12-11
+
+This section supersedes older SiteForge-centric product descriptions below where they conflict with the current product decision.
+
+## Current TargetBud direction
+- TargetBud is the parent digital-marketing tools platform. The SEO Analyzer is the first standalone product at `https://seo.targetbud.com/`.
+- The parent website is `https://targetbud.com/`.
+- All tools are intended to be free to users for now. Initial monetization may use AdSense after policy/consent readiness. Do not introduce subscriptions, paid tiers or paywalls without a separate product decision.
+- SiteForge is no longer the active product direction. Preserve its historical source, data and infrastructure; do not route new users to it, delete it, or change its production environment as part of SEO Analyzer work.
+- Keep SEO Analyzer code on `feature/targetbud-seo-analyzer`. Keep parent-site work on `feature/targetbud-main-site`.
+
+## User-approved execution order
+1. **SEO Analyzer first:** validate and fix the Analyzer; do not proceed to production until its required checks pass.
+2. **Production second:** release the verified Analyzer build with explicit approval. Do not alter DNS or production deployment during Phase 1.
+3. **Parent-site SEO third:** after production release, fix route-specific canonical URLs, unique metadata, original blog articles, sitemap/robots, structured data and consent/legal readiness on the parent website.
+
+## Phase 1 work completed in this pass
+- Fixed the Vercel catch-all API router to parse `/api/{route}` paths safely; the previous escaped regular expression was invalid JavaScript and prevented API routing.
+- Fixed the agency utility unit-test import after server modules were consolidated under `src/server/api`.
+- Expanded `npm run test:seo` to run both `src/api/*.test.js` and `src/server/api/*.test.js`.
+- Corrected over-escaped regex patterns in the on-page analyzer, technical audit and crawl-job URL normalization. The technical audit now extracts same-origin links and robots sitemap references using the intended patterns.
+- Technical audit now returns HTTP 400 for explicitly blocked/non-public/unsupported targets instead of misclassifying those user inputs as upstream 502 failures.
+- Added tests for API router dispatch/404 handling and for on-page/technical analyzer SSRF boundaries.
+- GitHub Actions validation passed on commit `c9e503ab63eb99110d1ef15fdc25bbc36c784265`: unit tests, dependency audit and Vite production build succeeded. A stricter follow-up workflow was committed as `da4677add7b65ffa289ca5d53f93cb1512987103` to add syntax checks for every API module and fail on high-severity npm audit findings; verify that workflow run before treating it as passed.
+
+## Current verification blockers
+- The live `seo.targetbud.com` application could not be independently reached during this validation pass.
+- The Vercel project `targetbud-seo-analyzer` currently reports `live: false`, has no `seo.targetbud.com` project-domain attachment, and has no completed preview deployment for the current fixed commit.
+- A preview deployment attempt was blocked by Vercel's account-level deployment API limit (more than 100 deployments in 24 hours). Do not retry until the quota resets or the account owner resolves the limit. This is a deployment-tool quota, not an application build failure.
+- Cloudflare's `targetbud.com` DNS zone currently has no `seo.targetbud.com` DNS record. Do not add it during Phase 1; DNS changes belong to the approved production-release phase.
+- The project is on Vercel Hobby. Sub-daily Cron schedules (for example, five-minute crawl workers and fifteen-minute competitor monitors) cannot be relied on with this plan. Keep recurring background features disabled until an approved external scheduler or compatible plan is configured. Manual core audits can be validated separately.
+- Optional integrations are not equivalent to free built-in functionality: DataForSEO, SERP providers, Browserless and Resend may incur charges; Search Console/Business Profile require account authorization and, in some cases, API eligibility. Keep optional provider credentials disabled unless the user approves the cost and setup.
+
+## Phase 1 release checklist — still required
+- [ ] Strict GitHub Actions run passes API syntax checks, all unit tests, high-severity dependency audit and production build.
+- [ ] Create a fresh preview after the Vercel deployment quota resets; verify the exact current commit.
+- [ ] Exercise the UI in desktop and mobile browsers.
+- [ ] Test a public website through basic on-page audit, technical audit, deep crawl and report rendering.
+- [ ] Confirm SSRF protections reject localhost/private/reserved IPs, credentials in URLs, unsafe redirects and unsupported ports/protocols.
+- [ ] Verify signed-in auth, owner isolation, audit history and rank tracking against the intended Supabase project.
+- [ ] Verify background crawl job lease/retry/pause/resume/cancel behavior and scheduler compatibility before exposing it to customers.
+- [ ] Verify provider-backed modules only when their credentials, permissions, quota and cost are explicitly approved.
+- [ ] Verify the production domain and DNS plan only after Phase 1 passes; do not change production during this phase.
+
+**Release status:** Phase 1 is in progress, not complete. Source fixes and CI checks are not a substitute for a deployed preview and end-to-end runtime verification. No production deployment, DNS change, merge to `main`, or SiteForge change has been performed.
+
