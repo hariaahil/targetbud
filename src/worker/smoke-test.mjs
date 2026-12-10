@@ -31,6 +31,7 @@ function request(path, options = {}) {
         body: Buffer.concat(chunks).toString("utf8")
       }));
     });
+    req.setTimeout(1500, () => req.destroy(new Error("Worker smoke request timed out.")));
     req.on("error", reject);
     req.end(body);
   });
@@ -40,7 +41,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 try {
   let health = null;
-  for (let attempt = 0; attempt < 45; attempt++) {
+  for (let attempt = 0; attempt < 30; attempt++) {
     if (server.exitCode !== null) throw new Error("wrangler dev exited early.\n" + logs);
     try {
       health = await request("/health");
