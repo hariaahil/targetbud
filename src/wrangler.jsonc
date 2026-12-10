@@ -8,5 +8,18 @@
     "binding": "ASSETS",
     "run_worker_first": true
   },
-  "previews": {}
+  "previews": {},
+  "compatibility_flags": [
+    "global_fetch_strictly_public"
+  ],
+  "ratelimits": [
+    {
+      "name": "SEO_RATE_LIMITER",
+      "namespace_id": "2026121101",
+      "simple": {
+        "limit": 12,
+        "period": 60
+      }
+    }
+  ]
 }
