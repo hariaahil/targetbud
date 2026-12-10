@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { buildSeoActionPlan } from "./seo-action-plan.js";
+import deepAuditHandler from "./deep-audit.js";
 const base=()=>String(process.env.SUPABASE_URL||"").replace(/\/$/,"");
 const service=()=>process.env.SUPABASE_SERVICE_ROLE_KEY;
 const timeout=()=>AbortSignal.timeout(50000);
@@ -47,17 +48,30 @@ export default async function handler(req,res){
   const secret=process.env.CRON_SECRET;
   if(!secret||req.headers.authorization!=="Bearer "+secret)return res.status(401).json({error:"Unauthorized crawl worker request."});
   if(!base()||!service())return res.status(503).json({error:"Supabase service credentials are not configured."});
-  const origin=String(process.env.TARGETBUD_SEO_INTERNAL_URL|| (process.env.VERCEL_URL?"https://"+process.env.VERCEL_URL:"")).replace(/\/$/,"");
-  if(!origin)return res.status(503).json({error:"Set TARGETBUD_SEO_INTERNAL_URL or ensure VERCEL_URL is available."});
   try{
     const now=new Date();
+    await enqueueDueSchedules(now);
     const job=await claimOne(now);
     if(!job)return res.status(200).json({worker:true,processed:0,message:"No crawl jobs are ready."});
     await db("seo_crawl_jobs?id=eq."+job.id+"&worker_token=eq."+job.worker_token,{method:"PATCH",body:JSON.stringify({progress:15,stage:"Fetching and analyzing public pages",updated_at:new Date().toISOString()})});
     let response,data;
     try{
-      response=await fetch(origin+"/api/deep-audit",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+secret},body:JSON.stringify({url:job.url,crawl:{pageLimit:job.page_limit,maxDepth:job.max_depth},jobId:job.id,workerToken:job.worker_token}),signal:timeout()});
-      data=await response.json().catch(()=>({error:"Crawler returned an unreadable response."}));
+      let deepStatus=200,deepBody=null;
+      const deepReq={
+        method:"POST",
+        url:"https://seo.targetbud.com/api/deep-audit",
+        headers:{authorization:"Bearer "+secret,"x-forwarded-for":"127.0.0.1"},
+        socket:{remoteAddress:"127.0.0.1"},
+        body:{url:job.url,crawl:{pageLimit:job.page_limit,maxDepth:job.max_depth},jobId:job.id,workerToken:job.worker_token}
+      };
+      const deepRes={
+        setHeader(){return this;},
+        status(code){deepStatus=Number(code)||200;return this;},
+        json(value){deepBody=value;return this;}
+      };
+      await deepAuditHandler(deepReq,deepRes);
+      data=deepBody||{error:"Crawler returned an empty response."};
+      response={ok:deepStatus>=200&&deepStatus<300,status:deepStatus};
     }catch(e){data={error:e.message||"Crawler request failed."};response={ok:false,status:502}}
     const currentRows=await db("seo_crawl_jobs?id=eq."+job.id+"&worker_token=eq."+job.worker_token+"&select=status,pause_requested,cancel_requested");
     const current=currentRows[0];
