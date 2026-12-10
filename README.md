@@ -4,30 +4,32 @@
 
 Older SiteForge-centric sections in this handover are retained as historical architecture notes only. Where they conflict with this current direction or the `Current product direction and release gate` section below, follow the current direction.
 
-## Production application architecture (authoritative)
-- One production Git branch: `main`.
-- One production application deployment for the TargetBud public platform.
-- One Vercel project serves both canonical hostnames from the same build:
-  - `https://targetbud.com/` — TargetBud digital-marketing homepage and public pages.
-  - `https://seo.targetbud.com/` — the SEO Analyzer application.
-- The parent homepage and SEO Analyzer are separate Vite HTML entries in the same build; SEO API endpoints remain server-side Vercel functions.
-- Host-based rewrites serve the SEO entry on the SEO hostname; the parent site serves the root hostname. Static assets and `/api/*` are shared.
-- `targetbud.com` and `seo.targetbud.com` are attached to the same Vercel project (`targetbud-platform`). The active authoritative DNS zone is Cloudflare. The apex still points to the previous A record and the SEO subdomain has no DNS record; update DNS only after the production deployment is ready.
-- `main` is the only production branch. Feature branches are validation-only and must never deploy to production.
-- Keep the existing `siteforge-admin` project and `siteforge.targetbud.com` domain untouched as historical infrastructure. Do not use SiteForge as the TargetBud homepage.
-- Do not deploy the Cloudflare Worker stub as the production SEO backend; its non-basic API paths currently return HTTP 501. The complete SEO API implementation is in `src/api` and `src/server/api` for Vercel Functions.
+## Production application architecture (authoritative — Cloudflare only)
+- `main` is the single source of truth. All approved TargetBud application code, public pages, SEO Analyzer code, API implementation, tests, migrations and deployment configuration belong in this repository on `main`.
+- Cloudflare is the hosting and deployment platform. Do not deploy TargetBud to Vercel or create/maintain a Vercel production project for it.
+- One Cloudflare Worker with Workers Static Assets serves both canonical hosts:
+  - `https://targetbud.com/` — TargetBud public digital-marketing platform.
+  - `https://seo.targetbud.com/` — SEO Analyzer application.
+- The Vite build has two HTML entries (`index.html` and `seo-analyzer.html`). Cloudflare Worker host routing must serve the correct entry by request hostname. Both hosts share built static assets and the same Cloudflare Worker API.
+- Cloudflare is authoritative DNS for `targetbud.com`. Manage the apex and `seo` records in the existing Cloudflare zone; do not change nameservers or disturb mail/domain verification records.
+- Existing SiteForge infrastructure and `siteforge.targetbud.com` must be preserved. Do not redirect it or replace its Worker/project.
+- The previously deployed Cloudflare Worker named `targetbud` is only a prototype/stub; several API routes return HTTP 501. It must not be represented as the finished SEO backend. Port the real handlers in `src/server/api` to Cloudflare Workers-compatible code and add end-to-end tests before routing production API traffic to it.
+- Node-specific APIs used by the current analyzer (`node:dns`, `node:http`, `node:https`, `node:net`, `Buffer`, `process.env`) require an explicit Workers-compatible redesign. Preserve SSRF protection, redirect validation, request limits, rate limits, authentication, tenant isolation and safe outbound fetch behavior. Do not weaken security to make the port compile.
+- Scheduled crawl/competitor/backlink jobs must use Cloudflare Cron Triggers or Queues/Workflows only after their Worker implementation, credentials and schedules are tested. Never claim a schedule is active until it is configured in Cloudflare and verified.
+- Vercel configuration is not part of the TargetBud deployment path.
 
 ## Current release sequence
-1. Integrate the parent TargetBud homepage with the complete SEO Analyzer implementation.
-2. Run SEO unit tests, API syntax checks, dependency audit and Vite build.
-3. Verify both host-based routes and real API endpoints in a preview.
-4. Merge the validated release into `main`.
-5. Configure the single production Vercel project to deploy `main`, attach both domains, verify DNS, and deploy once.
-6. Verify both public URLs and their key routes after deployment.
+1. Keep all source and documentation on `main`; no separate feature-branch handoff.
+2. Build the Cloudflare Worker entrypoint and Static Assets configuration in this repository.
+3. Port every real SEO API endpoint from `src/server/api` to the Workers runtime; do not substitute HTTP 501 stubs.
+4. Run unit tests, API security tests and a Cloudflare local/preview integration test for both hostnames.
+5. Configure Cloudflare Worker routes/custom domains for `targetbud.com` and `seo.targetbud.com` without changing SiteForge.
+6. Deploy from `main` through Cloudflare Workers Builds or the approved Cloudflare deployment path.
+7. Verify the public site, SEO Analyzer, API endpoints, Supabase auth/RLS, sitemap/robots, mobile layout and scheduled jobs.
 
 ## Non-negotiable architecture
 - One GitHub repository: `hariaahil/targetbud`
-- One existing Vercel project: `siteforge-admin` (historical SiteForge; preserve) plus the unified TargetBud project `targetbud-platform`
+- Existing SiteForge infrastructure is preserved; TargetBud runs on Cloudflare Workers.
 - One existing Supabase project (Mumbai region)
 - Keep the existing production deployment and Supabase data intact while migrating.
 - Canonical SiteForge domain: `https://siteforge.targetbud.com`
@@ -119,15 +121,15 @@ Prioritize a usable, testable foundation over adding many unfinished features:
 - Base branch: `main`
 - Last inspected comparison (December 10, 2026): feature branch is **111 commits ahead of main and 0 behind**. Re-check GitHub before relying on this count.
 - Existing PR reference from project discussions: PR #4. Verify its live status before taking PR actions.
-- The SEO Analyzer is served at `/tools/seo-analyzer` using a separate Vite HTML entry. Existing SiteForge continues to use its original `index.html` and `src/main.jsx` entry.
+- The SEO Analyzer is served at `https://seo.targetbud.com/` using a separate Vite HTML entry. The TargetBud parent site is served at `https://targetbud.com/`.
 - Feature work must remain on `feature/targetbud-seo-analyzer` unless the project owner explicitly changes this instruction.
 
 ## Critical instructions — do not violate
 
-1. **Do all SEO development on `feature/targetbud-seo-analyzer`.**
-2. **Do not modify, merge into, rebase, or push changes to `main`** unless the project owner explicitly authorizes it.
-3. **Do not deploy or promote to production.** No production deployment, alias change, or Vercel promotion until explicitly approved.
-4. Keep the existing SiteForge application, routes, Vercel project, Supabase project and production behavior untouched.
+1. **Do all TargetBud and SEO development directly on `main`, as explicitly directed by the project owner.**
+2. **`main` is the sole source of truth and production branch.**
+3. **Deploy TargetBud only through Cloudflare. Never use Vercel for TargetBud hosting or production deployment.**
+4. Keep existing SiteForge application, routes, infrastructure and Supabase data untouched.
 5. Do not replace SiteForge files or its entry point to add SEO functionality. Keep the SEO Analyzer as its separate entry.
 6. Inspect the current branch and existing code before editing. Reuse existing modules; do not rebuild features that already exist.
 7. Make focused, additive changes. Preserve existing API contracts, authentication, RLS, tenant isolation, rate limits and SSRF protections.
