@@ -1,0 +1,120 @@
+import dns from "node:dns/promises";
+import http from "node:http";
+import https from "node:https";
+import net from "node:net";
+import { createHash } from "node:crypto";
+
+const TIMEOUT = 7000, MAX_BYTES = 900000, MAX_PAGES = 15, MAX_REQUESTS = 24;
+const buckets = new Map();
+let active = 0;
+
+function publicAddress(ip, family) {
+  if (family === 4) {
+    const p = ip.split(".").map(Number); if (p.length !== 4 || p.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return false;
+    const [a,b,c] = p;
+    return !(a===0 || a===10 || a===127 || a>=224 || (a===100&&b>=64&&b<=127) || (a===169&&b===254) ||
+      (a===172&&b>=16&&b<=31) || (a===192&&(b===0||b===168)) || (a===198&&(b===18||b===19||(b===51&&c===100))) ||
+      (a===203&&b===0) || (a===192&&b===0&&c===2));
+  }
+  const v=ip.toLowerCase().split("%")[0];
+  return family===6 && /^[23][0-9a-f]{3}:/.test(v) && !v.startsWith("2001:db8:") && !v.startsWith("2001:10:") && !v.startsWith("2002:");
+}
+async function resolve(host) {
+  if (host==="localhost" || host.endsWith(".localhost") || host.endsWith(".local")) throw new Error("Private host blocked");
+  const family=net.isIP(host), rows=family?[{address:host,family}]:await dns.lookup(host,{all:true,verbatim:true});
+  if (!rows.length || rows.some(x=>!publicAddress(x.address,x.family))) throw new Error("Non-public address blocked");
+  return rows;
+}
+function request(url, rows) {
+  return new Promise((resolve,reject)=>{
+    const transport=url.protocol==="https:"?https:http, chosen=rows[0];
+    const req=transport.request(url,{method:"GET",headers:{"user-agent":"TargetBudSEOAnalyzer/1.0 (+https://targetbud.com)",accept:"text/html,application/xml,text/plain;q=0.8,*/*;q=0.3"},
+      lookup:(_h,o,cb)=>o?.all?cb(null,rows.map(x=>({address:x.address,family:x.family}))):cb(null,chosen.address,chosen.family),
+      servername:net.isIP(url.hostname)?undefined:url.hostname,timeout:TIMEOUT},res=>{
+      const chunks=[];let size=0;
+      res.on("data",c=>{size+=c.length;if(size>MAX_BYTES)req.destroy(new Error("Response too large"));else chunks.push(c)});
+      res.on("end",()=>resolve({status:res.statusCode||0,headers:res.headers,body:Buffer.concat(chunks).toString("utf8")}));
+      res.on("error",reject);
+    });
+    req.on("timeout",()=>req.destroy(new Error("Request timed out")));req.on("error",reject);req.end();
+  });
+}
+async function safeGet(raw) {
+  let u=new URL(raw);
+  for(let i=0;i<=3;i++){
+    if(!["http:","https:"].includes(u.protocol)||u.username||u.password||(u.port&&!((u.protocol==="http:"&&u.port==="80")||(u.protocol==="https:"&&u.port==="443")))) throw new Error("Unsupported URL");
+    const r=await request(u,await resolve(u.hostname));
+    if([301,302,303,307,308].includes(r.status)){if(!r.headers.location||i===3)throw new Error("Redirect limit");u=new URL(r.headers.location,u);continue}
+    return {...r,url:u.toString()};
+  }
+  throw new Error("Fetch failed");
+}
+function attr(tag,key){const m=[...tag.matchAll(/([a-z:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)].find(x=>x[1].toLowerCase()===key);return (m?.[2]??m?.[3]??"").replace(/&amp;/g,"&").trim()}
+function title(html){return (html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim()}
+function meta(html,name){for(const t of html.match(/<meta\b[^>]*>/gi)||[])if(attr(t,"name").toLowerCase()===name)return attr(t,"content");return ""}
+function links(html,base){const out=new Set();for(const m of html.matchAll(/<a\b[^>]*href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>/gi)){try{const u=new URL(m[1]||m[2]||m[3],base);if(["http:","https:"].includes(u.protocol)){u.hash="";out.add(u.toString())}}catch{}}return [...out]}
+function pageData(html,url){
+  const text=html.replace(/<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<[^>]+>/gi," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
+  const h1=[...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)].map(x=>x[1].replace(/<[^>]+>/g," ").trim());
+  const h2=[...html.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi)].map(x=>x[1].replace(/<[^>]+>/g," ").trim());
+  const canonicalTag=(html.match(/<link\b[^>]*>/gi)||[]).find(t=>attr(t,"rel").toLowerCase().split(/\s+/).includes("canonical"));
+  const canonical=canonicalTag?attr(canonicalTag,"href"):"";
+  const hreflang=(html.match(/<link\b[^>]*>/gi)||[]).filter(t=>attr(t,"rel").toLowerCase().split(/\s+/).includes("alternate")&&attr(t,"hreflang")).map(t=>({lang:attr(t,"hreflang"),href:attr(t,"href")}));
+  const prevNext=(html.match(/<link\b[^>]*>/gi)||[]).filter(t=>["prev","next"].includes(attr(t,"rel").toLowerCase())).map(t=>({rel:attr(t,"rel").toLowerCase(),href:attr(t,"href")}));
+  const imgs=[...html.matchAll(/<img\b([^>]*)>/gi)];
+  const jsonLd=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(m=>/application\/ld\+json/i.test(m[1])).map(m=>{try{return {valid:true,type:(JSON.parse(m[2])["@type"]||"Unknown")}}catch{return {valid:false,type:"Invalid JSON"}}});
+  const words=text.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu)||[];
+  const counts={};for(const w of words)counts[w]=(counts[w]||0)+1;
+  const keywords=Object.entries(counts).filter(([w])=>!["the","and","for","with","that","this","from","your","you","are","was","were","have","has","not","but","all","can","our","their","will","into","about","more","than","when","what","how","why","www","http","https"].includes(w)).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([word,count])=>({word,count}));
+  const allLinks=links(html,url);
+  return {url,title:title(html),description:meta(html,"description"),wordCount:words.length,h1,h2Count:h2.length,canonical,hreflang,prevNext,
+    images:imgs.length,imagesMissingAlt:imgs.filter(m=>!(/\salt\s*=/.test(m[1]))).length,structuredData:jsonLd,keywords,
+    internalLinks:allLinks.filter(x=>new URL(x).origin===new URL(url).origin).length,externalLinks:allLinks.filter(x=>new URL(x).origin!==new URL(url).origin).length,links:allLinks};
+}
+async function rate(ip){
+  const url=process.env.UPSTASH_REDIS_REST_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN;
+  if(url&&token){try{const key="targetbud:seo:deep:"+createHash("sha256").update(ip).digest("hex");const r=await fetch(url.replace(/\/$/,"")+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify([["INCR",key],["EXPIRE",key,60]]),signal:AbortSignal.timeout(2500)});if(!r.ok)return null;const d=await r.json();const n=Number(d?.[0]?.result);return Number.isFinite(n)?n<=MAX_REQUESTS:null}catch{return null}}
+  if(process.env.VERCEL_ENV==="production")return null;
+  const now=Date.now();for(const [k,v] of buckets)if(v.until<=now)buckets.delete(k);
+  const b=buckets.get(ip);if(!b||b.until<=now){buckets.set(ip,{n:1,until:now+60000});return true}if(b.n>=MAX_REQUESTS)return false;b.n++;return true;
+}
+export default async function handler(req,res){
+  res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
+  if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed."})}
+  const ip=String(req.headers["x-vercel-forwarded-for"]||req.headers["x-forwarded-for"]||req.socket?.remoteAddress||"unknown").split(",")[0].trim();
+  const allowed=await rate(ip);if(allowed===null)return res.status(503).json({error:"Deep audit is temporarily unavailable."});if(!allowed)return res.status(429).json({error:"Audit limit reached; try again in a minute."});
+  if(active>=1)return res.status(503).json({error:"A deep audit is already running. Try again shortly."});active++;
+  try{
+    const raw=req.body?.url;if(typeof raw!=="string"||raw.length>2048)return res.status(400).json({error:"Enter a valid URL."});
+    let start;try{start=new URL(raw)}catch{return res.status(400).json({error:"Enter a complete URL."})}
+    if(!["http:","https:"].includes(start.protocol))return res.status(400).json({error:"Only HTTP and HTTPS are supported."});
+    const root=await safeGet(start.toString());if(root.status<200||root.status>=300||!/(text\/html|application\/xhtml\+xml)/i.test(root.headers["content-type"]||""))throw new Error("The start URL did not return an HTML page.");
+    const base=new URL(root.url),rootPage=pageData(root.body,root.url);
+    const robots=await safeGet(base.origin+"/robots.txt").catch(()=>null);
+    const sitemapRefs=[...(robots?.body||"").matchAll(/^\s*Sitemap:\s*(\S+)/gim)].map(m=>m[1]);
+    const sitemapCandidates=[...new Set([base.origin+"/sitemap.xml",...sitemapRefs])].slice(0,3);
+    const sitemapPages=[];
+    for(const sm of sitemapCandidates){const r=await safeGet(sm).catch(()=>null);if(!r||r.status<200||r.status>=300)continue;for(const m of r.body.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/gi)){try{const u=new URL(m[1].trim());if(u.origin===base.origin)sitemapPages.push(u.toString())}catch{}}}
+    const queue=[...new Set([...sitemapPages,...rootPage.links.filter(x=>new URL(x).origin===base.origin)])].filter(x=>x!==root.url).slice(0,MAX_PAGES-1);
+    const pages=[rootPage],failures=[];
+    for(const url of queue){try{const r=await safeGet(url);if(r.status>=200&&r.status<300&&/(text\/html|application\/xhtml\+xml)/i.test(r.headers["content-type"]||""))pages.push(pageData(r.body,r.url));else failures.push({url,status:r.status})}catch{failures.push({url,status:0})}}
+    const duplicate=(field)=>{const map=new Map();for(const p of pages){const v=(p[field]||"").toLowerCase().trim();if(v){if(!map.has(v))map.set(v,[]);map.get(v).push(p.url)}}return [...map.entries()].filter(([,urls])=>urls.length>1).map(([value,urls])=>({value,urls}))};
+    const malformedSchema=pages.flatMap(p=>p.structuredData.filter(x=>!x.valid).map(x=>({url:p.url,issue:x.type})));
+    const missingHreflang=pages.filter(p=>p.hreflang.length===0).map(p=>p.url);
+    const psiKey=process.env.GOOGLE_PAGESPEED_API_KEY;
+    let performance=null;
+    if(psiKey){try{const u=new URL("https://www.googleapis.com/pagespeedonline/v5/runPagespeed");u.searchParams.set("url",root.url);u.searchParams.set("key",psiKey);u.searchParams.set("strategy","mobile");for(const c of ["performance","seo","accessibility","best-practices"])u.searchParams.append("category",c);const r=await fetch(u,{signal:AbortSignal.timeout(25000)});if(r.ok){const d=await r.json();const audits=d.lighthouseResult?.audits||{};performance={strategy:"mobile",scores:d.lighthouseResult?.categories?Object.fromEntries(Object.entries(d.lighthouseResult.categories).map(([k,v])=>[k,Math.round((v.score??0)*100)])):null,metrics:Object.fromEntries(["largest-contentful-paint","interaction-to-next-paint","cumulative-layout-shift","first-contentful-paint","speed-index","total-blocking-time"].map(k=>[k,{value:audits[k]?.displayValue||null,numericValue:audits[k]?.numericValue??null}]))}}}catch{}}
+    const checks=[
+      {name:"Multi-page crawl",status:pages.length>1?"good":"warn",detail:"Analyzed "+pages.length+" pages (maximum "+MAX_PAGES+"); "+failures.length+" pages failed or were non-HTML."},
+      {name:"Duplicate page titles",status:duplicate("title").length?"warn":"good",detail:duplicate("title").length+" duplicate title groups found."},
+      {name:"Duplicate meta descriptions",status:duplicate("description").length?"warn":"good",detail:duplicate("description").length+" duplicate description groups found."},
+      {name:"Hreflang",status:missingHreflang.length===pages.length?"warn":"good",detail:missingHreflang.length+" of "+pages.length+" pages have no hreflang annotations; only relevant for multilingual/multiregional sites."},
+      {name:"Pagination hints",status:pages.some(p=>p.prevNext.length)?"good":"warn",detail:pages.filter(p=>p.prevNext.length).length+" pages include rel=prev/next hints. These are informational, not a Google ranking requirement."},
+      {name:"Structured data JSON",status:malformedSchema.length?"bad":pages.some(p=>p.structuredData.length)?"good":"warn",detail:malformedSchema.length+" malformed JSON-LD blocks found across "+pages.length+" pages. This checks JSON syntax, not Google rich-result eligibility."}
+    ];
+    if(performance?.scores)checks.push({name:"PageSpeed Insights (mobile)",status:(performance.scores.performance??0)>=90?"good":(performance.scores.performance??0)>=50?"warn":"bad",detail:"Mobile Lighthouse performance score: "+performance.scores.performance+"/100. Lab measurement; results vary."});
+    else checks.push({name:"PageSpeed Insights",status:"warn",detail:"Not configured. Add GOOGLE_PAGESPEED_API_KEY to enable mobile Lighthouse and Core Web Vitals lab diagnostics."});
+    return res.status(200).json({checkedAt:new Date().toISOString(),crawl:{pages:pages.map(({links:unused,...p})=>p),pageCount:pages.length,failedPages:failures,limit:MAX_PAGES},duplicates:{titles:duplicate("title"),descriptions:duplicate("description")},schema:{malformed:malformedSchema},hreflang:{pagesWithoutAnnotations:missingHreflang},performance,checks});
+  }catch(e){return res.status(502).json({error:"Deep audit failed: "+(e.message||"Unknown error")})}
+  finally{active=Math.max(0,active-1)}
+}
