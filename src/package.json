@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "test:seo": "node --test api/*.test.js"
+    "test:seo": "node --test api/*.test.js server/api/*.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",
