@@ -54,6 +54,10 @@ create policy "Users read own SEO crawl schedules" on public.seo_crawl_schedules
 revoke insert, update, delete on public.seo_crawl_schedules from anon, authenticated;
 grant select on public.seo_crawl_schedules to authenticated;
 
-alter table public.seo_crawl_jobs
-  add constraint seo_crawl_jobs_schedule_fk
-  foreign key (schedule_id) references public.seo_crawl_schedules(id) on delete set null;
+do $ begin
+  if not exists (select 1 from pg_constraint where conname = 'seo_crawl_jobs_schedule_fk') then
+    alter table public.seo_crawl_jobs
+      add constraint seo_crawl_jobs_schedule_fk
+      foreign key (schedule_id) references public.seo_crawl_schedules(id) on delete set null;
+  end if;
+end $;
