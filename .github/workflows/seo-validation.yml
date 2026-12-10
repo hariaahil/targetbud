@@ -35,3 +35,5 @@ jobs:
         run: npm audit --audit-level=high
       - name: Production build
         run: npm run build
+      - name: Cloudflare Worker bundle and config validation
+        run: npx wrangler deploy --dry-run --config wrangler.jsonc
