@@ -88,7 +88,8 @@ export async function handleLegacyApi(request, env, ctx) {
       headers,
       body,
       query: Object.fromEntries(url.searchParams.entries()),
-      socket: { remoteAddress: clientIp }
+      socket: { remoteAddress: clientIp },
+      cloudflareRateLimitApplied: true
     };
 
     let status = 200;
