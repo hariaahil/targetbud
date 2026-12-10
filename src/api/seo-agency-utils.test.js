@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {normalizeSeoDomain,auditMatchesDomain} from "./seo-agency-utils.js";
+import {normalizeSeoDomain,auditMatchesDomain} from "../server/api/seo-agency-utils.js";
 
 test("normalizes URLs and www prefixes to a domain",()=>{
  assert.equal(normalizeSeoDomain("https://www.Example.com/products?id=2"),"example.com");
@@ -16,7 +16,7 @@ test("matches only the exact audited host",()=>{
  assert.equal(auditMatchesDomain("not a URL","example.com"),false);
 });
 
-import {hasCronBearer} from "./seo-agency-utils.js";
+import {hasCronBearer} from "../server/api/seo-agency-utils.js";
 test("accepts only the configured cron bearer token",()=>{
  const req={headers:{authorization:"Bearer cron-secret"}};
  assert.equal(hasCronBearer(req,"cron-secret"),true);
