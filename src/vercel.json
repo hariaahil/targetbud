@@ -37,6 +37,10 @@
     {
       "path": "/api/seo-report-delivery",
       "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/seo-crawl-worker",
+      "schedule": "*/5 * * * *"
     }
   ]
 }
