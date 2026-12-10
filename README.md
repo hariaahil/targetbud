@@ -384,7 +384,7 @@ This section supersedes older SiteForge-centric product descriptions below where
 - Corrected over-escaped regex patterns in the on-page analyzer, technical audit and crawl-job URL normalization. The technical audit now extracts same-origin links and robots sitemap references using the intended patterns.
 - Technical audit now returns HTTP 400 for explicitly blocked/non-public/unsupported targets instead of misclassifying those user inputs as upstream 502 failures.
 - Added tests for API router dispatch/404 handling and for on-page/technical analyzer SSRF boundaries.
-- GitHub Actions validation passed on commit `c9e503ab63eb99110d1ef15fdc25bbc36c784265`: unit tests, dependency audit and Vite production build succeeded. A stricter follow-up workflow was committed as `da4677add7b65ffa289ca5d53f93cb1512987103` to add syntax checks for every API module and fail on high-severity npm audit findings; verify that workflow run before treating it as passed.
+- GitHub Actions strict validation passed on commit `c145d8b3b63801d9517f6602fa9e0f0e9556d961` (run `48626515191`): all SEO API unit tests, syntax checks for every API JavaScript module, `npm audit --audit-level=high`, and the Vite production build succeeded. The earlier syntax gate exposed and led to correction of a malformed apostrophe in `seo-report-delivery.js`.
 
 ## Current verification blockers
 - The live `seo.targetbud.com` application could not be independently reached during this validation pass.
@@ -406,4 +406,14 @@ This section supersedes older SiteForge-centric product descriptions below where
 - [ ] Verify the production domain and DNS plan only after Phase 1 passes; do not change production during this phase.
 
 **Release status:** Phase 1 is in progress, not complete. Source fixes and CI checks are not a substitute for a deployed preview and end-to-end runtime verification. No production deployment, DNS change, merge to `main`, or SiteForge change has been performed.
+
+## Latest Phase 1 checkpoint — 2026-12-11
+
+- **CI:** strict validation passed on `c145d8b3b63801d9517f6602fa9e0f0e9556d961`: tests, all API syntax checks, high-severity dependency audit and production build passed.
+- **Database hardening:** applied migration `seo_table_privilege_hardening` (version `20261210191819`) to the connected Supabase project. Verified all eight SEO tables have RLS enabled; anon has no SELECT; authenticated has SELECT only on the six owner-scoped job/backlink/competitor tables; authenticated has no INSERT, UPDATE, DELETE, TRUNCATE or TRIGGER privilege. Agency tables remain server/service-role only.
+- **Remaining Supabase security notices:** the SECURITY DEFINER tenant-owner helper is intentionally used by an RLS policy and checks `owner_user_id = auth.uid()`; keep it unless the RLS design is safely refactored. Leaked-password protection remains disabled and needs an owner decision. Do not change this Auth setting silently.
+- **Vercel:** the latest available preview is still an old failed deployment from commit `bbec797`, rejected by the Hobby 12-serverless-function limit. The new catch-all router reduces the API surface to one Vercel function, but a fresh preview has not yet been created.
+- **Deployment API quota:** Vercel refused a new preview creation because the account exceeded 100 deployment API calls in 24 hours. Wait for quota reset or have the account owner resolve the limit; do not keep retrying.
+- **Domain:** `seo.targetbud.com` is not attached to the Vercel Analyzer project and no matching DNS record exists in the connected Cloudflare zone. This is intentionally left unchanged until the approved production phase.
+- **Phase 1 status:** source-level fixes and strict CI pass; database SEO-table grants are hardened. Live preview, real-browser UI, authenticated multi-user isolation and end-to-end provider/runtime tests are still pending. **Not production-ready yet.**
 
