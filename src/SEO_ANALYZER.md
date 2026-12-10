@@ -20,6 +20,15 @@ Set these Vercel environment variables after AdSense approval and ad-slot creati
 
 If these values are absent, ad placements are not rendered. Do not add test clicks or deceptive ad UI.
 
+## Production rate limiting
+
+Configure these server-side Vercel environment variables before enabling production traffic:
+
+- `UPSTASH_REDIS_REST_URL`
+- `UPSTASH_REDIS_REST_TOKEN`
+
+The endpoint uses Upstash Redis for a shared per-IP quota (12 scans per 60 seconds). It hashes the client address before using it as a Redis key. In production, requests fail closed with HTTP 503 if the distributed limiter is not configured or unavailable. The in-memory limiter is only a local/preview fallback.
+
 ## Scanner safety boundaries
 
 - Only HTTP and HTTPS are accepted; only standard web ports are allowed.
@@ -29,7 +38,7 @@ If these values are absent, ad placements are not rendered. Do not add test clic
 - Request timeouts, redirect limits, a response-byte cap, per-instance request throttling and concurrency limits reduce abuse.
 - The scanner never logs in, submits forms or changes the target website.
 
-The in-memory rate limiter is per serverless instance, not a globally shared quota. Before high-volume public launch, add a distributed rate-limit store or enforce a platform-level Vercel Firewall rate-limit rule. Do not treat the in-memory limiter as a substitute for that control.
+The shared Upstash limiter is the production control. The in-memory limiter is only a local/preview fallback and must not be relied on for public production traffic.
 
 ## Scope
 
