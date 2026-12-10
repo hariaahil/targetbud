@@ -177,7 +177,7 @@ Google may restrict API access or require project approval and an eligible verif
 - Configure `RESEND_API_KEY` and `RESEND_FROM_EMAIL` using a sender/domain verified with Resend. Optional `TARGETBUD_SEO_URL` overrides the Analyzer link in the email.
 - Configure `CRON_SECRET`; Vercel Cron calls `/api/seo-report-delivery` daily at 04:00 UTC. The job sends daily subscriptions no more than once per day and weekly subscriptions on Mondays, using the latest saved audit for the domain.
 - Run `src/supabase/seo-integrations.sql` to create the Google Business token and report-subscription tables.
-- Email contains an HTML-branded summary, not a PDF attachment. Users can still use the existing browser print-to-PDF action for a full report. PDF attachment generation and custom white-label templates remain future enhancements.
+- Email contains a branded HTML summary and a generated multi-page PDF attachment. Users can also use the existing browser print-to-PDF action for a full report. The generated PDF uses a clean TargetBud-branded template; custom per-client logos and layouts remain future enhancements.
 - Delivery requires an active Resend account, verified sender and Vercel Cron support. Provider charges and sending limits depend on the connected Resend account.
 
 ## Integration readiness notes
