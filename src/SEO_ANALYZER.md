@@ -135,7 +135,7 @@ Scheduled tracking is not active until the SQL migration and the required Vercel
 
 - The deep audit accepts `crawl.pageLimit` values of 8, 15 or 25 and `crawl.maxDepth` values of 1, 2 or 3. Invalid values fall back to the safe defaults (8 pages, depth 1).
 - The UI exposes Quick (8), Standard (15) and Extended (25) page limits plus depth selection.
-- The crawler stays same-origin, uses the existing public-IP/redirect/timeout/response-size protections, and has a hard internal crawl-fetch budget. A requested limit is a ceiling, not a promise that every discovered page will be fetched.
+- The crawler stays same-origin, uses the existing public-IP/redirect/timeout/response-size protections, and has hard internal crawl-fetch and 18-second page-crawl time budgets. A requested limit is a ceiling, not a promise that every discovered page will be fetched. The optional PageSpeed integration runs separately and may add time.
 - Live progress, pause/resume and scheduled full-site crawls are not implemented in this synchronous phase. They should be built as authenticated durable jobs with per-tenant quotas, cancellation and worker time budgets—not as a long-running browser request.
 
 ## Release checklist
