@@ -30,19 +30,7 @@
     }
   ],
   "functions": {
-    "api/seo-crawl-worker.js": {
-      "maxDuration": 60
-    },
-    "api/seo-crawl-jobs.js": {
-      "maxDuration": 60
-    },
-    "api/deep-audit.js": {
-      "maxDuration": 60
-    },
-    "api/seo-backlink-monitor.js": {
-      "maxDuration": 60
-    },
-    "api/seo-competitor-monitor.js": {
+    "api/[...route].js": {
       "maxDuration": 60
     }
   }
