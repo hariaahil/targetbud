@@ -544,3 +544,16 @@ A recursive Git tree comparison was performed for `main`, `feature/targetbud-seo
 3. Verify build and runtime behavior on a non-production test hostname before any domain attachment.
 4. Configure Cloudflare Workers Builds for `main` and `npm run deploy` only after release readiness; then attach the two canonical hosts and verify them.
 5. Keep this README updated after each verified milestone. Never claim deployment, DNS or feature readiness without evidence.
+
+
+## Latest cleanup checkpoint — Cloudflare automation paused (2026-12-11)
+
+- Cloudflare inventory confirmed exactly one TargetBud Worker script: `targetbud`. It is preserved as the canonical Worker. No duplicate SEO Worker script was found, so there was no extra Worker to delete.
+- The obsolete Workers Builds configuration and its build trigger were removed because they were attached to an old feature branch and had used `npx wrangler preview` as the deploy command. The trigger could otherwise publish an incomplete Worker.
+- The existing Worker script remains deployed on its `workers.dev` hostname. It has no custom domains and no zone routes. The DNS records were inspected and left unchanged; no `seo.targetbud.com` record was added.
+- No production Worker deployment, DNS edit, custom-domain attachment, or SiteForge change was performed.
+- The GitHub source remains on `main`. The two SEO branches were tree-compared and their SEO implementation files were found on `main`; their only branch-only code/config files were obsolete Vercel configs, which were intentionally excluded. Useful Cloudflare launch/security notes were moved into the README and `src/SEO_ANALYZER.md`.
+- The obsolete SEO branches remain as dormant Git refs because the connected GitHub actions available in this session do not expose a branch-delete operation. They are not used for Cloudflare deployment. Do not push new work to them; continue only on `main`.
+- Cloudflare Workers Builds automation is intentionally absent until the API migration is complete. When ready, recreate a single build configuration/trigger for `main`, with root `/src`, build command `npm install && npm run build`, and deploy command `npm run deploy`.
+
+**Current readiness:** SEO source and migrations are consolidated on `main`; documentation has been corrected; the canonical Worker is preserved; CI validation passed for the handoff update. The full Cloudflare API migration, SSRF-safe egress design, distributed rate limiting, Worker integration tests, and end-to-end browser checks remain incomplete. The app is not production-ready yet.
