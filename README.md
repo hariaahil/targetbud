@@ -557,3 +557,11 @@ A recursive Git tree comparison was performed for `main`, `feature/targetbud-seo
 - Cloudflare Workers Builds automation is intentionally absent until the API migration is complete. When ready, recreate a single build configuration/trigger for `main`, with root `/src`, build command `npm install && npm run build`, and deploy command `npm run deploy`.
 
 **Current readiness:** SEO source and migrations are consolidated on `main`; documentation has been corrected; the canonical Worker is preserved; CI validation passed for the handoff update. The full Cloudflare API migration, SSRF-safe egress design, distributed rate limiting, Worker integration tests, and end-to-end browser checks remain incomplete. The app is not production-ready yet.
+
+
+## Worker host hardening checkpoint — 2026-12-11
+
+- Updated `src/worker/index.js` on `main` to allow only the canonical TargetBud hosts and the known `targetbud.thari6262.workers.dev` hostname plus its version-preview host pattern. The previous broad `*.workers.dev` acceptance was removed.
+- Host validation now occurs before health/API handling, so unrelated hostnames cannot call even the fail-closed API routes.
+- Added Worker tests for the canonical workers.dev host, rejection of unrelated workers.dev hosts, and rejection of API requests on unknown hosts.
+- GitHub Actions validation run `48634653486` for the SEO documentation correction completed successfully. The Worker code/test validation run for latest Worker commit `9ea8d2613f53e0c0cb98eb75c51c428cb6b86f78` is still in progress at the time of this note; do not mark the Worker change as test-passed until that run completes successfully.
