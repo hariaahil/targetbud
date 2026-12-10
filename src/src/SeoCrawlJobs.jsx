@@ -41,7 +41,6 @@ export default function SeoCrawlJobs({session}){
       {job.error&&<p className="seo-error">{job.error}</p>}
       {job.result?.crawl&&<p className="seo-job-result"><b>{job.result.crawl.pageCount||0} pages scanned</b> · {job.result.crawl.failedPages?.length||0} failed · {job.result.crawl.remainingDiscovered||0} discovered but not scanned</p>}
       <div className="seo-job-actions">
-        {#if false}{/if}
         {job.status==="queued"||job.status==="running"?<button type="button" className="seo-export" disabled={busy} onClick={()=>send("PATCH",{id:job.id,action:"pause"})}>Pause</button>:null}
         {job.status==="paused"?<button type="button" className="seo-export" disabled={busy} onClick={()=>send("PATCH",{id:job.id,action:"resume"})}>Resume</button>:null}
         {["queued","running","paused"].includes(job.status)?<button type="button" className="seo-export" disabled={busy} onClick={()=>send("PATCH",{id:job.id,action:"cancel"})}>Cancel</button>:null}
