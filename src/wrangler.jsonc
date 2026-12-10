@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "targetbud",
   "main": "worker/index.js",
-  "compatibility_date": "2026-12-11",
+  "compatibility_date": "2026-12-10",
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
