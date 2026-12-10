@@ -14,7 +14,7 @@ Older SiteForge-centric and Vercel-centric sections in this handover are histori
 - Cloudflare is authoritative DNS for `targetbud.com`. Manage the apex and `seo` records in the existing Cloudflare zone; do not change nameservers or disturb mail/domain verification records.
 - Existing SiteForge infrastructure and `siteforge.targetbud.com` must be preserved. Do not redirect it or replace its Worker/project.
 - Cloudflare Worker configuration lives in `src/wrangler.jsonc`; build from the `src` root with `npm run build`, then deploy production with `npm run deploy` (`wrangler deploy --config wrangler.jsonc`). Do not use `npx wrangler preview` as the production deploy command. The `previews` block is present for Wrangler preview compatibility.
-- The previously deployed Cloudflare Worker named `targetbud` is only a prototype/stub; several API routes return HTTP 501. It must not be represented as the finished SEO backend. Port the real handlers in `src/server/api` to Cloudflare Workers-compatible code and add end-to-end tests before routing production API traffic to it.
+- The currently deployed Cloudflare Worker named `targetbud` has not yet been updated from its fail-closed API stub. The `main` source now contains Cloudflare-native `/api/analyze` and `/api/technical` handlers in `src/worker/seo-api.js`; remaining legacy API endpoints are explicit HTTP 501 responses until migrated and tested. Do not represent the deployed Worker as the finished SEO backend.
 - Node-specific APIs used by the current analyzer (`node:dns`, `node:http`, `node:https`, `node:net`, `Buffer`, `process.env`) require an explicit Workers-compatible redesign. Preserve SSRF protection, redirect validation, request limits, rate limits, authentication, tenant isolation and safe outbound fetch behavior. Do not weaken security to make the port compile.
 - Scheduled crawl/competitor/backlink jobs must use Cloudflare Cron Triggers or Queues/Workflows only after their Worker implementation, credentials and schedules are tested. Never claim a schedule is active until it is configured in Cloudflare and verified.
 - Vercel configuration is not part of the TargetBud deployment path.
@@ -453,7 +453,7 @@ This section supersedes older SiteForge-centric product descriptions below where
 - Existing SiteForge service and its infrastructure must remain untouched.
 - Do not modify DNS until the complete Worker and API have passed preview/integration tests.
 - The current GitHub Actions validation run `48631065677` completed successfully: SEO tests, API syntax checks, npm high-severity audit and Vite production build all passed.
-- The current Cloudflare Worker in `src/worker/index.js` serves the two static HTML entries by hostname and returns HTTP 503 for all `/api/*` routes. This is intentionally fail-closed; it is not yet a complete production application.
+- Historical checkpoint: the deployed Cloudflare Worker still serves the two static HTML entries and returns HTTP 503 for all `/api/*` routes because it has not been redeployed. The current `main` source has since migrated `/api/analyze` and `/api/technical`; other API routes remain unavailable pending migration.
 - `src/wrangler.jsonc` includes the Static Assets binding and `previews: {}`. From the `src` working directory, production command is `npm run deploy`; local development is `npm run preview`. Do not configure `npx wrangler preview` as a production deploy command.
 - The successful GitHub validation does not prove a Cloudflare deployment. No production deploy, DNS change, or public-domain verification is recorded as completed.
 - Next engineering task: port the existing SEO API handlers to the Workers runtime without weakening SSRF, authentication, tenant isolation, rate limits or Supabase RLS. Keep paid providers disabled unless the owner approves credentials and costs. Add Worker integration/security tests before enabling API routing.
@@ -466,7 +466,7 @@ This section records observed repository and Cloudflare state. It supersedes any
 ### GitHub
 - Repository: `hariaahil/targetbud`; `main` is the only active source-of-truth branch for new work.
 - Last inspected main commit before this status update: `da96791ad4d51223985e107dda33c41cde364fd2`.
-- GitHub Actions run `48631065677` for commit `282bf8e8105c5bd1016a8bf06ff18b885f632703` completed successfully. It ran the validation job, including SEO tests, syntax checks, dependency audit and Vite production build. This does **not** prove the production API is complete: the Worker test explicitly expects API routes to return 503 while migration is incomplete.
+- Historical CI checkpoint only: run `48631065677` validated the earlier 503 stub. It does not validate the newer Cloudflare API migration. Use the latest CI run for the current `main` commit before release.
 - PR #4 (SEO Analyzer + TargetBud parent application) is merged into main.
 - PR #5 (Cloudflare host-router launch) was closed as superseded, not merged. It targeted the obsolete `cloudflare/seo-launch` branch and carried stale Vercel configuration. Do not reopen or merge it.
 - PR #3 (Digital Marketing MVP) remains an unmerged older branch with a separate `digitalmarketing.targetbud.com` host assumption. Review and selectively port useful browser-only tools/content into the current TargetBud app; do not merge its old host routing or Vercel configuration wholesale.
@@ -517,7 +517,7 @@ A recursive Git tree comparison was performed for `main`, `feature/targetbud-seo
 
 - There is one TargetBud Worker script in the Cloudflare account: `targetbud`. It is the canonical Worker; do not create or deploy a duplicate SEO Worker.
 - Worker routing in `src/worker/index.js` is the correct host-aware foundation: `targetbud.com` and `www.targetbud.com` use `index.html`; `seo.targetbud.com` uses `seo-analyzer.html`.
-- The Worker currently returns HTTP 503 for `/api/*` with `api_migration_incomplete`. This is deliberate fail-closed behavior until the Workers API migration is complete. Do not change the 503 to a fake success, 501 placeholder, or unprotected fetch handler.
+- The deployed Worker still returns HTTP 503 for `/api/*` until the next verified release. The current `main` source supports `/api/analyze` and `/api/technical`; all other API routes return explicit HTTP 501 until individually migrated. Do not deploy until the full supported feature set and security tests are ready.
 - Cloudflare currently has no Worker custom domains or routes attached, and the `targetbud.com` zone has no `seo.targetbud.com` DNS record. Do not change DNS or attach production domains until the Worker and APIs pass the release gates.
 - The only configured Worker build trigger was watching `feature/targetbud-main-site` and using `npx wrangler preview` as its deploy command. That is not an acceptable production configuration. Keep automatic builds disabled until the Worker API migration is verified; when release-ready, configure the trigger to watch `main`, build from `/src`, run `npm install && npm run build`, and deploy with `npm run deploy`.
 - Do not delete the canonical `targetbud` Worker, the GitHub repository connection needed for its future deployment, DNS verification records, mail records, or SiteForge resources. No duplicate TargetBud Worker scripts were found in the account inventory.
@@ -556,7 +556,7 @@ A recursive Git tree comparison was performed for `main`, `feature/targetbud-seo
 - The obsolete SEO branches remain as dormant Git refs because the connected GitHub actions available in this session do not expose a branch-delete operation. They are not used for Cloudflare deployment. Do not push new work to them; continue only on `main`.
 - Cloudflare Workers Builds automation is intentionally absent until the API migration is complete. When ready, recreate a single build configuration/trigger for `main`, with root `/src`, build command `npm install && npm run build`, and deploy command `npm run deploy`.
 
-**Current readiness:** SEO source and migrations are consolidated on `main`; documentation has been corrected; the canonical Worker is preserved; CI validation passed for the handoff update. The full Cloudflare API migration, SSRF-safe egress design, distributed rate limiting, Worker integration tests, and end-to-end browser checks remain incomplete. The app is not production-ready yet.
+**Current readiness (December 11, 2026):** SEO source remains consolidated on `main`. The first Cloudflare API slice (`/api/analyze` and `/api/technical`) is implemented with public-only egress mode, redirect checks, request ceilings and a rate-limit binding. A CI run exposed one obsolete Worker assertion (expected 503); that test has been updated, but a fresh green run is not yet confirmed. Deep audit, crawl jobs, persistence/authentication, provider integrations, alerting, and full browser/runtime verification remain incomplete. The deployed Worker and DNS are unchanged. Do not call the product production-ready or deploy the partial API.
 
 
 ## Worker host hardening checkpoint — 2026-12-11
@@ -570,4 +570,4 @@ A recursive Git tree comparison was performed for `main`, `feature/targetbud-seo
 ### Worker host hardening validation result
 
 - GitHub Actions run `48634816668` (run #142) for commit `9ea8d2613f53e0c0cb98eb75c51c428cb6b86f78` completed successfully. SEO API unit tests, API syntax checks, `npm audit --audit-level=high`, and the Vite production build all passed.
-- This validates the current main-branch source and Worker host-allowlist tests. It does not validate a deployed Worker API, because `/api/*` intentionally remains fail-closed with HTTP 503 pending the Workers API migration.
+- This earlier validation predates the December 11 API migration. The current `main` source has migrated `/api/analyze` and `/api/technical`; a new green CI run and Cloudflare runtime verification are still required before deployment.
