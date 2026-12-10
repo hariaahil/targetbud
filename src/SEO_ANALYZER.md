@@ -10,7 +10,7 @@ The SEO Analyzer is served at `/tools/seo-analyzer` on the main TargetBud domain
 - Optional, clearly labelled AdSense placements.
 - Dedicated page audit endpoint at `/api/analyze` and technical audit endpoint at `/api/technical`.
 - Technical checks for final HTTP status, HTTPS, redirect destination, root robots.txt, root sitemap.xml markup, and up to eight sampled same-origin links.
-- Bounded deep crawl of up to eight same-origin HTML pages discovered from sitemap and page links.
+- Configurable same-origin crawl: 8, 15 or 25 pages and 1–3 link levels, discovered from sitemap and internal links. The synchronous endpoint enforces hard ceilings and a bounded crawl-fetch budget; this is not yet a background crawl queue.
 - Duplicate title/description detection across the sampled pages, word-count and heading summaries, basic frequent-topic term extraction, image-alt counts, internal/external link counts, hreflang and pagination annotations.
 - JSON-LD syntax parsing and type detection (not full Schema.org or Google rich-result validation).
 - Optional Google PageSpeed Insights mobile Lighthouse categories and lab diagnostics.
@@ -50,7 +50,7 @@ The shared Upstash limiter is the production control. The in-memory limiter is o
 
 ## Scope
 
-The core on-page HTML audit is not a ranking predictor. Separate optional modules provide bounded multi-page crawling, PageSpeed/CrUX data, Search Console indexing/query data, and third-party keyword/backlink estimates when configured. No module can guarantee rankings or fully validate Google's systems. The UI labels unavailable or heuristic signals so users do not mistake missing data for confirmed ranking issues.
+The crawler currently runs synchronously and does not yet support live progress, pause/resume or scheduled full-site crawl jobs; those require a durable background-job queue. The core on-page HTML audit is not a ranking predictor. Separate optional modules provide bounded multi-page crawling, PageSpeed/CrUX data, Search Console indexing/query data, and third-party keyword/backlink estimates when configured. No module can guarantee rankings or fully validate Google's systems. The UI labels unavailable or heuristic signals so users do not mistake missing data for confirmed ranking issues.
 
 ## Build and route
 
@@ -130,6 +130,13 @@ These research datasets require server-side \`DATAFORSEO_LOGIN\` and \`DATAFORSE
 - Each new rank record is stored in \`seo_rank_history\`. Optional \`SEO_ALERT_WEBHOOK_URL\` receives a Slack-compatible text webhook when a tracked keyword first reaches the default top-10 threshold. Do not expose this URL to the browser.
 
 Scheduled tracking is not active until the SQL migration and the required Vercel environment variables are configured. The webhook is optional; no email delivery provider is included. Cron availability depends on the Vercel plan and project configuration.
+
+## Configurable crawl controls
+
+- The deep audit accepts `crawl.pageLimit` values of 8, 15 or 25 and `crawl.maxDepth` values of 1, 2 or 3. Invalid values fall back to the safe defaults (8 pages, depth 1).
+- The UI exposes Quick (8), Standard (15) and Extended (25) page limits plus depth selection.
+- The crawler stays same-origin, uses the existing public-IP/redirect/timeout/response-size protections, and has a hard internal crawl-fetch budget. A requested limit is a ceiling, not a promise that every discovered page will be fetched.
+- Live progress, pause/resume and scheduled full-site crawls are not implemented in this synchronous phase. They should be built as authenticated durable jobs with per-tenant quotas, cancellation and worker time budgets—not as a long-running browser request.
 
 ## Release checklist
 
