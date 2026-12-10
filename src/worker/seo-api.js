@@ -218,6 +218,7 @@ async function fetchTextFile(rawUrl) {
     });
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get("location");
+      await response.body?.cancel();
       if (!location || hop === MAX_REDIRECTS) throw new Error("Redirect limit exceeded.");
       url = parseTarget(new URL(location, url).toString());
       continue;
