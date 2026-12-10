@@ -4,7 +4,7 @@ import https from "node:https";
 import net from "node:net";
 import { createHash } from "node:crypto";
 
-const TIMEOUT = 6000, MAX_BYTES = 900000, MAX_PAGES = 25, MAX_DEPTH = 3, MAX_CRAWL_FETCHES = 28, MAX_REQUESTS = 24;
+const TIMEOUT = 6000, MAX_BYTES = 900000, MAX_PAGES = 25, MAX_DEPTH = 3, MAX_CRAWL_FETCHES = 28, MAX_CRAWL_DURATION_MS = 18000, MAX_REQUESTS = 24;
 const buckets = new Map();
 let active = 0;
 
@@ -125,7 +125,7 @@ export default async function handler(req,res){
     let start;try{start=new URL(raw)}catch{return res.status(400).json({error:"Enter a complete URL."})}
     if(!["http:","https:"].includes(start.protocol))return res.status(400).json({error:"Only HTTP and HTTPS are supported."});
     const root=await safeGet(start.toString());if(root.status<200||root.status>=300||!/(text\/html|application\/xhtml\+xml)/i.test(root.headers["content-type"]||""))throw new Error("The start URL did not return an HTML page.");
-    const base=new URL(root.url),rootPage=pageData(root.body,root.url);
+    const base=new URL(root.url),rootPage=pageData(root.body,root.url);rootPage.depth=0;
     const robots=await safeGet(base.origin+"/robots.txt").catch(()=>null);
     const sitemapRefs=[...(robots?.body||"").matchAll(/^\s*Sitemap:\s*(\S+)/gim)].map(m=>m[1]);
     const sitemapCandidates=[...new Set([base.origin+"/sitemap.xml",...sitemapRefs])].slice(0,3);
@@ -133,15 +133,15 @@ export default async function handler(req,res){
     for(const sm of sitemapCandidates){const r=await safeGet(sm).catch(()=>null);if(!r||r.status<200||r.status>=300)continue;for(const m of r.body.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/gi)){try{const u=new URL(m[1].trim());if(u.origin===base.origin)sitemapPages.push(u.toString())}catch{}}}
     const crawlOptions=req.body?.crawl||{};
     const requestedLimit=Number(crawlOptions.pageLimit??8), requestedDepth=Number(crawlOptions.maxDepth??1);
-    const pageLimit=[8,15,25].includes(requestedLimit)?requestedLimit:8;
-    const maxDepth=[1,2,3].includes(requestedDepth)?requestedDepth:1;
+    const pageLimit=[8,15,25].includes(requestedLimit)?Math.min(requestedLimit,MAX_PAGES):8;
+    const maxDepth=[1,2,3].includes(requestedDepth)?Math.min(requestedDepth,MAX_DEPTH):1;
     const seen=new Set([root.url]),queue=[];
     const enqueue=(url,depth)=>{try{const u=new URL(url);if(u.origin!==base.origin||depth>maxDepth||seen.has(u.toString())||queue.length+pages.length>=pageLimit)return;seen.add(u.toString());queue.push({url:u.toString(),depth})}catch{}};
     const pages=[rootPage],failures=[];
     for(const url of sitemapPages)enqueue(url,1);
     for(const url of rootPage.links)enqueue(url,1);
-    let crawlFetches=0;
-    while(queue.length&&pages.length<pageLimit&&crawlFetches<MAX_CRAWL_FETCHES){
+    let crawlFetches=0;const crawlStartedAt=Date.now();
+    while(queue.length&&pages.length<pageLimit&&crawlFetches<MAX_CRAWL_FETCHES&&Date.now()-crawlStartedAt<MAX_CRAWL_DURATION_MS){
       const item=queue.shift();crawlFetches++;
       try{
         const r=await safeGet(item.url);
@@ -168,7 +168,7 @@ export default async function handler(req,res){
     if(performance?.scores)checks.push({name:"PageSpeed Insights (mobile)",status:(performance.scores.performance??0)>=90?"good":(performance.scores.performance??0)>=50?"warn":"bad",detail:"Mobile Lighthouse performance score: "+performance.scores.performance+"/100. Lab measurement; results vary."});
     else checks.push({name:"PageSpeed Insights",status:"warn",detail:"Not configured. Add GOOGLE_PAGESPEED_API_KEY to enable mobile Lighthouse and Core Web Vitals lab diagnostics."});
     await finishDaily(dailyKey,true);dailyCommitted=true;
-    return res.status(200).json({checkedAt:new Date().toISOString(),crawl:{pages:pages.map(({links:unused,...p})=>p),pageCount:pages.length,failedPages:failures,limit:pageLimit,maxDepth,requests:crawlFetches,remainingDiscovered:queue.length},duplicates:{titles:duplicate("title"),descriptions:duplicate("description")},schema:{malformed:malformedSchema,findings:schemaFindings},hreflang:{pagesWithoutAnnotations:missingHreflang},performance,checks});
+    return res.status(200).json({checkedAt:new Date().toISOString(),crawl:{pages:pages.map(({links:unused,...p})=>p),pageCount:pages.length,failedPages:failures,limit:pageLimit,maxDepth,requests:crawlFetches,remainingDiscovered:queue.length,timeBudgetReached:queue.length>0&&pages.length<pageLimit&&crawlFetches<MAX_CRAWL_FETCHES&&Date.now()-crawlStartedAt>=MAX_CRAWL_DURATION_MS},duplicates:{titles:duplicate("title"),descriptions:duplicate("description")},schema:{malformed:malformedSchema,findings:schemaFindings},hreflang:{pagesWithoutAnnotations:missingHreflang},performance,checks});
   }catch(e){return res.status(502).json({error:"Deep audit failed: "+(e.message||"Unknown error")})}
   finally{if(dailyKey&&!dailyCommitted)await finishDaily(dailyKey,false);active=Math.max(0,active-1)}
 }
