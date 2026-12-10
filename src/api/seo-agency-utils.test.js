@@ -15,3 +15,12 @@ test("matches only the exact audited host",()=>{
  assert.equal(auditMatchesDomain("https://notexample.com/page","example.com"),false);
  assert.equal(auditMatchesDomain("not a URL","example.com"),false);
 });
+
+import {hasCronBearer} from "./seo-agency-utils.js";
+test("accepts only the configured cron bearer token",()=>{
+ const req={headers:{authorization:"Bearer cron-secret"}};
+ assert.equal(hasCronBearer(req,"cron-secret"),true);
+ assert.equal(hasCronBearer(req,"other-secret"),false);
+ assert.equal(hasCronBearer({headers:{}}, "cron-secret"),false);
+ assert.equal(hasCronBearer(req,""),false);
+});
