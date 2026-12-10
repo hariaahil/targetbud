@@ -565,3 +565,9 @@ A recursive Git tree comparison was performed for `main`, `feature/targetbud-seo
 - Host validation now occurs before health/API handling, so unrelated hostnames cannot call even the fail-closed API routes.
 - Added Worker tests for the canonical workers.dev host, rejection of unrelated workers.dev hosts, and rejection of API requests on unknown hosts.
 - GitHub Actions validation run `48634653486` for the SEO documentation correction completed successfully. The Worker code/test validation run for latest Worker commit `9ea8d2613f53e0c0cb98eb75c51c428cb6b86f78` is still in progress at the time of this note; do not mark the Worker change as test-passed until that run completes successfully.
+
+
+### Worker host hardening validation result
+
+- GitHub Actions run `48634816668` (run #142) for commit `9ea8d2613f53e0c0cb98eb75c51c428cb6b86f78` completed successfully. SEO API unit tests, API syntax checks, `npm audit --audit-level=high`, and the Vite production build all passed.
+- This validates the current main-branch source and Worker host-allowlist tests. It does not validate a deployed Worker API, because `/api/*` intentionally remains fail-closed with HTTP 503 pending the Workers API migration.
