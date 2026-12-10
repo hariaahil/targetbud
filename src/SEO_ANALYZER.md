@@ -255,3 +255,26 @@ A historical organic competitor workspace is implemented on the feature branch.
 3. Reuse server-side `DATAFORSEO_LOGIN` and `DATAFORSEO_PASSWORD`. Optional server-side webhook: `SEO_COMPETITOR_ALERT_WEBHOOK_URL`.
 4. Vercel Cron: `/api/seo-competitor-monitor` every 15 minutes at minute 0, 15, 30 and 45 UTC. It processes at most two due projects per invocation to stay within the 60-second function budget. Confirm the Vercel plan supports the configured Cron and 60-second function duration.
 5. Runtime, provider, webhook, cron and end-to-end tests have not yet been performed.
+
+
+## Phase 4: automated SEO issue detection and action plans
+
+Completed crawl jobs now receive a prioritized, evidence-linked SEO action plan automatically.
+
+- New pure rules module: `src/api/seo-action-plan.js`.
+- Detects missing/long titles, missing descriptions, missing/multiple H1s, missing canonical hints, image alt gaps, invalid JSON-LD, duplicate titles/descriptions, crawl fetch failures, lightweight structured-data gaps and low mobile Lighthouse scores when configured.
+- Each recommendation includes priority (High/Medium/Low), category, observed evidence, a concrete next action, effort estimate and affected URLs.
+- Repeated page-level issues are grouped into one site-level recommendation with the affected URL list. Output is capped at 40 recommendations per audit.
+- The worker attaches the generated plan to the saved crawl result; the signed-in crawl history UI displays the plan and supports CSV export.
+- The rules are transparent and deterministic. This phase does **not** call an LLM or claim that heuristic recommendations are AI-generated. It avoids new AI-provider costs and keeps each recommendation tied to crawl evidence.
+- Recommendations are guidance, not ranking guarantees. For example, short content and title length are review signals rather than asserted Google ranking penalties.
+
+### Phase 4 files and checks
+
+- `src/api/seo-action-plan.js` — reusable recommendation rules.
+- `src/api/seo-action-plan.test.js` — Node test coverage for priorities, grouping, key findings, empty reports and output caps.
+- `src/api/seo-crawl-worker.js` — generates and persists the action plan on successful crawl completion.
+- `src/src/SeoCrawlJobs.jsx` and `src/src/seo-analyzer.css` — action-plan UI and CSV export.
+- `src/package.json` — `npm run test:seo` runs the focused unit tests.
+- No database migration or new provider credential is required.
+- Tests and production build have not yet been executed in this environment; do not treat code presence as runtime validation.
