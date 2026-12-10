@@ -263,10 +263,10 @@ async function checkRateLimit(request, env, path) {
   return success;
 }
 
-export async function handleSeoApi(request, env) {
+export async function handleSeoApi(request, env, ctx) {
   const url = new URL(request.url);
   if (url.pathname !== "/api/analyze" && url.pathname !== "/api/technical") {
-    return handleLegacyApi(request, env);
+    return handleLegacyApi(request, env, ctx);
   }
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
   let body;
