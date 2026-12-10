@@ -124,14 +124,22 @@ export default async function handler(req, res) {
     const owned = await db("seo_competitor_projects?id=eq." + id + "&user_id=eq." + user.id + "&select=*");
     if (!owned.length) return res.status(404).json({ error: "Competitor project not found." });
     if (req.method === "POST" && req.body?.action === "scan") {
-      const last = owned[0].last_checked_at ? new Date(owned[0].last_checked_at).getTime() : 0;
-      if (Date.now() - last < 6 * 60 * 60 * 1000) return res.status(429).json({ error: "A competitor snapshot was already collected in the last six hours." });
+      const cutoff = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString();
+      const claimFilter = owned[0].last_checked_at
+        ? "&last_checked_at=lt." + encodeURIComponent(cutoff)
+        : "&last_checked_at=is.null";
+      const claimedAt = new Date().toISOString();
+      const claimed = await db("seo_competitor_projects?id=eq." + id + "&user_id=eq." + user.id + claimFilter, { method: "PATCH", body: JSON.stringify({ last_checked_at: claimedAt, updated_at: claimedAt }) });
+      if (!claimed.length) return res.status(429).json({ error: "A competitor snapshot is already running or was collected in the last six hours." });
       const result = await runSnapshot(owned[0]);
-      await db("seo_competitor_projects?id=eq." + id + "&user_id=eq." + user.id, { method: "PATCH", body: JSON.stringify({ last_checked_at: new Date().toISOString(), updated_at: new Date().toISOString() }) });
       return res.status(200).json({ ...result, message: "Competitor sample saved. Missing domains mean absent from this top-20 sample, not confirmed lost." });
     }
     if (req.method === "PATCH") {
       const patch = { updated_at: new Date().toISOString() };
+      if (req.body?.active === true && !owned[0].active) {
+        const active = await db("seo_competitor_projects?user_id=eq." + user.id + "&active=eq.true&select=id");
+        if (active.length >= 5) return res.status(429).json({ error: "Maximum five active competitor domains per account." });
+      }
       if (typeof req.body?.active === "boolean") patch.active = req.body.active;
       if (typeof req.body?.alerts_enabled === "boolean") patch.alerts_enabled = req.body.alerts_enabled;
       if (["manual", "daily", "weekly"].includes(req.body?.frequency)) { patch.frequency = req.body.frequency; patch.next_run_at = nextRun(req.body.frequency); }
