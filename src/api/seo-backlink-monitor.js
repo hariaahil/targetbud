@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-
 const base = () => String(process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const timeout = () => AbortSignal.timeout(18000);
 async function db(path, options = {}) {
@@ -73,9 +71,9 @@ async function runSnapshot(project) {
     links, new_links: newLinks, missing_from_sample: missing, sample_complete: sampleComplete, checked_at: new Date().toISOString()
   };
   const saved = await db("seo_backlink_snapshots", { method: "POST", body: JSON.stringify(snapshot) });
-  if (project.alerts_enabled && newLinks.length && process.env.SEO_BACKLINK_ALERT_WEBHOOK_URL) {
+  if (project.alerts_enabled && process.env.SEO_BACKLINK_ALERT_WEBHOOK_URL && (newLinks.length || (sampleComplete && missing.length))) {
     try {
-      await fetch(process.env.SEO_BACKLINK_ALERT_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: "TargetBud backlink monitor: " + newLinks.length + " newly observed backlinks for " + target + "." }), signal: AbortSignal.timeout(5000) });
+      await fetch(process.env.SEO_BACKLINK_ALERT_WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: "TargetBud backlink monitor for " + target + ": " + (newLinks.length + " newly observed backlinks" + (sampleComplete && missing.length ? "; " + missing.length + " absent from a provider sample marked complete" : "")) + "." }), signal: AbortSignal.timeout(5000) });
     } catch {}
   }
   return { snapshot: saved[0], newLinks: newLinks.length, missingFromSample: missing.length, sampleComplete };
@@ -129,6 +127,8 @@ export default async function handler(req, res) {
     const owned = await db("seo_backlink_projects?id=eq." + id + "&user_id=eq." + user.id + "&select=*");
     if (!owned.length) return res.status(404).json({ error: "Backlink monitor not found." });
     if (req.method === "POST" && req.body?.action === "scan") {
+      const lastChecked = owned[0].last_checked_at ? new Date(owned[0].last_checked_at).getTime() : 0;
+      if (Date.now() - lastChecked < 6 * 60 * 60 * 1000) return res.status(429).json({ error: "A snapshot was already collected in the last six hours. Try again later to control provider usage." });
       const result = await runSnapshot(owned[0]);
       await db("seo_backlink_projects?id=eq." + id + "&user_id=eq." + user.id, { method: "PATCH", body: JSON.stringify({ last_checked_at: new Date().toISOString() }) });
       return res.status(200).json({ ...result, message: "Snapshot saved. Missing items are described as absent from the returned sample, not confirmed deleted." });
