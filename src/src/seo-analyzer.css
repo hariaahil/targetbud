@@ -24,3 +24,17 @@
 .seo-job-progress{height:6px;background:#edf0e9;border-radius:8px;overflow:hidden;margin:12px 0 6px}.seo-job-progress span{display:block;height:100%;background:#657d58;transition:width .3s}.seo-job-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11px;color:#727a6e}.seo-job-result{margin:7px 0!important}.seo-job-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.seo-job-card details{margin-top:10px;font-size:12px}.seo-job-card details summary{cursor:pointer;color:#53664a}.seo-job-card details p{margin:7px 0}.seo-job-empty{padding:10px;border:1px dashed #d9ded4;border-radius:7px}
 .seo-schedule-card{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.seo-job-footnote{display:block;margin-top:16px;color:#7b8277;line-height:1.6}
 @media(max-width:680px){.seo-crawl-jobs{padding:16px;margin-inline:12px}.seo-crawl-jobs-head{display:block}.seo-job-limit{display:inline-block;margin-top:8px}.seo-job-form{grid-template-columns:1fr 1fr}.seo-job-form label:first-child{grid-column:1/-1}.seo-job-form button{grid-column:1/-1}.seo-job-top{align-items:flex-start}.seo-job-meta{display:grid}}
+
+/* Phase 4: evidence-led SEO action plans */
+.seo-action-plan{margin:18px 0;padding:16px;border:1px solid var(--seo-border,#dce2ea);border-radius:12px;background:var(--seo-card,#fff)}
+.seo-action-plan-head,.seo-action-item-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.seo-action-plan-head small,.seo-action-item small{display:block;color:var(--seo-muted,#687386);margin-top:4px}
+.seo-action-counts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.seo-action-counts span,.seo-action-priority{font-size:12px;border-radius:999px;padding:4px 9px;background:#eef1f5;color:#344054}
+.seo-action-priority.high{background:#fee4e2;color:#b42318}
+.seo-action-priority.medium{background:#fff1cc;color:#854d0e}
+.seo-action-priority.low{background:#e8eef8;color:#344c70}
+.seo-action-item{padding:12px 0;border-top:1px solid var(--seo-border,#e5e9ef)}
+.seo-action-item p{margin:7px 0;font-size:14px}
+.seo-action-url{overflow-wrap:anywhere;font-size:12px!important}
+.seo-action-plan>small{display:block;margin-top:12px;color:var(--seo-muted,#687386)}
