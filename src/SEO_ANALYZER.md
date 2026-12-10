@@ -142,3 +142,44 @@ The new modules have not been build-, runtime-, provider-, security- or end-to-e
 - Tracking can be paused and resumed without deleting its historical rank records. Removing a tracked keyword deletes its associated rank history through the database foreign key cascade.
 - Keyword research, competitor lists, content-gap results, backlink samples and referring-domain samples can be exported as CSV from the workspace. Exports contain only the rows currently returned to the browser; they do not trigger additional provider calls.
 - The CSV export is generated locally in the browser. Review exported data before sharing because it may contain URLs, keyword research and competitor information.
+
+
+## Competitor rank comparisons and audit history
+
+- Rank tracking accepts a custom domain as well as the analyzed website's domain. Add the same keyword for multiple domains to compare their latest observed positions side by side.
+- Each tracked keyword/domain pair retains its own daily rank history. The existing history action shows up to 90 snapshots.
+- The audit history section compares two saved audits for the same URL, including score movement and changed summary lines. Signed-in cloud history is account-synced; guest history is local to the browser.
+
+## Local map visibility snapshot
+
+- The advanced workspace can query Google Maps search results through SerpApi using a keyword and city, then show whether the audited domain appears in the returned local listings.
+- Configure `SERPAPI_API_KEY`. This is a localized snapshot and may incur provider usage charges.
+- It is not an official Google Business Profile ranking API, does not provide a fixed geographic grid scan, and cannot guarantee a map-pack position.
+
+## Google Business Profile connection
+
+The optional `/api/seo-gbp` integration uses Google OAuth to read locations and reviews for a connected, authorized Business Profile account. It does not create, edit or delete listings or reply to reviews.
+
+Configure these Vercel server environment variables:
+
+- `GBP_CLIENT_ID` and `GBP_CLIENT_SECRET` — OAuth web application credentials.
+- `GBP_REDIRECT_URI` — exact OAuth redirect URI, normally `https://YOUR_DOMAIN/api/seo-gbp`; register this exact URI in Google Cloud.
+- `GBP_TOKEN_ENCRYPTION_KEY` — 32 cryptographically random bytes encoded as 64 hexadecimal characters. Used for AES-256-GCM encryption of refresh tokens at rest.
+- Existing `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`.
+
+Enable the Google Business Profile APIs in Google Cloud, configure the OAuth consent screen and authorized domain, request/obtain Business Profile API access where required, and grant the OAuth scope `https://www.googleapis.com/auth/business.manage`. Run `src/supabase/seo-integrations.sql` in Supabase. OAuth is user-initiated and uses signed, short-lived state; refresh tokens are encrypted server-side. Disconnecting removes the stored connection.
+
+Google may restrict API access or require project approval and an eligible verified profile. A missing API entitlement will result in a provider error rather than fabricated listing data.
+
+## Scheduled branded email reports
+
+- Signed-in users can schedule daily or weekly branded HTML email summaries for a domain with a saved cloud audit.
+- Configure `RESEND_API_KEY` and `RESEND_FROM_EMAIL` using a sender/domain verified with Resend. Optional `TARGETBUD_SEO_URL` overrides the Analyzer link in the email.
+- Configure `CRON_SECRET`; Vercel Cron calls `/api/seo-report-delivery` daily at 04:00 UTC. The job sends daily subscriptions no more than once per day and weekly subscriptions on Mondays, using the latest saved audit for the domain.
+- Run `src/supabase/seo-integrations.sql` to create the Google Business token and report-subscription tables.
+- Email contains an HTML-branded summary, not a PDF attachment. Users can still use the existing browser print-to-PDF action for a full report. PDF attachment generation and custom white-label templates remain future enhancements.
+- Delivery requires an active Resend account, verified sender and Vercel Cron support. Provider charges and sending limits depend on the connected Resend account.
+
+## Integration readiness notes
+
+Google Business Profile and scheduled email integrations are implemented as optional, credential-gated integrations. They cannot function until the corresponding Google Cloud/Supabase/Resend configuration is completed. Map visibility uses a third-party localized SERP snapshot, not Google's official local ranking data. Build, provider, OAuth, cron, email-delivery and security validation remain required before release.
