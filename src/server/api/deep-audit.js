@@ -1,51 +1,76 @@
-import dns from "node:dns/promises";
-import http from "node:http";
-import https from "node:https";
-import net from "node:net";
 import { createHash } from "node:crypto";
 
 const TIMEOUT = 6000, MAX_BYTES = 900000, MAX_PAGES = 25, MAX_DEPTH = 3, MAX_CRAWL_FETCHES = 28, MAX_CRAWL_DURATION_MS = 18000, MAX_REQUESTS = 24;
 const buckets = new Map();
 let active = 0;
 
-function publicAddress(ip, family) {
-  if (family === 4) {
-    const p = ip.split(".").map(Number); if (p.length !== 4 || p.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return false;
-    const [a,b,c] = p;
-    return !(a===0 || a===10 || a===127 || a>=224 || (a===100&&b>=64&&b<=127) || (a===169&&b===254) ||
-      (a===172&&b>=16&&b<=31) || (a===192&&(b===0||b===168)) || (a===198&&(b===18||b===19||(b===51&&c===100))) ||
-      (a===203&&b===0) || (a===192&&b===0&&c===2));
+function publicTarget(raw) {
+  let url;
+  try { url = new URL(raw); } catch { throw new Error("Enter a valid website URL."); }
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
+      (url.port && !((url.protocol === "http:" && url.port === "80") || (url.protocol === "https:" && url.port === "443")))) {
+    throw new Error("Only public HTTP(S) URLs on standard ports are supported.");
   }
-  const v=ip.toLowerCase().split("%")[0];
-  return family===6 && /^[23][0-9a-f]{3}:/.test(v) && !v.startsWith("2001:db8:") && !v.startsWith("2001:10:") && !v.startsWith("2002:");
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+      host.endsWith(".internal") || host.endsWith(".test") || host.endsWith(".invalid") ||
+      host.endsWith(".example") || host.endsWith(".onion") || host.endsWith(".arpa") ||
+      /^[0-9.]+$/.test(host) || host.includes(":")) {
+    throw new Error("Only publicly accessible domain names can be analyzed.");
+  }
+  url.hash = "";
+  return url;
 }
-async function resolve(host) {
-  if (host==="localhost" || host.endsWith(".localhost") || host.endsWith(".local")) throw new Error("Private host blocked");
-  const family=net.isIP(host), rows=family?[{address:host,family}]:await dns.lookup(host,{all:true,verbatim:true});
-  if (!rows.length || rows.some(x=>!publicAddress(x.address,x.family))) throw new Error("Non-public address blocked");
-  return rows;
+
+async function readResponse(response) {
+  const reader = response.body?.getReader();
+  if (!reader) return "";
+  const chunks = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_BYTES) {
+        await reader.cancel();
+        throw new Error("Response too large");
+      }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder().decode(bytes);
 }
-function request(url, rows) {
-  return new Promise((resolve,reject)=>{
-    const transport=url.protocol==="https:"?https:http, chosen=rows[0];
-    const req=transport.request(url,{method:"GET",headers:{"user-agent":"TargetBudSEOAnalyzer/1.0 (+https://targetbud.com)",accept:"text/html,application/xml,text/plain;q=0.8,*/*;q=0.3"},
-      lookup:(_h,o,cb)=>o?.all?cb(null,rows.map(x=>({address:x.address,family:x.family}))):cb(null,chosen.address,chosen.family),
-      servername:net.isIP(url.hostname)?undefined:url.hostname,timeout:TIMEOUT},res=>{
-      const chunks=[];let size=0;
-      res.on("data",c=>{size+=c.length;if(size>MAX_BYTES)req.destroy(new Error("Response too large"));else chunks.push(c)});
-      res.on("end",()=>resolve({status:res.statusCode||0,headers:res.headers,body:Buffer.concat(chunks).toString("utf8")}));
-      res.on("error",reject);
-    });
-    req.on("timeout",()=>req.destroy(new Error("Request timed out")));req.on("error",reject);req.end();
-  });
-}
+
 async function safeGet(raw) {
-  let u=new URL(raw);
-  for(let i=0;i<=3;i++){
-    if(!["http:","https:"].includes(u.protocol)||u.username||u.password||(u.port&&!((u.protocol==="http:"&&u.port==="80")||(u.protocol==="https:"&&u.port==="443")))) throw new Error("Unsupported URL");
-    const r=await request(u,await resolve(u.hostname));
-    if([301,302,303,307,308].includes(r.status)){if(!r.headers.location||i===3)throw new Error("Redirect limit");u=new URL(r.headers.location,u);continue}
-    return {...r,url:u.toString()};
+  let url = publicTarget(raw);
+  for (let hop = 0; hop <= 3; hop++) {
+    const response = await fetch(url.toString(), {
+      method: "GET",
+      redirect: "manual",
+      headers: {
+        "user-agent": "TargetBudSEOAnalyzer/1.0 (+https://targetbud.com)",
+        accept: "text/html,application/xhtml+xml,application/xml,text/plain;q=0.8,*/*;q=0.3"
+      },
+      signal: AbortSignal.timeout(TIMEOUT)
+    });
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get("location");
+      await response.body?.cancel();
+      if (!location || hop === 3) throw new Error("Redirect limit");
+      url = publicTarget(new URL(location, url).toString());
+      continue;
+    }
+    const body = await readResponse(response);
+    return {
+      status: response.status,
+      headers: Object.fromEntries(response.headers.entries()),
+      body,
+      url: url.toString()
+    };
   }
   throw new Error("Fetch failed");
 }
