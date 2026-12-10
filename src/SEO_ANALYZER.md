@@ -8,7 +8,9 @@ The SEO Analyzer is served at `/tools/seo-analyzer` on the main TargetBud domain
 - Page title and description checks, H1/H2 counts, canonical URL, robots/noindex directives, Open Graph title/description, mobile viewport, image alt attributes, JSON-LD presence and document language.
 - Score, issue summaries, actionable recommendations, page details, copyable summary and print-to-PDF report.
 - Optional, clearly labelled AdSense placements.
-- Dedicated serverless endpoint at `/api/analyze`.
+- Dedicated page audit endpoint at `/api/analyze` and technical audit endpoint at `/api/technical`.
+- Technical checks for final HTTP status, HTTPS, redirect destination, root robots.txt, root sitemap.xml markup, and up to eight sampled same-origin links.
+- Technical checks run read-only and use public-address DNS validation, pinned connections, redirect revalidation, byte caps and timeouts.
 
 ## AdSense configuration
 
