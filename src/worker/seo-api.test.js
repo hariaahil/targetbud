@@ -62,3 +62,11 @@ test("API rejects requests over the configured rate limit", async () => {
   }), env(false));
   assert.equal(response.status, 429);
 });
+
+test("API enforces a streamed JSON request-body ceiling", async () => {
+  const response = await handleSeoApi(new Request("https://seo.targetbud.com/api/analyze", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ url: "https://example.com/", extra: "x".repeat(9000) })
+  }), env());
+  assert.equal(response.status, 413);
+});
