@@ -10,7 +10,8 @@ The SEO Analyzer is served at `/tools/seo-analyzer` on the main TargetBud domain
 - Optional, clearly labelled AdSense placements.
 - Dedicated page audit endpoint at `/api/analyze` and technical audit endpoint at `/api/technical`.
 - Technical checks for final HTTP status, HTTPS, redirect destination, root robots.txt, root sitemap.xml markup, and up to eight sampled same-origin links.
-- Configurable same-origin crawl: 8, 15 or 25 pages and 1–3 link levels, discovered from sitemap and internal links. The synchronous endpoint enforces hard ceilings and a bounded crawl-fetch budget; this is not yet a background crawl queue.
+- Configurable same-origin crawl: 8, 15 or 25 pages and 1–3 link levels, discovered from sitemap and internal links. The synchronous endpoint enforces hard ceilings and a bounded crawl-fetch budget.
+- Durable background crawl jobs: authenticated queue creation/status/actions, worker lease/claim and retry handling, per-page progress updates, pause/resume/cancel controls, and daily/weekly recurring schedules. This Phase 1B code is present on the feature branch but requires the SQL migration, Vercel Cron configuration and runtime validation before it is operational.
 - Duplicate title/description detection across the sampled pages, word-count and heading summaries, basic frequent-topic term extraction, image-alt counts, internal/external link counts, hreflang and pagination annotations.
 - JSON-LD syntax parsing and type detection (not full Schema.org or Google rich-result validation).
 - Optional Google PageSpeed Insights mobile Lighthouse categories and lab diagnostics.
@@ -50,7 +51,7 @@ The shared Upstash limiter is the production control. The in-memory limiter is o
 
 ## Scope
 
-The crawler currently runs synchronously and does not yet support live progress, pause/resume or scheduled full-site crawl jobs; those require a durable background-job queue. The core on-page HTML audit is not a ranking predictor. Separate optional modules provide bounded multi-page crawling, PageSpeed/CrUX data, Search Console indexing/query data, and third-party keyword/backlink estimates when configured. No module can guarantee rankings or fully validate Google's systems. The UI labels unavailable or heuristic signals so users do not mistake missing data for confirmed ranking issues.
+The one-shot deep-audit endpoint remains synchronous. Phase 1B adds a separate durable background-job path with per-page progress, pause/resume/cancel checks between page fetches, bounded worker leases and recurring schedules. The new path is code-present but not yet runtime-verified or enabled until its SQL migration and server configuration are applied. The core on-page HTML audit is not a ranking predictor. Separate optional modules provide bounded multi-page crawling, PageSpeed/CrUX data, Search Console indexing/query data, and third-party keyword/backlink estimates when configured. No module can guarantee rankings or fully validate Google's systems. The UI labels unavailable or heuristic signals so users do not mistake missing data for confirmed ranking issues.
 
 ## Build and route
 
@@ -186,6 +187,28 @@ Google may restrict API access or require project approval and an eligible verif
 - Run `src/supabase/seo-integrations.sql` to create the Google Business token and report-subscription tables.
 - Email contains a branded HTML summary and a generated multi-page PDF attachment. Users can also use the existing browser print-to-PDF action for a full report. The generated PDF uses a clean TargetBud-branded template; custom per-client logos and layouts remain future enhancements.
 - Delivery requires an active Resend account, verified sender and Vercel Cron support. Provider charges and sending limits depend on the connected Resend account.
+
+## Phase 1B: background crawl jobs
+
+The feature branch includes the following new background-crawl path:
+
+- UI workspace: signed-in users can queue a crawl, inspect recent jobs/results, pause/resume/cancel jobs and create/pause daily or weekly schedules.
+- API: `/api/seo-crawl-jobs` validates the signed-in Supabase user and scopes every read/action by that user ID. The server uses the Supabase service-role key for writes; the browser never receives it.
+- Worker: `/api/seo-crawl-worker` is authenticated by `Authorization: Bearer <CRON_SECRET>`. It materializes due schedules, claims one job with a conditional status/lease update, and invokes the existing SSRF-hardened `/api/deep-audit` path using an internal server-side authorization header.
+- Progress: the crawler writes page-count progress and renews the job lease after each page fetch. Pause/cancel requests are checked between page fetches; an in-flight HTTP fetch is allowed to finish within the existing timeout.
+- Reliability: jobs use worker tokens and 55-second leases, up to three attempts, retry after transient failure, and a terminal failure state if a worker lease expires after attempts are exhausted.
+- Quotas: up to 3 active jobs and 10 jobs per user per rolling 24 hours; up to 5 active recurring schedules. Scheduled enqueueing observes the same per-user job caps.
+- Crawl safety: the worker reuses the existing same-origin public-address-validated fetcher and its page/depth/fetch/time/byte limits. No arbitrary worker URL is accepted from the browser.
+
+### Phase 1B setup requirements
+
+1. Review and apply `src/supabase/seo-crawl-jobs.sql` in a non-production/test Supabase project first, after the existing SEO history/tracking/integration SQL files. It enables RLS and exposes only owner-scoped SELECT policies to authenticated users; job/schedule writes remain server-side.
+2. Configure server-only `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `CRON_SECRET`. Never expose the service-role key or cron secret through a `VITE_` variable.
+3. Ensure `TARGETBUD_SEO_INTERNAL_URL` points to the same deployment's base URL, or rely on Vercel's `VERCEL_URL` environment variable.
+4. Vercel Cron is configured for `/api/seo-crawl-worker` every five minutes. The worker and deep-audit functions request a 60-second maximum duration. Confirm the deployed Vercel plan supports sub-daily Cron and this function duration; otherwise the schedule/worker needs a compatible scheduler/runtime.
+5. Verify auth isolation, migration/RLS, lease races, retries, pause/cancel behavior, cron authentication, worker duration and full crawl output before enabling for customers.
+
+**Current status:** code is committed on `feature/targetbud-seo-analyzer`; the SQL has not been applied to the connected Supabase project; no deployment, build, runtime or end-to-end verification has been performed for Phase 1B.
 
 ## Integration readiness notes
 
