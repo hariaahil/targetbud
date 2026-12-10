@@ -278,3 +278,16 @@ Completed crawl jobs now receive a prioritized, evidence-linked SEO action plan 
 - `src/package.json` — `npm run test:seo` runs the focused unit tests.
 - No database migration or new provider credential is required.
 - Tests and production build have not yet been executed in this environment; do not treat code presence as runtime validation.
+
+
+## Phase 5 — Agency workspace and white-label client reporting
+
+- A signed-in account can create one private agency workspace and manage up to 25 client websites.
+- Each client record stores a normalized domain, recipient email, optional report brand name, HTTPS logo URL and report color. Agency-level logo and color provide defaults.
+- Client records are scoped through the agency owner. The API authenticates the Supabase user, looks up only that user's agency, and applies the agency ID to every client read/update/delete. The service-role key remains server-side.
+- The agency can send a client a manually triggered white-label HTML email and PDF attachment using the latest saved SEO audit for that owner's matching domain. A six-hour per-client delivery cooldown reduces accidental or abusive repeat sends.
+- Existing personal scheduled report subscriptions remain unchanged. Agency reports in this phase are manual; recurring agency delivery and multi-user agency roles/client portal are future work.
+- Run src/supabase/seo-agency-workspace.sql in the intended Supabase project before enabling the feature. It creates the two agency tables, enables RLS, provides owner-scoped read policies, revokes direct anon/authenticated table privileges and grants table access to service_role only. This migration is committed but has not been applied to Supabase in this phase.
+- Reuses existing SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY and RESEND_FROM_EMAIL; no new provider is required. Resend usage may incur charges.
+- Source files: src/api/seo-agency.js, src/src/SeoAgencyWorkspace.jsx, src/supabase/seo-agency-workspace.sql; report delivery extension in src/api/seo-report-delivery.js.
+- Validation status: source changes are committed to the feature branch. Build, API/auth/RLS integration, Resend delivery, PDF rendering and browser end-to-end checks have not been run. Do not treat this as production-ready until those checks pass.
