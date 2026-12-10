@@ -242,7 +242,7 @@ The feature branch now includes a historical backlink monitoring module:
 A historical organic competitor workspace is implemented on the feature branch.
 
 - Users can track up to five active domains. Each project supports Manual, Daily or Weekly snapshots; Manual is the default to avoid unexpected provider charges.
-- A snapshot calls DataForSEO Labs `competitors_domain/live` for the configured location and stores up to 20 competing domains plus estimated organic keyword count, estimated traffic and the provider position metric.
+- A snapshot calls DataForSEO Labs `competitors_domain/live` for the configured location and stores up to 20 competing domains plus estimated organic keyword count, estimated traffic and the provider's count of keywords ranking in organic position 1.
 - The history view compares snapshots, identifies newly observed domains and domains absent from the latest top-20 sample, and calculates keyword-count and estimated-traffic deltas for competitors present in both samples.
 - Missing from the latest sample does not mean a competitor has definitely disappeared. Metrics are provider estimates, not first-party analytics.
 - Manual scans use a six-hour conditional timestamp claim to prevent duplicate concurrent scans. User operations require Supabase Auth and are filtered by owner ID. Service-role credentials stay server-side.
@@ -250,8 +250,8 @@ A historical organic competitor workspace is implemented on the feature branch.
 
 ### Phase 3 database and configuration
 
-1. Migration `seo_competitor_history` was applied on December 10, 2026. It creates `seo_competitor_projects` and `seo_competitor_snapshots`.
+1. Migration `20261210061633` (`seo_competitor_history`) was applied on December 10, 2026. It creates `seo_competitor_projects` and `seo_competitor_snapshots`.
 2. Post-migration checks confirmed RLS enabled, one owner-scoped SELECT policy per table, no `anon` SELECT, no direct authenticated INSERT/UPDATE/DELETE, and service-role SELECT/INSERT access.
 3. Reuse server-side `DATAFORSEO_LOGIN` and `DATAFORSEO_PASSWORD`. Optional server-side webhook: `SEO_COMPETITOR_ALERT_WEBHOOK_URL`.
-4. Vercel Cron: `/api/seo-competitor-monitor` daily at 05:30 UTC. It processes at most ten due projects per invocation. Confirm the Vercel plan supports the configured Cron and 60-second function duration.
+4. Vercel Cron: `/api/seo-competitor-monitor` every 15 minutes at minute 0, 15, 30 and 45 UTC. It processes at most two due projects per invocation to stay within the 60-second function budget. Confirm the Vercel plan supports the configured Cron and 60-second function duration.
 5. Runtime, provider, webhook, cron and end-to-end tests have not yet been performed.
