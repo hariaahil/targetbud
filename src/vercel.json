@@ -48,7 +48,7 @@
     },
     {
       "path": "/api/seo-competitor-monitor",
-      "schedule": "30 5 * * *"
+      "schedule": "*/15 * * * *"
     }
   ],
   "functions": {
