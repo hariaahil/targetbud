@@ -1,11 +1,23 @@
 import { createHash } from "node:crypto";
-import dns from "node:dns/promises";
-import net from "node:net";
 const redisUrl=process.env.UPSTASH_REDIS_REST_URL,redisToken=process.env.UPSTASH_REDIS_REST_TOKEN;
 const timeout=ms=>AbortSignal.timeout(ms),clean=(v,n=160)=>typeof v==="string"?v.trim().slice(0,n):"";
 const hostOf=v=>{try{return new URL(v.includes("://")?v:"https://"+v).hostname.toLowerCase().replace(/^www\./,"")}catch{return""}};
-function publicIp(ip,f){if(f===4){const p=ip.split(".").map(Number),[a,b,c]=p;return p.length===4&&!(a===0||a===10||a===127||a>=224||(a===100&&b>=64&&b<=127)||(a===169&&b===254)||(a===172&&b>=16&&b<=31)||(a===192&&(b===0||b===168))||(a===198&&(b===18||b===19||(b===51&&c===100)))||(a===203&&b===0))}const x=ip.toLowerCase();return f===6&&/^[23][0-9a-f]{3}:/.test(x)&&!x.startsWith("2001:db8:")&&!x.startsWith("2001:10:")&&!x.startsWith("2002:")}
-async function validateUrl(raw){let u;try{u=new URL(raw)}catch{throw Error("Enter a valid website URL.")}if(!["http:","https:"].includes(u.protocol)||u.username||u.password||(u.port&&!((u.protocol==="http:"&&u.port==="80")||(u.protocol==="https:"&&u.port==="443"))))throw Error("Only public HTTP(S) URLs on standard ports are supported.");if(u.hostname==="localhost"||u.hostname.endsWith(".localhost")||u.hostname.endsWith(".local"))throw Error("Private hosts are not allowed.");const f=net.isIP(u.hostname),rows=f?[{address:u.hostname,family:f}]:await dns.lookup(u.hostname,{all:true,verbatim:true});if(!rows.length||rows.some(x=>!publicIp(x.address,x.family)))throw Error("Private or reserved network addresses are not allowed.");return u}
+async function validateUrl(raw) {
+  let url;
+  try { url = new URL(raw); } catch { throw new Error("Enter a valid website URL."); }
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
+      (url.port && !((url.protocol === "http:" && url.port === "80") || (url.protocol === "https:" && url.port === "443")))) {
+    throw new Error("Only public HTTP(S) URLs on standard ports are supported.");
+  }
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+      host.endsWith(".internal") || host.endsWith(".test") || host.endsWith(".invalid") ||
+      host.endsWith(".example") || host.endsWith(".onion") || host.endsWith(".arpa") ||
+      /^[0-9.]+$/.test(host) || host.includes(":")) {
+    throw new Error("Private or reserved network addresses are not allowed.");
+  }
+  return url;
+}
 async function rate(req){const ip=String(req.headers["x-vercel-forwarded-for"]||req.headers["x-forwarded-for"]||req.socket?.remoteAddress||"unknown").split(",")[0].trim();if(!redisUrl||!redisToken)return process.env.VERCEL_ENV==="production"?null:true;const h=createHash("sha256").update(ip).digest("hex"),key="targetbud:seo:suite:"+h+":"+new Date().toISOString().slice(0,10);try{const r=await fetch(redisUrl.replace(/\/$/,"")+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+redisToken,"Content-Type":"application/json"},body:JSON.stringify([["INCR",key],["EXPIRE",key,86400]]),signal:timeout(2500)});if(!r.ok)return null;const d=await r.json();return Number(d?.[0]?.result)<=8}catch{return null}}
 async function dfs(path,tasks){const login=process.env.DATAFORSEO_LOGIN,password=process.env.DATAFORSEO_PASSWORD;if(!login||!password)return null;const r=await fetch("https://api.dataforseo.com"+path,{method:"POST",headers:{Authorization:"Basic "+Buffer.from(login+":"+password).toString("base64"),"Content-Type":"application/json"},body:JSON.stringify(tasks),signal:timeout(20000)});if(!r.ok)throw Error("SEO data provider returned HTTP "+r.status+".");const d=await r.json();if(d.status_code&&d.status_code!==20000)throw Error(d.status_message||"SEO data provider request failed.");return d.tasks?.[0]?.result||[]}
 const loc=()=>Number(process.env.DATAFORSEO_LOCATION_CODE||2356),lang=()=>process.env.DATAFORSEO_LANGUAGE_CODE||"en";
