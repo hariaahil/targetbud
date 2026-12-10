@@ -50,7 +50,7 @@ The shared Upstash limiter is the production control. The in-memory limiter is o
 
 ## Scope
 
-This is an on-page HTML audit, not a ranking predictor. It does not execute page JavaScript, crawl multiple URLs, measure Core Web Vitals, verify Google indexing, evaluate backlinks or validate Schema.org data. The UI states these limitations so users do not mistake missing signals for confirmed ranking issues.
+The core on-page HTML audit is not a ranking predictor. Separate optional modules provide bounded multi-page crawling, PageSpeed/CrUX data, Search Console indexing/query data, and third-party keyword/backlink estimates when configured. No module can guarantee rankings or fully validate Google's systems. The UI labels unavailable or heuristic signals so users do not mistake missing data for confirmed ranking issues.
 
 ## Build and route
 
