@@ -4,11 +4,13 @@ import https from "node:https";
 import net from "node:net";
 
 const MAX_BYTES = 1_500_000;
-const TIMEOUT_MS = 12_000;
+const TIMEOUT_MS = 8_000;
 const MAX_REDIRECTS = 4;
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS = 12;
 const rateBuckets = new Map();
+let activeScans = 0;
+const MAX_CONCURRENT_SCANS = 4;
 
 function isPublicIPv4(ip) {
   const p = ip.split(".").map(Number);
@@ -41,6 +43,7 @@ async function resolvePublic(hostname) {
   if (hostname === "localhost" || hostname.endsWith(".localhost") || hostname.endsWith(".local")) {
     throw new Error("Only publicly accessible websites can be analyzed.");
   }
+  hostname = hostname.replace(/^\\[|\\]$/g, "");
   const literalFamily = net.isIP(hostname);
   const records = literalFamily
     ? [{ address: hostname, family: literalFamily }]
@@ -94,7 +97,7 @@ function requestPinned(url, records) {
 async function fetchPublicPage(rawUrl) {
   let url = new URL(rawUrl);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || (url.port && !((url.protocol === "http:" && url.port === "80") || (url.protocol === "https:" && url.port === "443")))) {
       throw new Error("Only public HTTP or HTTPS website URLs are supported.");
     }
     const records = await resolvePublic(url.hostname);
@@ -158,9 +161,11 @@ export default async function handler(req, res) {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed." });
   }
-  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  const forwarded = String(req.headers["x-vercel-forwarded-for"] || req.headers["x-forwarded-for"] || "").split(",")[0].trim();
   const ip = forwarded || req.socket?.remoteAddress || "unknown";
   if (!rateLimit(ip)) return res.status(429).json({ error: "Too many scans. Please wait a minute and try again." });
+  if (activeScans >= MAX_CONCURRENT_SCANS) return res.status(503).json({ error: "The analyzer is busy. Please try again in a moment." });
+  activeScans += 1;
   try {
     const raw = req.body?.url;
     if (typeof raw !== "string" || raw.length > 2048) return res.status(400).json({ error: "Enter a valid website URL." });
@@ -204,6 +209,10 @@ export default async function handler(req, res) {
         canonical, robots:robots || "Not specified", ogTitle, ogDescription, viewport, htmlLang, h2Count, structuredData, responseRobots:String(responseHeaders["x-robots-tag"] || "") }
     });
   } catch (error) {
-    return res.status(400).json({ error:error.message || "Unable to analyze this website." });
+    const message = error.message || "Unable to analyze this website.";
+    const status = /public|allowed|redirect|URL|HTTP|HTML|too long|1.5 MB|network address/i.test(message) ? 400 : 502;
+    return res.status(status).json({ error:message });
+  } finally {
+    activeScans = Math.max(0, activeScans - 1);
   }
 }
