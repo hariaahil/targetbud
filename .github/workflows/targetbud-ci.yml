@@ -1,0 +1,53 @@
+name: TargetBud CI (no deployment)
+
+on:
+  push:
+    branches:
+      - "feature/**"
+      - "fix/**"
+      - "experiment/**"
+    paths:
+      - "src/**"
+      - ".github/workflows/targetbud-ci.yml"
+  pull_request:
+    branches:
+      - "cloudflare/seo-launch"
+    paths:
+      - "src/**"
+      - ".github/workflows/targetbud-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: targetbud-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and validate (no deploy)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: src/package-lock.json
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build
+        run: npm run build
+
+      - name: Verify both app entry points
+        run: |
+          test -f dist/index.html
+          test -f dist/seo-analyzer.html
