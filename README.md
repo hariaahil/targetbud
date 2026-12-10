@@ -132,7 +132,9 @@ The SEO work is under the `src` project directory. Key files observed on the fea
 - `src/src/SeoCrawlJobs.jsx` — signed-in background crawl job workspace.
 - `src/supabase/seo-crawl-jobs.sql` — durable crawl-job/schedule schema and owner-scoped RLS.
 - `src/api/serp.js` — SERP lookup and provider normalization.
-- `src/api/seo-suite.js` — keyword research, competitors, content gaps, backlinks, local checks and map visibility.
+- `src/api/seo-suite.js` — keyword research, competitors, content gaps, backlink explorer, local checks and map visibility.
+- `src/api/seo-backlink-monitor.js` — authenticated backlink snapshots, scheduled scans, history diffs and optional webhook alerts.
+- `src/supabase/seo-backlink-monitor.sql` — backlink monitor projects/snapshots schema and owner-scoped RLS.
 - `src/api/seo-enhancements.js` — optional advanced integrations such as Search Console, indexing and provider-backed data.
 - `src/api/seo-tracking.js` — authenticated keyword tracking, rank history, threshold controls and scheduled checks.
 - `src/api/seo-gbp.js` — optional Google Business Profile OAuth, locations and reviews.
@@ -203,8 +205,13 @@ These are the next practical development items identified during the branch revi
    - Phase 1B code is committed but has not been build-, runtime-, race-, auth/RLS-, cron- or end-to-end-tested. Do not describe it as production-ready.
    - The worker reuses the existing SSRF-hardened crawler; pause/cancel are checked between page fetches, not during an in-flight request. Do not move crawl work into a long-running browser request.
    - Preserve the existing SSRF defenses: public DNS/IP validation, pinned connections, redirect revalidation, standard ports only, size/time limits and no private/localhost targets.
-2. **Historical backlink monitoring**
-   - Explorer exists, but durable periodic backlink snapshots, added/lost link detection, history views and alerts were not confirmed.
+2. **Historical backlink monitoring — Phase 2 implemented in code and database**
+   - Signed-in users can save up to five domains, take manual snapshots, or opt into daily/weekly DataForSEO snapshots.
+   - Each snapshot stores the provider summary and up to 1,000 returned backlink rows; it compares with the previous snapshot for newly observed links and links absent from the latest sample.
+   - The UI shows dated history, snapshot counts, newly observed links and CSV export. Optional webhook alerts report newly observed links; sample-absent links are only alerted when the provider result indicates the sample is complete.
+   - Missing from a limited provider sample is not proof that a backlink was deleted. Provider sample completeness is surfaced and no unsupported lost-link claim is made.
+   - Manual scans have a six-hour cooldown. Daily/weekly schedules are opt-in and provider usage may incur DataForSEO charges.
+   - `src/supabase/seo-backlink-monitor.sql` was applied as migration `20261210061235`; RLS and privilege checks passed. API/provider/Cron runtime tests remain outstanding.
 3. **Competitor history and richer comparisons**
    - Competitor discovery and keyword-gap analysis exist.
    - Tracked keyword positions can be compared across domains, but a dedicated historical competitor intelligence/reporting view was not confirmed.
@@ -227,10 +234,11 @@ Features that are present in code may remain unavailable until configured. Verif
 - **Deep crawl/browser rendering:** optional `BROWSERLESS_TOKEN`; external service may incur charges.
 - **Supabase history/tracking/integrations:** client `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`; server `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. Service-role key must remain server-side.
 - **Google Business Profile:** `GBP_CLIENT_ID`, `GBP_CLIENT_SECRET`, `GBP_REDIRECT_URI`, `GBP_TOKEN_ENCRYPTION_KEY`; Google Cloud APIs, OAuth consent, Business Profile API access and user authorization are required.
-- **Scheduled jobs:** `CRON_SECRET`; verify Vercel Cron availability and project settings. Existing cron entries are daily rank tracking at 03:00 UTC and report delivery at 04:00 UTC.
+- **Scheduled jobs:** `CRON_SECRET`; verify Vercel Cron availability and project settings. Existing cron entries are daily rank tracking at 03:00 UTC, report delivery at 04:00 UTC, backlink monitoring at 05:00 UTC (only opted-in domains), and the five-minute crawl worker.
 - **Email reports:** `RESEND_API_KEY`, `RESEND_FROM_EMAIL`; sender/domain must be verified with Resend. Optional `TARGETBUD_SEO_URL`.
+- **Backlink alerts:** optional server-only `SEO_BACKLINK_ALERT_WEBHOOK_URL`; notifications are sent for newly observed links and only for sample-absent links when the provider sample is marked complete.
 - **Provider quota controls:** review `SERP_BRIGHTDATA_MONTHLY_LIMIT`, `SERP_SERPAPI_MONTHLY_LIMIT`, `SERP_SEARXNG_MONTHLY_LIMIT`, `SEO_TRACKING_DAILY_LIMIT` and any module-specific quotas. Configure caps at or below actual provider entitlements.
-- Supabase migrations to review/apply in the intended non-production/test environment: `src/supabase/seo-audit-history.sql`, then `src/supabase/seo-tracking.sql`, then `src/supabase/seo-integrations.sql`, then `src/supabase/seo-crawl-jobs.sql`. A read-only inspection on December 10, 2026 initially found no SEO tables. The `seo_crawl_jobs` migration was subsequently applied to the connected Supabase project and verified. The audit-history, tracking and integrations SQL files remain unverified/unapplied there. Do not apply further schema changes without explicit authorization and a migration/RLS review.
+- Supabase migrations `src/supabase/seo-crawl-jobs.sql` and `src/supabase/seo-backlink-monitor.sql` were applied to the connected Supabase project and verified on December 10, 2026 (migrations `20261210060935` and `20261210061235`). The audit-history, tracking and integrations SQL files remain unverified/unapplied there. Do not apply further schema changes without explicit authorization and a migration/RLS review.
 
 The detailed and potentially more current setup instructions are in `src/SEO_ANALYZER.md`. Read it before changing integrations.
 
@@ -238,7 +246,7 @@ The detailed and potentially more current setup instructions are in `src/SEO_ANA
 
 1. **Phase 1A is now implemented in code:** configurable page/depth controls, same-origin breadth-first crawl, page/fetch/time ceilings and crawl coverage feedback. It has not yet been build- or runtime-tested.
 2. **Phase 1B code is now committed but unverified:** complete SQL/RLS review and non-production migration, verify Vercel Cron/function-duration compatibility, then run build, API, auth isolation, worker lease/retry, pause/cancel and end-to-end tests.
-3. Implement historical backlink snapshots, added/lost link detection, history UI and configurable alerts.
+3. **Phase 2 historical backlink monitoring is implemented in code and its database migration is applied.** Complete provider, API, Cron, security and end-to-end validation before release.
 4. Implement dedicated competitor history and historical comparison reports.
 5. Implement white-label PDF/client report branding and client-facing report controls.
 6. Run full build, API, database/RLS, provider, cron, OAuth, report delivery, responsive, security and end-to-end validation.
