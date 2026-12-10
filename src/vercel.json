@@ -41,6 +41,10 @@
     {
       "path": "/api/seo-crawl-worker",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/seo-backlink-monitor",
+      "schedule": "0 5 * * *"
     }
   ],
   "functions": {
@@ -48,6 +52,9 @@
       "maxDuration": 60
     },
     "api/deep-audit.js": {
+      "maxDuration": 60
+    },
+    "api/seo-backlink-monitor.js": {
       "maxDuration": 60
     }
   }
