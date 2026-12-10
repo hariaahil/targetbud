@@ -32,7 +32,16 @@ export default {
     if (!isAllowedHost(hostname)) return new Response("Unknown TargetBud host", { status: 404 });
 
     if (url.pathname === "/health") {
-      return json({ ok: true, service: "targetbud-edge", release: "cloudflare-host-router" });
+      const missing = [];
+      if (!env.SUPABASE_SERVICE_ROLE_KEY) missing.push("SUPABASE_SERVICE_ROLE_KEY");
+      if (!env.CRON_SECRET) missing.push("CRON_SECRET");
+      return json({
+        ok: true,
+        ready: missing.length === 0,
+        missingSecrets: missing,
+        service: "targetbud-edge",
+        release: "cloudflare-seo-worker"
+      });
     }
 
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
