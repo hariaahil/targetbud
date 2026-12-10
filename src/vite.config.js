@@ -1,4 +1,4 @@
 import {defineConfig} from "vite";
 import react from "@vitejs/plugin-react";
-import {resolve} from "node:path";
-export default defineConfig({plugins:[react()],build:{rollupOptions:{input:{main:resolve(__dirname,"index.html"),seoAnalyzer:resolve(__dirname,"seo-analyzer.html")}}}});
+import {fileURLToPath} from "node:url";
+export default defineConfig({plugins:[react()],build:{rollupOptions:{input:{main:fileURLToPath(new URL("./index.html",import.meta.url)),seoAnalyzer:fileURLToPath(new URL("./seo-analyzer.html",import.meta.url))}}}});
