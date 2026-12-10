@@ -4,7 +4,7 @@ import https from "node:https";
 import net from "node:net";
 import { createHash } from "node:crypto";
 
-const TIMEOUT = 7000, MAX_BYTES = 900000, MAX_PAGES = 8, MAX_REQUESTS = 24;
+const TIMEOUT = 6000, MAX_BYTES = 900000, MAX_PAGES = 25, MAX_DEPTH = 3, MAX_CRAWL_FETCHES = 28, MAX_REQUESTS = 24;
 const buckets = new Map();
 let active = 0;
 
@@ -131,9 +131,26 @@ export default async function handler(req,res){
     const sitemapCandidates=[...new Set([base.origin+"/sitemap.xml",...sitemapRefs])].slice(0,3);
     const sitemapPages=[];
     for(const sm of sitemapCandidates){const r=await safeGet(sm).catch(()=>null);if(!r||r.status<200||r.status>=300)continue;for(const m of r.body.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/gi)){try{const u=new URL(m[1].trim());if(u.origin===base.origin)sitemapPages.push(u.toString())}catch{}}}
-    const queue=[...new Set([...sitemapPages,...rootPage.links.filter(x=>new URL(x).origin===base.origin)])].filter(x=>x!==root.url).slice(0,MAX_PAGES-1);
+    const crawlOptions=req.body?.crawl||{};
+    const requestedLimit=Number(crawlOptions.pageLimit??8), requestedDepth=Number(crawlOptions.maxDepth??1);
+    const pageLimit=[8,15,25].includes(requestedLimit)?requestedLimit:8;
+    const maxDepth=[1,2,3].includes(requestedDepth)?requestedDepth:1;
+    const seen=new Set([root.url]),queue=[];
+    const enqueue=(url,depth)=>{try{const u=new URL(url);if(u.origin!==base.origin||depth>maxDepth||seen.has(u.toString())||queue.length+pages.length>=pageLimit)return;seen.add(u.toString());queue.push({url:u.toString(),depth})}catch{}};
     const pages=[rootPage],failures=[];
-    for(const url of queue){try{const r=await safeGet(url);if(r.status>=200&&r.status<300&&/(text\/html|application\/xhtml\+xml)/i.test(r.headers["content-type"]||""))pages.push(pageData(r.body,r.url));else failures.push({url,status:r.status})}catch{failures.push({url,status:0})}}
+    for(const url of sitemapPages)enqueue(url,1);
+    for(const url of rootPage.links)enqueue(url,1);
+    let crawlFetches=0;
+    while(queue.length&&pages.length<pageLimit&&crawlFetches<MAX_CRAWL_FETCHES){
+      const item=queue.shift();crawlFetches++;
+      try{
+        const r=await safeGet(item.url);
+        if(r.status>=200&&r.status<300&&/(text\/html|application\/xhtml\+xml)/i.test(r.headers["content-type"]||"")){
+          const page=pageData(r.body,r.url);page.depth=item.depth;pages.push(page);
+          if(item.depth<maxDepth)for(const child of page.links)enqueue(child,item.depth+1);
+        }else failures.push({url:item.url,depth:item.depth,status:r.status});
+      }catch{failures.push({url:item.url,depth:item.depth,status:0})}
+    }
     const duplicate=(field)=>{const map=new Map();for(const p of pages){const v=(p[field]||"").toLowerCase().trim();if(v){if(!map.has(v))map.set(v,[]);map.get(v).push(p.url)}}return [...map.entries()].filter(([,urls])=>urls.length>1).map(([value,urls])=>({value,urls}))};
     const malformedSchema=pages.flatMap(p=>p.structuredData.filter(x=>!x.valid).map(x=>({url:p.url,issue:x.type})));\n    const schemaFindings=pages.flatMap(p=>p.schemaDiagnostics.missingRequired.map(x=>({url:p.url,type:x.type,missingProperty:x.property})));
     const missingHreflang=pages.filter(p=>p.hreflang.length===0).map(p=>p.url);
@@ -141,7 +158,7 @@ export default async function handler(req,res){
     let performance=null;
     if(psiKey){try{const u=new URL("https://www.googleapis.com/pagespeedonline/v5/runPagespeed");u.searchParams.set("url",root.url);u.searchParams.set("key",psiKey);u.searchParams.set("strategy","mobile");for(const c of ["performance","seo","accessibility","best-practices"])u.searchParams.append("category",c);const r=await fetch(u,{signal:AbortSignal.timeout(25000)});if(r.ok){const d=await r.json();const audits=d.lighthouseResult?.audits||{};performance={strategy:"mobile",scores:d.lighthouseResult?.categories?Object.fromEntries(Object.entries(d.lighthouseResult.categories).map(([k,v])=>[k,Math.round((v.score??0)*100)])):null,metrics:Object.fromEntries(["largest-contentful-paint","interaction-to-next-paint","cumulative-layout-shift","first-contentful-paint","speed-index","total-blocking-time"].map(k=>[k,{value:audits[k]?.displayValue||null,numericValue:audits[k]?.numericValue??null}])),fieldData:{page:d.loadingExperience?.metrics||null,origin:d.originLoadingExperience?.metrics||null,source:d.loadingExperience?.id?"page":"origin"}}}}catch{}}
     const checks=[
-      {name:"Multi-page crawl",status:pages.length>1?"good":"warn",detail:"Analyzed "+pages.length+" pages (maximum "+MAX_PAGES+"); "+failures.length+" pages failed or were non-HTML."},
+      {name:"Multi-page crawl",status:pages.length>1?"good":"warn",detail:"Analyzed "+pages.length+" of "+pageLimit+" requested pages across up to "+maxDepth+" link levels; "+failures.length+" pages failed or were non-HTML."},
       {name:"Duplicate page titles",status:duplicate("title").length?"warn":"good",detail:duplicate("title").length+" duplicate title groups found."},
       {name:"Duplicate meta descriptions",status:duplicate("description").length?"warn":"good",detail:duplicate("description").length+" duplicate description groups found."},
       {name:"Hreflang",status:missingHreflang.length===pages.length?"warn":"good",detail:missingHreflang.length+" of "+pages.length+" pages have no hreflang annotations; only relevant for multilingual/multiregional sites."},
@@ -151,7 +168,7 @@ export default async function handler(req,res){
     if(performance?.scores)checks.push({name:"PageSpeed Insights (mobile)",status:(performance.scores.performance??0)>=90?"good":(performance.scores.performance??0)>=50?"warn":"bad",detail:"Mobile Lighthouse performance score: "+performance.scores.performance+"/100. Lab measurement; results vary."});
     else checks.push({name:"PageSpeed Insights",status:"warn",detail:"Not configured. Add GOOGLE_PAGESPEED_API_KEY to enable mobile Lighthouse and Core Web Vitals lab diagnostics."});
     await finishDaily(dailyKey,true);dailyCommitted=true;
-    return res.status(200).json({checkedAt:new Date().toISOString(),crawl:{pages:pages.map(({links:unused,...p})=>p),pageCount:pages.length,failedPages:failures,limit:MAX_PAGES},duplicates:{titles:duplicate("title"),descriptions:duplicate("description")},schema:{malformed:malformedSchema,findings:schemaFindings},hreflang:{pagesWithoutAnnotations:missingHreflang},performance,checks});
+    return res.status(200).json({checkedAt:new Date().toISOString(),crawl:{pages:pages.map(({links:unused,...p})=>p),pageCount:pages.length,failedPages:failures,limit:pageLimit,maxDepth,requests:crawlFetches,remainingDiscovered:queue.length},duplicates:{titles:duplicate("title"),descriptions:duplicate("description")},schema:{malformed:malformedSchema,findings:schemaFindings},hreflang:{pagesWithoutAnnotations:missingHreflang},performance,checks});
   }catch(e){return res.status(502).json({error:"Deep audit failed: "+(e.message||"Unknown error")})}
   finally{if(dailyKey&&!dailyCommitted)await finishDaily(dailyKey,false);active=Math.max(0,active-1)}
 }
