@@ -50,9 +50,9 @@ export default async function handler(req,res){
   const origin=String(process.env.TARGETBUD_SEO_INTERNAL_URL|| (process.env.VERCEL_URL?"https://"+process.env.VERCEL_URL:"")).replace(/\/$/,"");
   if(!origin)return res.status(503).json({error:"Set TARGETBUD_SEO_INTERNAL_URL or ensure VERCEL_URL is available."});
   try{
-    const now=new Date(),scheduledEnqueued=await enqueueDueSchedules(now);
+    const now=new Date();
     const job=await claimOne(now);
-    if(!job)return res.status(200).json({worker:true,scheduledEnqueued,processed:0,message:"No crawl jobs are ready."});
+    if(!job)return res.status(200).json({worker:true,processed:0,message:"No crawl jobs are ready."});
     await db("seo_crawl_jobs?id=eq."+job.id+"&worker_token=eq."+job.worker_token,{method:"PATCH",body:JSON.stringify({progress:15,stage:"Fetching and analyzing public pages",updated_at:new Date().toISOString()})});
     let response,data;
     try{
