@@ -35,8 +35,17 @@ export default async function handler(req,res){
       ]);
       if(active.length>=3)return res.status(429).json({error:"You can have up to 3 active crawl jobs at a time."});
       if(recent.length>=10)return res.status(429).json({error:"Daily crawl-job limit reached (10 jobs per 24 hours)."});
-      const rows=await db("seo_crawl_jobs",{method:"POST",body:JSON.stringify({user_id:u.id,url:body.url,...cfg,status:"queued",progress:0,stage:"Queued"})});
-      return res.status(201).json({job:rows[0]});
+      const rows=await db("seo_crawl_jobs",{method:"POST",body:JSON.stringify({user_id:u.id,url:body.url,...cfg,status:"queued",progress:0,stage:"Starting immediately"})});
+      const origin=String(process.env.TARGETBUD_SEO_INTERNAL_URL||(process.env.VERCEL_URL?"https://"+process.env.VERCEL_URL:"")).replace(/\\/$/,"");
+      const workerSecret=process.env.CRON_SECRET;
+      if(origin&&workerSecret){
+        try{
+          const started=await fetch(origin+"/api/seo-crawl-worker",{method:"POST",headers:{Authorization:"Bearer "+workerSecret,"Content-Type":"application/json"},body:JSON.stringify({trigger:"on-demand"}),signal:AbortSignal.timeout(55000)});
+          if(!started.ok){const detail=await started.text();return res.status(202).json({job:rows[0],worker:"queued",warning:"The job was saved, but immediate worker start did not complete: "+detail.slice(0,160)});}
+          return res.status(201).json({job:rows[0],worker:"started"});
+        }catch(e){return res.status(202).json({job:rows[0],worker:"queued",warning:"The job was saved and will remain queued until the worker can be invoked."});}
+      }
+      return res.status(202).json({job:rows[0],worker:"queued",warning:"Set TARGETBUD_SEO_INTERNAL_URL and CRON_SECRET to enable immediate worker invocation."});
     }
     if(req.method==="PATCH"){
       const id=String(req.body?.id||""),action=String(req.body?.action||"");
