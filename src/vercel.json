@@ -1,24 +1,30 @@
 {
   "rewrites": [
     {
+      "source": "/robots.txt",
+      "has": [{ "type": "host", "value": "seo.targetbud.com" }],
+      "destination": "/seo-robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "has": [{ "type": "host", "value": "seo.targetbud.com" }],
+      "destination": "/seo-sitemap.xml"
+    },
+    {
+      "source": "/((?!assets/|api/|robots.txt|sitemap.xml|favicon.svg).*)",
+      "has": [{ "type": "host", "value": "seo.targetbud.com" }],
+      "destination": "/seo-analyzer.html"
+    },
+    {
       "source": "/tools/seo-analyzer",
       "destination": "/seo-analyzer.html"
     },
     {
-      "source": "/((?!assets/|api/).*)",
+      "source": "/((?!assets/|api/|seo-analyzer.html|robots.txt|sitemap.xml|favicon.svg).*)",
       "destination": "/"
     }
   ],
   "headers": [
-    {
-      "source": "/tools/seo-analyzer",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "index, follow"
-        }
-      ]
-    },
     {
       "source": "/api/(.*)",
       "headers": [
