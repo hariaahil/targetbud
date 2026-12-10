@@ -4,6 +4,27 @@
 
 Older SiteForge-centric sections in this handover are retained as historical architecture notes only. Where they conflict with this current direction or the `Current product direction and release gate` section below, follow the current direction.
 
+## Production application architecture (authoritative)
+- One production Git branch: `main`.
+- One production application deployment for the TargetBud public platform.
+- One Vercel project serves both canonical hostnames from the same build:
+  - `https://targetbud.com/` — TargetBud digital-marketing homepage and public pages.
+  - `https://seo.targetbud.com/` — the SEO Analyzer application.
+- The parent homepage and SEO Analyzer are separate Vite HTML entries in the same build; SEO API endpoints remain server-side Vercel functions.
+- Host-based rewrites serve the SEO entry on the SEO hostname; the parent site serves the root hostname. Static assets and `/api/*` are shared.
+- `targetbud.com` and `seo.targetbud.com` must both be attached to the same production project before DNS is changed. DNS is externally hosted at GoDaddy; do not assume Cloudflare is authoritative.
+- `main` is the only production branch. Feature branches are validation-only and must never deploy to production.
+- Keep the existing `siteforge-admin` project and `siteforge.targetbud.com` domain untouched as historical infrastructure. Do not use SiteForge as the TargetBud homepage.
+- Do not deploy the Cloudflare Worker stub as the production SEO backend; its non-basic API paths currently return HTTP 501. The complete SEO API implementation is in `src/api` and `src/server/api` for Vercel Functions.
+
+## Current release sequence
+1. Integrate the parent TargetBud homepage with the complete SEO Analyzer implementation.
+2. Run SEO unit tests, API syntax checks, dependency audit and Vite build.
+3. Verify both host-based routes and real API endpoints in a preview.
+4. Merge the validated release into `main`.
+5. Configure the single production Vercel project to deploy `main`, attach both domains, verify DNS, and deploy once.
+6. Verify both public URLs and their key routes after deployment.
+
 ## Non-negotiable architecture
 - One GitHub repository: `hariaahil/targetbud`
 - One existing Vercel project: `siteforge-admin`
