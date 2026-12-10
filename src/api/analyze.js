@@ -19,7 +19,7 @@ function isPublicIPv4(ip) {
     (a === 169 && b === 254) ||
     (a === 172 && b >= 16 && b <= 31) ||
     (a === 192 && (b === 0 || b === 168)) ||
-    (a === 198 && (b === 18 || b === 19)) ||
+    (a === 198 && (b === 18 || b === 19 || b === 51)) ||
     (a === 203 && b === 0));
 }
 
@@ -27,7 +27,7 @@ function isPublicIPv6(ip) {
   const value = ip.toLowerCase().split("%")[0];
   // Permit global unicast only; reject loopback, unspecified, ULA, link-local,
   // multicast, IPv4-mapped and documentation ranges.
-  if (!/^2[0-9a-f]{3}:/.test(value)) return false;
+  if (!/^[23][0-9a-f]{3}:/.test(value)) return false;
   if (value.startsWith("2001:db8:") || value.startsWith("2001:10:")) return false;
   if (value.startsWith("2002:")) return false;
   return !value.startsWith("::ffff:");
@@ -111,7 +111,7 @@ async function fetchPublicPage(rawUrl) {
     if (!/text\/html|application\/xhtml\+xml/i.test(contentType)) {
       throw new Error("The URL did not return an HTML page.");
     }
-    return { html: response.body, url: url.toString() };
+    return { html: response.body, url: url.toString(), headers: response.headers };
   }
   throw new Error("Unable to retrieve this page.");
 }
@@ -167,7 +167,7 @@ export default async function handler(req, res) {
     let parsed;
     try { parsed = new URL(raw); } catch { return res.status(400).json({ error: "Enter a complete URL, such as https://example.com." }); }
     if (!["http:", "https:"].includes(parsed.protocol)) return res.status(400).json({ error: "Only HTTP and HTTPS URLs are supported." });
-    const { html, url } = await fetchPublicPage(parsed.toString());
+    const { html, url, headers: responseHeaders } = await fetchPublicPage(parsed.toString());
     const title = getTitle(html);
     const description = getMeta(html, "name", "description");
     const robots = getMeta(html, "name", "robots");
@@ -180,7 +180,11 @@ export default async function handler(req, res) {
     const images = [...html.matchAll(/<img\b([^>]*)>/gi)];
     const missingAlt = images.filter(match => !/\salt\s*=/i.test(match[1])).length;
     const viewport = !!getMeta(html, "name", "viewport");
-    const noindex = /noindex/i.test(robots);
+    const htmlTag = html.match(/<html\b[^>]*>/i)?.[0] || "";
+    const htmlLang = getAttribute(htmlTag, "lang");
+    const h2Count = [...html.matchAll(/<h2\b/gi)].length;
+    const structuredData = /<script\b[^>]*type=["\x27]application\/ld\+json["\x27][^>]*>/i.test(html);
+    const noindex = /noindex/i.test(robots) || /noindex/i.test(String(responseHeaders["x-robots-tag"] || ""));
     const checks = [
       { name:"Page title", status:title.length >= 10 && title.length <= 60 ? "good" : title ? "warn" : "bad", detail:title ? "A title is present. Aim for a clear title around 50–60 characters." : "Add a descriptive HTML title." },
       { name:"Meta description", status:description.length >= 70 && description.length <= 160 ? "good" : description ? "warn" : "bad", detail:description ? "A description is present. Keep it useful and concise." : "Add a unique meta description." },
@@ -190,12 +194,14 @@ export default async function handler(req, res) {
       { name:"Open Graph title", status:ogTitle ? "good" : "warn", detail:ogTitle ? "Social sharing title found." : "Add og:title for social previews." },
       { name:"Open Graph description", status:ogDescription ? "good" : "warn", detail:ogDescription ? "Social sharing description found." : "Add og:description for social previews." },
       { name:"Mobile viewport", status:viewport ? "good" : "bad", detail:viewport ? "A mobile viewport declaration was found." : "Add a responsive viewport meta tag." },
-      { name:"Image alt text", status:missingAlt === 0 ? "good" : "warn", detail:images.length ? missingAlt + " of " + images.length + " images are missing an alt attribute." : "No images were found in the returned HTML." }
+      { name:"Image alt text", status:missingAlt === 0 ? "good" : "warn", detail:images.length ? missingAlt + " of " + images.length + " images are missing an alt attribute." : "No images were found in the returned HTML." },
+      { name:"Structured data", status:structuredData ? "good" : "warn", detail:structuredData ? "JSON-LD structured data was found." : "No JSON-LD structured data was detected." },
+      { name:"HTML language", status:htmlLang ? "good" : "warn", detail:htmlLang ? "The document language is set to " + htmlLang + "." : "Set a valid lang attribute on the html element." }
     ];
     return res.status(200).json({
       url, checkedAt:new Date().toISOString(), checks,
       page:{ title, description, h1Count:h1.length, imageCount:images.length, imagesWithoutAlt:missingAlt,
-        canonical, robots:robots || "Not specified", ogTitle, ogDescription, viewport }
+        canonical, robots:robots || "Not specified", ogTitle, ogDescription, viewport, htmlLang, h2Count, structuredData, responseRobots:String(responseHeaders["x-robots-tag"] || "") }
     });
   } catch (error) {
     return res.status(400).json({ error:error.message || "Unable to analyze this website." });
