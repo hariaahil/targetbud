@@ -1,9 +1,9 @@
 const base=()=>String(process.env.SUPABASE_URL||"").replace(/\/$/,"");
 const service=()=>process.env.SUPABASE_SERVICE_ROLE_KEY;
 async function db(path,options={}){const key=service();const r=await fetch(base()+"/rest/v1/"+path,{...options,headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json",Prefer:"return=representation",...(options.headers||{})},signal:AbortSignal.timeout(10000)});const body=await r.text();if(!r.ok)throw Error("Agency workspace database request failed: "+body.slice(0,180));return body?JSON.parse(body):[]}
-async function authenticate(req){const token=String(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");if(!token)throw Error("Sign in to manage an agency workspace.");const r=await fetch(base()+"/auth/v1/user",{headers:{apikey:process.env.SUPABASE_ANON_KEY,Authorization:"Bearer "+token},signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error("Your session expired. Sign in again.");return r.json()}
+async function authenticate(req){const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");if(!token)throw Error("Sign in to manage an agency workspace.");const r=await fetch(base()+"/auth/v1/user",{headers:{apikey:process.env.SUPABASE_ANON_KEY,Authorization:"Bearer "+token},signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error("Your session expired. Sign in again.");return r.json()}
 const clean=s=>String(s??"").trim();
-function domainOf(value){let raw=clean(value).toLowerCase();try{if(!/^https?:\\/\\//.test(raw))raw="https://"+raw;const u=new URL(raw);if(!["http:","https:"].includes(u.protocol)||u.username||u.password)return "";const host=u.hostname.toLowerCase().replace(/^www\\./,"");if(host.length>253||!/^([a-z0-9-]+\\.)+[a-z]{2,}$/i.test(host))return "";return host}catch{return ""}}
+function domainOf(value){let raw=clean(value).toLowerCase();try{if(!/^https?:\/\//.test(raw))raw="https://"+raw;const u=new URL(raw);if(!["http:","https:"].includes(u.protocol)||u.username||u.password)return "";const host=u.hostname.toLowerCase().replace(/^www\./,"");if(host.length>253||!/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(host))return "";return host}catch{return ""}}
 function validLogo(value){const s=clean(value);if(!s)return null;try{const u=new URL(s);return u.protocol==="https:"&&!u.username&&!u.password&&s.length<=2048?s:null}catch{return null}}
 function color(value,fallback){const s=clean(value);return /^#[0-9a-f]{6}$/i.test(s)?s:fallback}
 export default async function handler(req,res){
@@ -33,7 +33,7 @@ export default async function handler(req,res){
     if(existing.length>=25)return res.status(429).json({error:"This workspace supports up to 25 client websites."});
     const clientName=clean(req.body?.clientName),domain=domainOf(req.body?.domain),email=clean(req.body?.email).toLowerCase();
     if(clientName.length<2||clientName.length>120||!domain)return res.status(400).json({error:"Enter a client name and a valid website domain."});
-    if(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return res.status(400).json({error:"Enter a valid client report email."});
+    if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:"Enter a valid client report email."});
     const rows=await db("seo_agency_clients",{method:"POST",body:JSON.stringify({agency_id:agency.id,client_name:clientName,domain,contact_email:email||null})});
     return res.status(201).json({client:rows[0]});
    }
@@ -47,7 +47,7 @@ export default async function handler(req,res){
    const p=req.body||{},payload={updated_at:new Date().toISOString()};
    if(p.clientName!==undefined){const v=clean(p.clientName);if(v.length<2||v.length>120)return res.status(400).json({error:"Client name must be 2–120 characters."});payload.client_name=v}
    if(p.domain!==undefined){const v=domainOf(p.domain);if(!v)return res.status(400).json({error:"Enter a valid website domain."});payload.domain=v}
-   if(p.email!==undefined){const v=clean(p.email).toLowerCase();if(v&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(v))return res.status(400).json({error:"Enter a valid email."});payload.contact_email=v||null}
+   if(p.email!==undefined){const v=clean(p.email).toLowerCase();if(v&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))return res.status(400).json({error:"Enter a valid email."});payload.contact_email=v||null}
    if(p.reportBrandName!==undefined)payload.report_brand_name=clean(p.reportBrandName).slice(0,120)||null;
    if(p.reportLogoUrl!==undefined){const v=validLogo(p.reportLogoUrl);if(clean(p.reportLogoUrl)&&!v)return res.status(400).json({error:"Report logo must be a valid HTTPS URL."});payload.report_logo_url=v}
    if(p.reportPrimaryColor!==undefined)payload.report_primary_color=color(p.reportPrimaryColor,"#263323");
