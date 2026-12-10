@@ -45,7 +45,7 @@ async function fetchCompetitors(domain) {
     domain: String(x.domain || "").toLowerCase().replace(/^www\./, ""),
     keywordCount: x.metrics?.organic?.count ?? null,
     estimatedTraffic: x.metrics?.organic?.etv ?? null,
-    avgPosition: x.metrics?.organic?.pos_1 ?? null
+    topPositionCount: x.metrics?.organic?.pos_1 ?? null
   })).filter(x => x.domain).slice(0, 20);
 }
 function delta(current, previous) {
@@ -62,7 +62,7 @@ async function runSnapshot(project) {
   const absent = old.filter(x => !newMap.has(x.domain));
   const metricChanges = competitors.filter(x => oldMap.has(x.domain)).map(x => {
     const p = oldMap.get(x.domain);
-    return { domain: x.domain, keywordCountDelta: delta(x.keywordCount, p.keywordCount), estimatedTrafficDelta: delta(x.estimatedTraffic, p.estimatedTraffic), avgPositionDelta: delta(x.avgPosition, p.avgPosition), previousKeywordCount: p.keywordCount, keywordCount: x.keywordCount, previousEstimatedTraffic: p.estimatedTraffic, estimatedTraffic: x.estimatedTraffic };
+    return { domain: x.domain, keywordCountDelta: delta(x.keywordCount, p.keywordCount), estimatedTrafficDelta: delta(x.estimatedTraffic, p.estimatedTraffic), topPositionCountDelta: delta(x.topPositionCount, p.topPositionCount), previousKeywordCount: p.keywordCount, keywordCount: x.keywordCount, previousEstimatedTraffic: p.estimatedTraffic, estimatedTraffic: x.estimatedTraffic };
   });
   const saved = await db("seo_competitor_snapshots", { method: "POST", body: JSON.stringify({
     project_id: project.id, user_id: project.user_id, provider: "DataForSEO", location_code: locationCode(),
