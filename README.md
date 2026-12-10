@@ -1,6 +1,8 @@
 # TargetBud
 
-TargetBud is a unified SaaS platform. SiteForge is its website-building module.
+**Current product direction (authoritative):** TargetBud is a digital-marketing tools platform. The SEO Analyzer is the first standalone product; the parent platform is `targetbud.com`. SiteForge is historical/retired from the active product direction and must be preserved without expanding or changing its production environment.
+
+Older SiteForge-centric sections in this handover are retained as historical architecture notes only. Where they conflict with this current direction or the `Current product direction and release gate` section below, follow the current direction.
 
 ## Non-negotiable architecture
 - One GitHub repository: `hariaahil/targetbud`
