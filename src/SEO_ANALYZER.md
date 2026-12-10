@@ -291,3 +291,19 @@ Completed crawl jobs now receive a prioritized, evidence-linked SEO action plan 
 - Reuses existing SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY and RESEND_FROM_EMAIL; no new provider is required. Resend usage may incur charges.
 - Source files: src/api/seo-agency.js, src/src/SeoAgencyWorkspace.jsx, src/supabase/seo-agency-workspace.sql; report delivery extension in src/api/seo-report-delivery.js.
 - Validation status: source changes are committed to the feature branch. Build, API/auth/RLS integration, Resend delivery, PDF rendering and browser end-to-end checks have not been run. Do not treat this as production-ready until those checks pass.
+
+
+## Phase 6 — Validation and release readiness
+
+- Added `.github/workflows/seo-validation.yml`: Node 22 install, SEO API unit tests, npm dependency audit and production Vite build run on feature-branch pushes and PRs.
+- Latest validation run for commit `91cad33601d09c7753d10d5c1b07a005ba0ad00c` completed successfully: **8/8 unit tests passed**, production build passed, and `npm audit` reported **no dependency findings**.
+- Upgraded Vite to `^8.4.2` and `@vitejs/plugin-react` to `^6.3.1`, and migrated build config to `build.rolldownOptions`. The earlier Vite/esbuild audit findings are cleared.
+- Fixed the SEO suite JSX literal-newline build error found by CI.
+- Fixed scheduled rank-tracking and email-report cron bearer-token routing. Added tested shared helpers for exact cron-secret matching, strict website-domain normalization and exact audited-host matching; agency reports now match `www` and non-`www` variants without accepting suffix lookalikes.
+- White-label PDF page headings now use the selected brand name.
+- Applied Supabase migration `seo_security_hardening` on December 10, 2026 as version `20261210063610`. It revokes unnecessary `anon` EXECUTE on `public.is_current_user_tenant_owner(uuid)`; the authenticated EXECUTE grant remains because the helper is used by an authenticated-only tenant-membership RLS policy. Post-migration checks confirmed anon no longer has EXECUTE.
+- Supabase Security Advisor no longer reports anonymous execution for that function. It still reports (1) authenticated execution of the SECURITY DEFINER helper used by the RLS policy and (2) leaked-password protection disabled. The latter is an Auth project setting and was not changed in this pass.
+- Corrected the `siteforge-public` Vercel project's root directory to `src` after its build log showed it was installing from repository root, where no `package.json` exists. This project is marked `live:false` and has no custom domains. No deployment was triggered.
+- **Vercel plan blocker:** the connected team is on Hobby. Its Cron Jobs support only once-daily execution; the current app config includes a five-minute crawl worker and fifteen-minute competitor monitor. Those sub-daily schedules cannot be relied on with this plan. Keep the current functionality intact; use Vercel Pro or an external scheduler before enabling production background processing.
+- Not executed: authenticated API integration tests, cross-account isolation tests, worker lease/retry and pause/cancel runtime tests, live DataForSEO/SERPAPI/Google/Resend/PageSpeed provider tests, scheduled invocation tests and browser end-to-end tests. These require deployed preview/runtime credentials and provider access.
+- Release decision: **not release-ready** until the Hobby scheduling constraint is resolved and runtime/security integration tests pass. PR #4 remains draft/open. No merge, production deployment or promotion was performed.
