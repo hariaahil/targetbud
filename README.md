@@ -134,7 +134,9 @@ The SEO work is under the `src` project directory. Key files observed on the fea
 - `src/api/serp.js` — SERP lookup and provider normalization.
 - `src/api/seo-suite.js` — keyword research, competitors, content gaps, backlink explorer, local checks and map visibility.
 - `src/api/seo-backlink-monitor.js` — authenticated backlink snapshots, scheduled scans, history diffs and optional webhook alerts.
+- `src/api/seo-competitor-monitor.js` — authenticated organic competitor snapshots, scheduled scans, top-20 sample comparisons and metric deltas.
 - `src/supabase/seo-backlink-monitor.sql` — backlink monitor projects/snapshots schema and owner-scoped RLS.
+- `src/supabase/seo-competitor-history.sql` — competitor history projects/snapshots schema and owner-scoped RLS.
 - `src/api/seo-enhancements.js` — optional advanced integrations such as Search Console, indexing and provider-backed data.
 - `src/api/seo-tracking.js` — authenticated keyword tracking, rank history, threshold controls and scheduled checks.
 - `src/api/seo-gbp.js` — optional Google Business Profile OAuth, locations and reviews.
@@ -282,3 +284,25 @@ The current production deployment source tree contains:
 - `src/vite.config.js`
 
 The Vercel deployment file-content endpoint returned truncated contents for `main.jsx` and `style.css`. The built production JS and CSS assets are readable, but they are not a substitute for the complete editable source. Do not overwrite the existing Vercel project until the full source is recovered or a reviewed replacement is ready.
+
+
+## Phase 3: historical competitor intelligence
+
+The feature branch now includes a historical organic competitor workspace:
+
+- Signed-in users can track up to five active domains per account.
+- Manual, Daily and Weekly snapshots use the existing DataForSEO Labs `competitors_domain/live` endpoint and the configured country/location.
+- Each snapshot stores up to 20 organic competitors with estimated organic keyword count, estimated traffic and the provider's position metric.
+- Snapshot comparisons show newly observed competitors, domains absent from the latest top-20 sample and metric deltas for competitors present in both samples.
+- The UI includes snapshot history, CSV exports, pause/resume, schedule controls and optional alerts for newly observed competitors.
+- Manual is the default. Daily/Weekly checks and alerts are opt-in; provider usage may incur DataForSEO charges.
+- A domain missing from a limited top-20 result is **not** treated as a confirmed lost competitor. Metric estimates are third-party estimates, not Google Analytics/Search Console measurements.
+- Manual scans use a six-hour atomic timestamp claim to reduce duplicate concurrent paid scans. The API is authenticated and owner-scoped; service-role credentials remain server-only.
+
+### Phase 3 database and configuration
+
+1. `src/supabase/seo-competitor-history.sql` was applied to the connected Supabase project on December 10, 2026 as migration `seo_competitor_history`.
+2. Verification confirmed RLS on both tables, one owner-scoped SELECT policy per table, no anonymous SELECT, no authenticated direct writes, and service-role SELECT/INSERT access.
+3. DataForSEO credentials already used by the SEO research workspace are required: `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD`. Optional alert destination: `SEO_COMPETITOR_ALERT_WEBHOOK_URL` (server-side only).
+4. Vercel Cron is configured for `/api/seo-competitor-monitor` daily at 05:30 UTC. Only active Daily/Weekly projects whose next run is due are scanned; at most ten projects are processed per invocation.
+5. Build, authenticated API, DataForSEO provider, Cron, alert webhook and end-to-end runtime tests have not yet been run. Keep the PR draft until those checks pass.
