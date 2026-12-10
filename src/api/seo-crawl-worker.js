@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { buildSeoActionPlan } from "./seo-action-plan.js";
 const base=()=>String(process.env.SUPABASE_URL||"").replace(/\/$/,"");
 const service=()=>process.env.SUPABASE_SERVICE_ROLE_KEY;
 const timeout=()=>AbortSignal.timeout(50000);
@@ -70,7 +71,8 @@ export default async function handler(req,res){
       return res.status(200).json({worker:true,jobId:job.id,processed:1,status:"paused"});
     }
     if(response.ok&&Array.isArray(data.checks)){
-      await updateJob(job,{status:"completed",progress:100,stage:"Completed",result:data,error:null,completed_at:new Date().toISOString()});
+      const result={...data,seoActionPlan:buildSeoActionPlan(data)};
+      await updateJob(job,{status:"completed",progress:100,stage:"Completed",result,error:null,completed_at:new Date().toISOString()});
       return res.status(200).json({worker:true,jobId:job.id,processed:1,status:"completed",pages:data.crawl?.pageCount||0});
     }
     const attempts=Number(job.attempts||0);
