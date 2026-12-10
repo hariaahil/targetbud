@@ -191,7 +191,9 @@ export default async function handler(req, res) {
       checks
     });
   } catch (error) {
-    return res.status(502).json({ error: "Technical audit could not complete: " + (error.message || "Unknown error") });
+    const message = error.message || "Unknown error";
+    const status = /non-public|unsupported URL|credentials|invalid redirect/i.test(message) ? 400 : 502;
+    return res.status(status).json({ error: "Technical audit could not complete: " + message });
   } finally {
     activeAudits = Math.max(0, activeAudits - 1);
   }
