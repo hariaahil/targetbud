@@ -55,3 +55,23 @@ This is an on-page HTML audit, not a ranking predictor. It does not execute page
 ## Build and route
 
 The Vercel project root is `src`. Vite builds both `index.html` (existing SiteForge) and `seo-analyzer.html` (TargetBud SEO Analyzer). `vercel.json` rewrites `/tools/seo-analyzer` to the dedicated SEO Analyzer HTML entry and preserves the existing SiteForge fallback route.
+
+
+## Optional advanced integrations
+
+The report now exposes optional integrations without making the free crawler dependent on paid services:
+
+- **JavaScript-rendered snapshot:** set `BROWSERLESS_TOKEN` to enable a headless-browser snapshot. This is an external service and may incur usage charges. Review the provider's network-isolation and allowed-host controls before enabling it for public users; the ordinary HTTP crawler remains available without it.
+- **Google Search Console query data:** set `GOOGLE_SEARCH_CONSOLE_SERVICE_ACCOUNT_JSON` to the complete service-account JSON and optionally `GOOGLE_SEARCH_CONSOLE_SITE_URL` to the exact URL-prefix or domain property registered in Search Console. Add the service-account email as a permitted user of that property. This returns query clicks, impressions, CTR and average position for a recent finalized date range. Search Console is free, but requires property authorization.
+- **Keyword search-volume estimates:** set `DATAFORSEO_LOGIN` and `DATAFORSEO_PASSWORD`. Optional `DATAFORSEO_LOCATION_CODE` defaults to India (2356); `DATAFORSEO_LANGUAGE_CODE` defaults to English. Keyword data is a paid third-party estimate and should be enabled only for a paid plan or controlled trial.
+- **Backlink summary:** uses the same DataForSEO credentials and returns provider-index backlink/referring-domain estimates. This is a paid data source, not Google's backlink database.
+
+The advanced endpoint is `/api/seo-enhancements`. Provider credentials are server-side only and must never use a `VITE_` prefix. If a provider is not configured, the report explains which integration is unavailable and the core SEO scan continues.
+
+## Structured-data diagnostics
+
+The deep crawl now parses JSON-LD and applies a small set of common required-property checks for recognized types (for example, Organization, Product, Article, Event and Recipe). These are practical lint rules, not a complete Schema.org vocabulary validator and not Google's Rich Results Test. A missing property is a review prompt; requirements vary by type and search feature.
+
+## Integration cost model
+
+The standard crawler and local structured-data linting do not require a paid data API. Google Search Console access is free. Browser rendering and DataForSEO keyword/backlink datasets can incur third-party charges. Keep those credentials disabled on the free tier until usage, pricing and subscription controls are ready.
