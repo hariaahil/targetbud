@@ -338,3 +338,17 @@ Completed crawl jobs now receive a prioritized, evidence-linked SEO action plan 
 ## Scheduling availability
 
 The current Vercel team is on the Hobby plan, which does not support the sub-daily worker cadence required for the five-minute crawl worker and 15-minute competitor monitor. The production `vercel.json` therefore intentionally contains no recurring Cron definitions. Do not describe recurring crawl, backlink or competitor monitoring as live until an approved external scheduler or compatible hosting plan is configured and its invocation is tested. Keep manual audit paths separate from scheduled monitoring. No paid scheduler or plan upgrade is enabled without owner approval.
+
+
+## Authoritative Cloudflare + main-branch handoff (2026-12-11)
+
+This section supersedes all older Vercel deployment instructions above.
+
+- Repository: `hariaahil/targetbud`. The only active TargetBud development and release branch is `main`.
+- Hosting is Cloudflare Workers + Static Assets only. Do not use Vercel for TargetBud.
+- The existing Worker named `targetbud` is the canonical Worker. It must serve `targetbud.com` from `index.html` and `seo.targetbud.com` from `seo-analyzer.html`. Do not create a second SEO Worker.
+- The current main-branch Worker intentionally returns HTTP 503 for `/api/*` while the Workers API migration is incomplete. Keep this fail-closed behavior; do not replace it with the older `cloudflare/seo-launch` Worker, which only implements the single-page analyzer and returns HTTP 501 for most other features.
+- The original Node handlers under `src/server/api` use DNS lookup and IP-pinned HTTP(S) sockets. Those protections are not directly portable to the Workers runtime. The older launch-branch scanner validates URL syntax and obvious private addresses but does not provide equivalent DNS pinning/rebinding protection. Do not expose it publicly until an equivalent SSRF-safe egress design, distributed rate limiting, auth and tenant isolation are implemented and tested.
+- Keep optional paid integrations (SERP/backlink providers, Browserless, Resend, PageSpeed API) disabled until credentials, quotas and costs are approved. Missing optional integrations must show an honest Coming Soon/unconfigured state, never fabricated data.
+- The SEO branch review found that the feature code, tests, SQL migrations and analyzer UI are already present on `main`. The only branch-only files were stale Vercel configuration files and the launch notes; do not copy the Vercel files. Preserve the useful launch notes here and in the root README.
+- No DNS changes or production Worker deployment are authorized by this handoff. Test both hostnames and every enabled API before production routing.
