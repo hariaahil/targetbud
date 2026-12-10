@@ -53,9 +53,15 @@ The shared Upstash limiter is the production control. The in-memory limiter is o
 
 The one-shot deep-audit endpoint remains synchronous. Phase 1B adds a separate durable background-job path with per-page progress, pause/resume/cancel checks between page fetches, bounded worker leases and recurring schedules. The new path is code-present but not yet runtime-verified or enabled until its SQL migration and server configuration are applied. The core on-page HTML audit is not a ranking predictor. Separate optional modules provide bounded multi-page crawling, PageSpeed/CrUX data, Search Console indexing/query data, and third-party keyword/backlink estimates when configured. No module can guarantee rankings or fully validate Google's systems. The UI labels unavailable or heuristic signals so users do not mistake missing data for confirmed ranking issues.
 
-## Build and route
+## Build and production host routing
 
-The Vercel project root is `src`. Vite builds both `index.html` (existing SiteForge) and `seo-analyzer.html` (TargetBud SEO Analyzer). `vercel.json` rewrites `/tools/seo-analyzer` to the dedicated SEO Analyzer HTML entry and preserves the existing SiteForge fallback route.
+The Vercel project root is `src`. One Vite build creates two independent HTML entries:
+- `index.html` — TargetBud parent homepage and its public routes, served at `https://targetbud.com/`.
+- `seo-analyzer.html` — SEO Analyzer app, served at `https://seo.targetbud.com/`.
+
+The same Vercel project serves both hostnames. `vercel.json` uses host-aware rewrites so the SEO hostname receives the SEO entry while the parent hostname receives the TargetBud homepage. The legacy `/tools/seo-analyzer` route remains an alias to the SEO app. Both hostnames share static assets and the server-side `/api/*` function router. Canonical metadata is hostname-specific.
+
+The Cloudflare Worker prototype is not the production API runtime: several of its paths deliberately return HTTP 501. Use the Vercel API router and `src/server/api` handlers for the complete SEO implementation. Do not route production traffic to the Worker stub.
 
 
 ## Optional advanced integrations
