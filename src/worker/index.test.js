@@ -47,3 +47,19 @@ test("unknown hosts are rejected", async () => {
   const response = await worker.fetch(request("not-targetbud.example"), { ASSETS: assetsStub() });
   assert.equal(response.status, 404);
 });
+
+test("canonical workers.dev hostname serves the main entry", async () => {
+  const response = await worker.fetch(request("targetbud.thari6262.workers.dev"), { ASSETS: assetsStub() });
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "/index.html");
+});
+
+test("unrelated workers.dev hostnames are rejected", async () => {
+  const response = await worker.fetch(request("another-account.workers.dev"), { ASSETS: assetsStub() });
+  assert.equal(response.status, 404);
+});
+
+test("unknown hosts cannot reach API routes", async () => {
+  const response = await worker.fetch(request("attacker.example", "/api/analyze", "application/json"), { ASSETS: assetsStub() });
+  assert.equal(response.status, 404);
+});
