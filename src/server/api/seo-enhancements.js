@@ -84,6 +84,7 @@ async function backlinkSummary(host) {
 }
 const requestBuckets = new Map();
 async function rateLimit(req) {
+  if (req.cloudflareRateLimitApplied) return true;
   const ip=String(req.headers["x-vercel-forwarded-for"]||req.headers["x-forwarded-for"]||req.socket?.remoteAddress||"unknown").split(",")[0].trim();
   const redis=process.env.UPSTASH_REDIS_REST_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN;
   if(redis&&token){try{const key="targetbud:seo:enhancements:"+Buffer.from(ip).toString("base64url").slice(0,80);const r=await fetch(redis.replace(/\/$/,"")+"/pipeline",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify([["INCR",key],["EXPIRE",key,60]]),signal:AbortSignal.timeout(2500)});if(!r.ok)return null;const d=await r.json();const n=Number(d?.[0]?.result);return Number.isFinite(n)?n<=6:null}catch{return null}}
