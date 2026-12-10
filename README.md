@@ -191,9 +191,9 @@ This checkpoint is consistent with the source inspected on the branch. Do not re
 These are the next practical development items identified during the branch review. Re-check the latest source and PR before starting because work may have progressed since this snapshot.
 
 1. **Configurable full-site crawler**
-   - Current deep crawler is bounded to a fixed maximum of 8 pages.
-   - Add user-configurable crawl depth and page limit with safe hard ceilings, per-user/IP quotas, concurrency and timeout/byte budgets.
-   - Make crawl scheduling configurable only after safe queueing, authorization and resource controls are designed.
+   - **Phase 1A implemented in code:** page-limit choices of 8, 15 or 25; depth choices of 1, 2 or 3; hard ceilings of 25 pages, 3 link levels, 28 page fetches and an 18-second crawl time budget; same-origin breadth-first discovery; UI reports failed and discovered-but-unscanned pages and whether the time budget was reached.
+   - The crawler is still a synchronous request. Live progress, pause/resume, durable background jobs and configurable recurring full-site crawl schedules are **not implemented**.
+   - Phase 1B should add an authenticated durable job queue, worker time budgets, cancellation/pause state, per-user/tenant quotas, retry/idempotency and scheduled execution. Do not implement this as a long-running browser request.
    - Preserve the existing SSRF defenses: public DNS/IP validation, pinned connections, redirect revalidation, standard ports only, size/time limits and no private/localhost targets.
 2. **Historical backlink monitoring**
    - Explorer exists, but durable periodic backlink snapshots, added/lost link detection, history views and alerts were not confirmed.
@@ -228,8 +228,8 @@ The detailed and potentially more current setup instructions are in `src/SEO_ANA
 
 ## Recommended next work order
 
-1. Inspect latest branch commits, PR #4 and current code; confirm no one has already completed the items below.
-2. Implement configurable crawl depth/page limits with safe hard ceilings and tests. Keep the existing fixed safe default for backwards compatibility.
+1. **Phase 1A is now implemented in code:** configurable page/depth controls, same-origin breadth-first crawl, page/fetch/time ceilings and crawl coverage feedback. It has not yet been build- or runtime-tested.
+2. Implement Phase 1B: durable background crawl jobs with live progress, pause/resume, cancellation, quotas and configurable recurring schedules.
 3. Implement historical backlink snapshots, added/lost link detection, history UI and configurable alerts.
 4. Implement dedicated competitor history and historical comparison reports.
 5. Implement white-label PDF/client report branding and client-facing report controls.
