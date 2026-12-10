@@ -1,5 +1,9 @@
 import React,{useEffect,useState}from"react";
 import "./seo-analyzer.css";
+const adsClient=import.meta.env.VITE_ADSENSE_CLIENT||"";
+const adSlots={top:import.meta.env.VITE_ADSENSE_SEO_TOP_SLOT||"",report:import.meta.env.VITE_ADSENSE_SEO_REPORT_SLOT||""};
+function AdSlot({placement}){const slot=adSlots[placement];useEffect(()=>{if(!adsClient||!slot)return;let script=document.querySelector("script[data-targetbud-ads]");if(!script){script=document.createElement("script");script.async=true;script.crossOrigin="anonymous";script.dataset.targetbudAds="true";script.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+encodeURIComponent(adsClient);document.head.appendChild(script)}try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){console.warn("Ad slot not ready",e)}},[slot]);if(!adsClient||!slot)return null;return <aside className="seo-ad" aria-label="Advertisement"><small>ADVERTISEMENT</small><ins className="adsbygoogle" style={{display:"block"}} data-ad-client={adsClient} data-ad-slot={slot} data-ad-format="auto" data-full-width-responsive="true"/></aside>}
+
 
 const recommendations = {
  "Page title":"Write a unique, descriptive title that explains the page. Keep it concise and put the most important topic near the beginning.",
