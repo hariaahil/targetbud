@@ -10,6 +10,11 @@ The SEO Analyzer is served at `/tools/seo-analyzer` on the main TargetBud domain
 - Optional, clearly labelled AdSense placements.
 - Dedicated page audit endpoint at `/api/analyze` and technical audit endpoint at `/api/technical`.
 - Technical checks for final HTTP status, HTTPS, redirect destination, root robots.txt, root sitemap.xml markup, and up to eight sampled same-origin links.
+- Bounded deep crawl of up to eight same-origin HTML pages discovered from sitemap and page links.
+- Duplicate title/description detection across the sampled pages, word-count and heading summaries, basic frequent-topic term extraction, image-alt counts, internal/external link counts, hreflang and pagination annotations.
+- JSON-LD syntax parsing and type detection (not full Schema.org or Google rich-result validation).
+- Optional Google PageSpeed Insights mobile Lighthouse categories and lab diagnostics.
+- Recent audit history stored locally in the visitor's browser (not cloud-synced).
 - Technical checks run read-only and use public-address DNS validation, pinned connections, redirect revalidation, byte caps and timeouts.
 
 ## AdSense configuration
@@ -28,6 +33,7 @@ Configure these server-side Vercel environment variables before enabling product
 
 - `UPSTASH_REDIS_REST_URL`
 - `UPSTASH_REDIS_REST_TOKEN`
+- `GOOGLE_PAGESPEED_API_KEY` — optional Google PageSpeed Insights API key to enable mobile Lighthouse diagnostics. Without it, the report clearly marks PageSpeed as not configured.
 
 The endpoint uses Upstash Redis for a shared per-IP quota (12 scans per 60 seconds). It hashes the client address before using it as a Redis key. In production, requests fail closed with HTTP 503 if the distributed limiter is not configured or unavailable. The in-memory limiter is only a local/preview fallback.
 
