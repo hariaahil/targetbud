@@ -49,7 +49,7 @@ test("unknown hosts are rejected", async () => {
 });
 
 test("canonical workers.dev hostname serves the main entry", async () => {
-  const response = await worker.fetch(request("targetbud.thari6262.workers.dev"), { ASSETS: assetsStub() });
+  const response = await worker.fetch(request("targetbud1.thari6262.workers.dev"), { ASSETS: assetsStub() });
   assert.equal(response.status, 200);
   assert.equal(await response.text(), "/index.html");
 });
@@ -65,6 +65,6 @@ test("unknown hosts cannot reach API routes", async () => {
 });
 
 test("preview workers.dev hostnames are rejected in production", async () => {
-  const response = await worker.fetch(request("pr-123-targetbud.thari6262.workers.dev"), { ASSETS: assetsStub() });
+  const response = await worker.fetch(request("pr-123-targetbud1.thari6262.workers.dev"), { ASSETS: assetsStub() });
   assert.equal(response.status, 404);
 });
