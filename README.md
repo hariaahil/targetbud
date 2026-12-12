@@ -1,3 +1,104 @@
+# TARGETBUD — CURRENT OPERATING WORKFLOW (AUTHORITATIVE)
+
+**Last updated:** 2026-12-12  
+**Product:** TargetBud is a digital-marketing tools platform. The public homepage is `https://targetbud.com`; the SEO Analyzer is `https://seo.targetbud.com`. Do not revive the old personal command-center concept or treat SiteForge as TargetBud's current product direction.
+
+This section takes priority over older or conflicting planning notes elsewhere in this README. Every new ChatGPT conversation, AI coding tool or developer must read this section and the latest handoff/status below before making changes.
+
+## 1. Our product strategy: free-first, competitor-quality
+
+Our goal is to build a broad, genuinely useful digital-marketing toolkit that can compete with established products.
+
+For every tool/module:
+
+1. **Build the strongest useful version possible with free capabilities first.** Prefer browser-native functionality, open-source libraries, free public data, and APIs with a genuinely free allowance. Do not add a paid dependency just to make a demo look impressive.
+2. **Improve existing tools before duplicating them.** Inspect what already exists, identify real user gaps, and upgrade the existing feature where that is the right design.
+3. **Do not artificially limit a tool just to force an upgrade.** While we are in the free-first stage, provide the useful capabilities we can sustainably support for free.
+4. **Be transparent about limits.** Clearly distinguish free/local functionality, free-tier provider quotas, optional integrations, paid-provider data, and unavailable capabilities. Never describe a trial, a temporary quota or a paid API as unlimited/free.
+5. **After the free-first product is competitive, add integrations deliberately.** First research and test suitable free integrations; then add optional limited-free integrations with visible quotas and graceful fallback. Only later consider paid integrations/limited-free plans where ongoing cost or provider value justifies them.
+6. **Never silently spend money.** No paid API, account, service, subscription or usage-based provider may be enabled without the owner's explicit approval. Keep provider keys server-side and document expected cost, quota, terms and fallback.
+
+## 2. Mandatory build/upgrade/test loop — repeat for every tool
+
+No tool is considered complete merely because code exists or a card appears on the homepage. Follow this loop for every new tool and every material upgrade:
+
+1. **Inspect first:** read current `main`, README and relevant module docs; inspect existing code, APIs, database tables, integrations and tests. Reuse what is already working.
+2. **Define the real capability:** write down what the tool actually does, inputs/outputs, supported platforms, limitations, data sources and what is not included. Avoid vague marketing promises.
+3. **Choose the free-first implementation:** prefer client-side/local processing when suitable; otherwise use secure server-side APIs. Assess reliability, privacy, rate limits, provider terms, accessibility and ongoing cost.
+4. **Implement the complete useful workflow:** include validation, loading/empty/error/success states, responsive/mobile behavior, accessible controls, clear explanations, safe defaults and graceful handling when data or integrations are unavailable.
+5. **Test the feature immediately:** add/update unit and integration tests; test normal, boundary, invalid and failure cases; test mobile layout and keyboard/accessibility basics. Test API security, authorization, tenant isolation, quotas and SSRF protections where relevant.
+6. **Run the full project checks:** dependencies/build, all automated tests, lint/type/syntax checks and security audit that the repository supports. Fix failures before moving on.
+7. **Test the deployed/public experience after each change:** verify the exact public URL, page load, core user journey, console/runtime errors, network/API responses and mobile behavior. Do not bundle several untested tools and test them only at the end.
+8. **Only then update the homepage and public descriptions:** reflect the exact verified feature set. If a tool has one working feature, describe only that one. If a new feature is added, update the relevant description to match the new verified capabilities. Remove or correct claims that are no longer true.
+9. **Update documentation and handoff:** record what changed, files/commit, tests, live verification, limitations, dependencies and next step in this README and the module docs.
+10. **Move to the next tool only after the current tool's checks pass.** If a test or deployment fails, stop, diagnose and fix it; do not mark it complete.
+
+## 3. Homepage truthfulness is a release requirement
+
+The homepage, tool directory, cards, tool pages, metadata, FAQs and guides must always describe the product as it exists today—not the roadmap or intended future.
+
+- Keep a capability-to-copy checklist for every public tool description.
+- A feature may be described as available only when it is implemented and verified.
+- If only one feature works, say that it has one feature. Do not imply the tool offers a full suite.
+- When a new feature is implemented and tested, update the corresponding homepage/tool-directory description in the same change.
+- If a feature depends on a provider key, OAuth approval, user account, paid plan, database migration, cron or quota, state that dependency beside the feature.
+- Label unimplemented features "Coming soon" (or omit them); never create fake metrics, sample results presented as live, testimonials, integrations or capabilities.
+- Do not claim AI generation when output is rule-based/template-based. Explain whether a result is heuristic, locally generated, provider-supplied or AI-generated.
+- Display data source, timestamp/freshness and provider attribution where relevant. Do not imply Google ranking guarantees or official Google data where the source is a third-party estimate.
+- Recheck all claims whenever a feature, API, provider, quota, UI or data source changes.
+
+## 4. Integrations: phase them in after free-first capability
+
+For each proposed integration, document:
+- Provider and exact feature it enables.
+- Whether it is open-source, genuinely free, free-tier/limited, trial-only or paid.
+- Quotas, fair-use terms, rate limits, geographic/feature restrictions and likely cost after the free allowance.
+- Data sent to the provider, retention/privacy implications and required user consent.
+- Secret handling, OAuth scopes, authorization and tenant isolation.
+- Fallback behavior when disconnected, quota-exhausted, rate-limited or unavailable.
+- How users can see usage and disconnect the integration.
+
+Start with integrations that are free and stable. Add limited-free integrations only when they materially improve the product, make the quota visible and prevent surprise charges. Never make core local/free features fail simply because an optional provider is disconnected.
+
+## 5. Development, release and safety rules
+
+- Repository: `hariaahil/targetbud`; branch: `main` only. Work directly on `main`; no feature branches or pull requests unless the owner explicitly changes this rule.
+- `main` is the single source of truth.
+- TargetBud production runs on Cloudflare. Do not move TargetBud to Vercel or Netlify.
+- Preserve the existing production Worker, domains, DNS, Supabase data/schema, credentials and other useful infrastructure. Never delete or recreate production resources without explicit approval.
+- Do not expose secrets in code, browser bundles, logs, README or screenshots. Provider secrets stay server-side.
+- Preserve authentication, RLS, tenant isolation, rate limiting, SSRF protections and API compatibility.
+- Use additive, backward-compatible database migrations; document whether each migration has only been written, applied, or runtime-verified.
+- No production deployment until the relevant checks pass. After deployment, verify the actual public URL and record the result. A successful build is not proof of a successful deployment.
+- Never claim success when a tool, browser session or deployment check is still pending.
+
+## 6. Mandatory handoff when a chat ends or context is limited
+
+The README is the durable project handoff for another ChatGPT conversation, AI tool or developer. Update it at the end of each meaningful work session, especially before the chat reaches its context limit.
+
+Maintain a **Current work handoff** section with:
+- Last updated date and latest `main` commit SHA.
+- Current task and exact stopping point.
+- What was completed and what was not completed.
+- Files changed and relevant routes.
+- Exact automated test/build/security results.
+- Public URL test results, including failures and pending checks.
+- Current production/deployment status; do not confuse GitHub CI success with Cloudflare deployment success.
+- Free integrations/provider quotas and credentials/configuration still required (never write secret values).
+- Known bugs, risks, inaccurate homepage claims and outstanding work.
+- The single next action another chat should perform.
+
+When a new chat starts, it must:
+1. Read this README and the latest Current work handoff.
+2. Inspect the latest `main` commit and current production state.
+3. Verify whether any previously pending test/deployment completed.
+4. Continue from the recorded next action without asking the owner to repeat known context.
+5. Update this README again before handing off.
+
+Do not paste secrets, private customer data, access tokens or personal information into the README.
+
+---
+
 # TargetBud
 
 **Current product direction (authoritative):** TargetBud is a digital-marketing tools platform. The SEO Analyzer is the first standalone product; the parent platform is `targetbud.com`. SiteForge is historical/retired from the active product direction and must be preserved without expanding or changing its production environment.
