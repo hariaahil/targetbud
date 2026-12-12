@@ -16,14 +16,28 @@ function assetsStub() {
   };
 }
 
-test("main host serves the main HTML entry", async () => {
+test("main host lets static assets serve the root index without an HTML redirect loop", async () => {
   const response = await worker.fetch(request("targetbud.com"), { ASSETS: assetsStub() });
-  assert.equal(await response.text(), "/index.html");
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "/");
 });
 
-test("SEO host serves the SEO Analyzer HTML entry", async () => {
+test("SEO host maps only its root to the clean SEO Analyzer URL", async () => {
   const response = await worker.fetch(request("seo.targetbud.com"), { ASSETS: assetsStub() });
-  assert.equal(await response.text(), "/seo-analyzer.html");
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "/seo-analyzer");
+});
+
+test("SEO Analyzer clean URL is not rewritten back to an HTML filename", async () => {
+  const response = await worker.fetch(request("seo.targetbud.com", "/seo-analyzer"), { ASSETS: assetsStub() });
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "/seo-analyzer");
+});
+
+test("main site routes are passed to static assets for clean-URL handling", async () => {
+  const response = await worker.fetch(request("targetbud.com", "/tools"), { ASSETS: assetsStub() });
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "/tools");
 });
 
 test("non-document asset requests keep their path", async () => {
@@ -48,10 +62,10 @@ test("unknown hosts are rejected", async () => {
   assert.equal(response.status, 404);
 });
 
-test("canonical workers.dev hostname serves the main entry", async () => {
+test("canonical workers.dev hostname serves the main root", async () => {
   const response = await worker.fetch(request("targetbud1.thari6262.workers.dev"), { ASSETS: assetsStub() });
   assert.equal(response.status, 200);
-  assert.equal(await response.text(), "/index.html");
+  assert.equal(await response.text(), "/");
 });
 
 test("unrelated workers.dev hostnames are rejected", async () => {
