@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import "./targetbud-home.css";
+import QuickMarketingTools from "./src/QuickMarketingTools.jsx";
 
 const SEO = "https://seo.targetbud.com/";
 const tools = [
@@ -8,8 +9,10 @@ const tools = [
   ["Competitor Analysis", "SEO", "Compare search visibility and uncover opportunities to improve.", "◎", "Inside SEO Analyzer", SEO],
   ["Backlink Explorer", "SEO", "Review backlink and referring-domain insights where data is available.", "↗", "Inside SEO Analyzer", SEO],
   ["Rank Tracking", "SEO", "Monitor tracked keywords and review search-result history where enabled.", "⌁", "Inside SEO Analyzer", SEO],
+  ["Caption & Hashtag Generator", "Social", "Create editable social captions and topic-based hashtags for popular platforms.", "✳", "Available now", "/tools/social-caption-generator"],
+  ["Marketing ROI Calculator", "Analytics", "Calculate CTR, CPC, conversion rate, ROAS and campaign ROI instantly.", "↗", "Available now", "/tools/marketing-roi-calculator"],
   ["AI Content Tools", "Content", "Plan useful content and turn research into a practical content workflow.", "✳", "Coming soon", null],
-  ["Social Media Tools", "Social", "Organize ideas and make your social publishing workflow simpler.", "◉", "Coming soon", null],
+  ["Social Media Management", "Social", "Organize publishing workflows and manage social channels.", "◉", "Coming soon", null],
   ["Email Marketing", "Marketing", "Plan campaigns and improve the way you communicate with customers.", "✉", "Coming soon", null]
 ];
 const posts = [
@@ -59,7 +62,7 @@ function ToolCard({ tool }) {
     <span className="tool-category">{category}</span>
     <h3>{name}</h3>
     <p>{description}</p>
-    {url ? <a className="card-link" href={url} target="_blank" rel="noreferrer">Open tool <span>↗</span></a> : <span className="card-coming">In the roadmap</span>}
+    {url ? <a className="card-link" href={url} {...(url.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>Open tool <span>↗</span></a> : <span className="card-coming">In the roadmap</span>}
   </article>;
 }
 
@@ -103,8 +106,8 @@ function Home() {
 
       <section className="section tools-section" id="tools">
         <div className="section-heading"><div><div className="section-kicker">THE TARGETBUD TOOLKIT</div><h2>Tools that turn ideas<br />into <em>action.</em></h2></div><a className="inline-link" href="/tools">Explore all tools <span>↗</span></a></div>
-        <div className="tools-grid">{tools.slice(0, 6).map(tool => <ToolCard key={tool[0]} tool={tool} />)}</div>
-        <div className="tools-note"><span className="note-check">i</span><p>SEO tools are available now. Other categories will be introduced as they are ready — no placeholder tools pretending to be live.</p></div>
+        <div className="tools-grid">{tools.slice(0, 7).map(tool => <ToolCard key={tool[0]} tool={tool} />)}</div>
+        <div className="tools-note"><span className="note-check">i</span><p>SEO, social media and campaign analytics tools are available now. More categories will be introduced as they are ready — no placeholder tools pretending to be live.</p></div>
       </section>
 
       <section className="section featured-section">
@@ -131,7 +134,7 @@ function Home() {
 
 function Tools() {
   const [filter, setFilter] = useState("All");
-  const categories = ["All", "SEO", "Content", "Social", "Marketing"];
+  const categories = ["All", "SEO", "Content", "Social", "Analytics", "Marketing"];
   const filtered = tools.filter(tool => filter === "All" || tool[1] === filter);
   return <main className="inner-page"><div className="section-kicker">THE TARGETBUD TOOLKIT</div><h1>Free tools for<br /><em>digital growth.</em></h1><p className="inner-lead">Explore the tools available today and see what's being developed next. Each available tool takes you directly to its workspace.</p><div className="filter-row" aria-label="Filter tools">{categories.map(category => <button type="button" key={category} className={filter === category ? "filter-active" : ""} onClick={() => setFilter(category)}>{category}</button>)}</div><div className="tools-grid">{filtered.map(tool => <ToolCard key={tool[0]} tool={tool} />)}</div><p className="tools-note-text">Tools marked “Inside SEO Analyzer” open the SEO workspace. Future standalone tools will receive their own links when released.</p></main>;
 }
@@ -161,6 +164,7 @@ export default function TargetBudHome() {
   if (path === "/") page = <Home />;
   else if (path === "/tools") page = <Tools />;
   else if (path === "/blog") page = <Blog />;
+  else if (path === "/tools/social-caption-generator" || path === "/tools/marketing-roi-calculator") page = <QuickMarketingTools />;
   else page = <ContentPage type={Object.prototype.hasOwnProperty.call(legal, path.slice(1)) || path === "/contact" ? path.slice(1) : "about"} />;
   return <div className="site-shell"><Header />{page}<Footer /></div>;
 }
