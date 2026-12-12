@@ -34,10 +34,22 @@ test("SEO Analyzer clean URL is not rewritten back to an HTML filename", async (
   assert.equal(await response.text(), "/seo-analyzer");
 });
 
-test("main site routes are passed to static assets for clean-URL handling", async () => {
+test("main site clean routes serve the React entry without changing the browser URL", async () => {
   const response = await worker.fetch(request("targetbud.com", "/tools"), { ASSETS: assetsStub() });
   assert.equal(response.status, 200);
-  assert.equal(await response.text(), "/tools");
+  assert.equal(await response.text(), "/");
+});
+
+test("nested marketing tool routes serve the React entry", async () => {
+  const response = await worker.fetch(request("targetbud.com", "/tools/social-caption-generator"), { ASSETS: assetsStub() });
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "/");
+});
+
+test("main site content routes serve the React entry", async () => {
+  const response = await worker.fetch(request("www.targetbud.com", "/privacy-policy"), { ASSETS: assetsStub() });
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "/");
 });
 
 test("non-document asset requests keep their path", async () => {
