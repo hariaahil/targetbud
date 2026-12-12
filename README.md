@@ -99,6 +99,61 @@ Do not paste secrets, private customer data, access tokens or personal informati
 
 ---
 
+## CURRENT WORK HANDOFF — 2026-12-12
+
+### Product workflow
+The authoritative free-first, test-after-every-change workflow is defined above. Follow it for every new tool and every upgrade. The owner wants to reach competitor-quality with free capabilities first, then add free integrations, then optional limited-free integrations only with transparent quotas/costs. Homepage claims must match verified capabilities exactly. Update this handoff before ending a work session or when chat context is running low.
+
+### Latest completed work: two browser-based marketing tools
+
+Repository: `hariaahil/targetbud`  
+Branch: `main` only  
+Code commits:
+- `3085b5ef374be45d1e14811cd181ffd77b794cf4` — added `src/src/QuickMarketingTools.jsx`.
+- `f58681df10ed4468f8f043d03060217d3b078819` — added `src/src/quick-marketing-tools.css`.
+- `032b116e3e3e4293a026bc7b28e7297d5361ded6` — added the tools to `src/TargetBudHome.jsx` and client routes.
+- `85aee1521bb2480908f776d49fa1688f0c40267e` — updated `src/worker/index.js` to serve the React SPA entry for clean main-site routes.
+- `41c410891d34b4c8a580ad5cf9f4547b52581c48` — updated `src/worker/index.test.js` with clean-route tests.
+- `095df53b069f9bec3ad98e6922899bcefe34ccc0` — added this free-first workflow and handoff documentation.
+
+### Tool capability truth — verified 2026-12-12
+
+1. **Caption & Hashtag Generator** — `https://targetbud.com/tools/social-caption-generator`
+   - Supports Instagram, Facebook, LinkedIn and YouTube; Professional, Friendly, Funny and Promotional tones.
+   - Produces two editable caption ideas and topic-derived/general hashtags, with copy controls.
+   - **Important accuracy note:** this is local template/rule-based generation, not an AI model, not a live trend search and not a guarantee of platform reach. No external API, provider key or paid service is used.
+   - Hashtag suggestions are basic word extraction and general tags; do not advertise them as trending, researched or performance-ranked.
+
+2. **Marketing ROI Calculator** — `https://targetbud.com/tools/marketing-roi-calculator`
+   - Calculates CTR, CPC, conversion rate, ROAS and ROI live from spend, impressions, clicks, conversions and attributed revenue.
+   - All monetary values must use the same currency.
+   - **Important accuracy note:** ROI currently subtracts ad spend only. It does not include product/COGS, agency fees, taxes or other operating costs; explain this limitation wherever the metric is described. A zero denominator produces an unavailable dash.
+
+### Homepage/tool-directory accuracy
+- `src/TargetBudHome.jsx` lists both tools as available and describes only their implemented scope: caption/topic-based hashtag ideas and campaign ROI metrics.
+- Tool directory route: `https://targetbud.com/tools`.
+- Do not expand claims to AI captions, trending hashtags, publishing/scheduling, live competitor research or full marketing attribution unless those features are implemented and tested.
+- When upgrading either tool, update the relevant card and tool-page explanation in the same change.
+
+### Verification record
+- GitHub Actions validation run `48933846277` completed successfully on commit `41c410891d34b4c8a580ad5cf9f4547b52581c48`.
+- Passed: SEO/API unit tests (including Worker route tests), API syntax checks, dependency security audit, production Vite build, Cloudflare Worker bundle/config validation.
+- An earlier run on Worker-only commit `85aee1521bb2480908f776d49fa1688f0c40267e` failed one old route test because its expected asset path had not been updated. The test was corrected in `41c4108`; the subsequent complete run passed.
+- Public browser verification on 2026-12-12:
+  - `https://targetbud.com/tools` — HTTP 200; React app and both tool cards rendered.
+  - Caption route — HTTP 200; test input `small business marketing` generated two captions and hashtags; two caption copy controls and one hashtag copy control were present.
+  - ROI route — HTTP 200; test inputs spend 1000, impressions 50000, clicks 1200, conversions 60, revenue 3000 produced CTR 2.40%, CPC 0.83, conversion 5.00%, ROAS 3.00x, ROI 200.00%. Changing spend to 2000 recalculated CPC 1.67, ROAS 1.50x and ROI 50.00%; CTR and conversion rate stayed unchanged.
+  - No page errors, unhandled rejections or console errors were observed during those route and interaction tests.
+- This verifies the public routes and core flows at the check time. Re-run after every future tool change/deployment.
+
+### Outstanding issue and next action
+- The SEO Analyzer previously rendered a blank page on `https://seo.targetbud.com/` with a browser runtime error: `Cannot access 'd' before initialization` in a Vite shared JSX runtime chunk. This was observed before the two new tools were added and has not yet been confirmed fixed. Treat it as an open bug, not a completed feature.
+- **Next action:** inspect `src/src/SeoAnalyzer.jsx`, `src/src/SeoSuitePanel.jsx`, `src/src/SeoCrawlJobs.jsx` and their imports to identify and fix the SEO Analyzer runtime error. Add a regression test where practical, run the full validation loop, and verify the live SEO Analyzer before starting another tool.
+- No new paid/free-tier external integration was added for the two tools. They run locally in the browser and do not require new secrets or migrations.
+
+---
+
+
 # TargetBud
 
 **Current product direction (authoritative):** TargetBud is a digital-marketing tools platform. The SEO Analyzer is the first standalone product; the parent platform is `targetbud.com`. SiteForge is historical/retired from the active product direction and must be preserved without expanding or changing its production environment.
