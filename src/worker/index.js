@@ -59,6 +59,15 @@ export default {
     const assetUrl = new URL(request.url);
     if (isDocumentNavigation(request) && isSeoHost && assetUrl.pathname === "/") {
       assetUrl.pathname = "/seo-analyzer";
+    } else if (
+      isDocumentNavigation(request) &&
+      !isSeoHost &&
+      assetUrl.pathname !== "/" &&
+      !assetUrl.pathname.split("/").pop().includes(".")
+    ) {
+      // The main site is a client-routed React app. Serve its root HTML for
+      // clean page/tool URLs while preserving the browser's original URL.
+      assetUrl.pathname = "/";
     }
 
     const assetRequest = new Request(assetUrl, request);
