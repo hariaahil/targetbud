@@ -52,11 +52,13 @@ export default {
       return json({ error: "static_assets_binding_missing" }, 503);
     }
 
+    // Cloudflare Static Assets applies clean-URL redirects for HTML files.
+    // Never rewrite "/" to "/index.html" or "/seo-analyzer" to
+    // "/seo-analyzer.html", or the redirect returns to the same path forever.
     const isSeoHost = hostname === SEO_HOST;
-
     const assetUrl = new URL(request.url);
-    if (isDocumentNavigation(request) && (assetUrl.pathname === "/" || !assetUrl.pathname.split("/").pop().includes("."))) {
-      assetUrl.pathname = isSeoHost ? "/seo-analyzer.html" : "/index.html";
+    if (isDocumentNavigation(request) && isSeoHost && assetUrl.pathname === "/") {
+      assetUrl.pathname = "/seo-analyzer";
     }
 
     const assetRequest = new Request(assetUrl, request);
