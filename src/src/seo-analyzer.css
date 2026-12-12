@@ -54,3 +54,61 @@
 .seo-agency-client-head{align-items:center}
 .seo-agency-client-head p{overflow-wrap:anywhere}
 @media(max-width:640px){.seo-agency-brand-form{grid-template-columns:1fr}.seo-agency-actions button{flex:1}}
+
+
+/* TargetBud shared white SaaS system */
+.seo-app{--seo-blue:#155eef;--seo-blue-dark:#124dc4;--seo-ink:#101828;--seo-muted:#475467;--seo-border:#eaecf0;--seo-surface:#f8fafc;min-height:100vh;background:#fff;color:var(--seo-ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.seo-nav{height:72px;max-width:1280px;margin:auto;padding:0 32px;background:#fff;border-bottom:1px solid var(--seo-border)}
+.seo-brand{font-size:14px;letter-spacing:.7px;color:#101828}.seo-brand span{color:#667085}.seo-back{color:#475467}.seo-back:hover,.seo-brand:hover{color:var(--seo-blue)}
+.seo-main{max-width:1200px;padding:58px 28px 70px}
+.seo-hero{max-width:820px;margin:0 auto 50px}.seo-kicker,.seo-benefits small,.seo-result-head small,.seo-faq>small{color:#175cd3;letter-spacing:1.2px}
+.seo-hero h1{font:750 clamp(40px,6vw,64px)/1.06 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:-2.8px;color:#101828;margin:20px 0 15px}
+.seo-hero h1 i,.seo-benefits h2 i,.seo-faq h2 i{font:400 1em Georgia,serif;color:#155eef}
+.seo-hero>p{max-width:660px;color:#475467;line-height:1.75;font-size:14px}
+.seo-form{max-width:760px;padding:7px;border:1px solid #d0d5dd;border-radius:11px;box-shadow:0 5px 16px #1018280b}
+.seo-form input{padding:13px 12px;color:#101828}.seo-form input::placeholder{color:#98a2b3}
+.seo-form button,.seo-print,.seo-suite-card button,.seo-job-form button,.seo-job-schedule-form button{background:#155eef;color:#fff;border-radius:8px}
+.seo-form button:hover,.seo-print:hover,.seo-suite-card button:hover,.seo-job-form button:hover,.seo-job-schedule-form button:hover{background:#124dc4}
+.seo-crawl-options{justify-content:flex-start;max-width:760px}.seo-crawl-options label{color:#475467}.seo-crawl-options select,.seo-tracking select{border-color:#d0d5dd;border-radius:8px;color:#344054}
+.seo-note{display:block;max-width:760px;margin:10px auto 0;text-align:left;color:#667085;line-height:1.6}
+.seo-error{color:#b42318;background:#fef3f2;border:1px solid #fecdca;border-radius:8px;padding:12px}
+.seo-loading{color:#175cd3;background:#eff6ff;border-radius:8px;padding:12px;line-height:1.6}
+.seo-results{max-width:1000px;border:1px solid var(--seo-border);border-radius:14px;box-shadow:0 12px 36px #1018280b;padding:26px}
+.seo-result-head{border-color:var(--seo-border)}.seo-result-head h2{font-size:17px;overflow-wrap:anywhere;color:#101828}
+.seo-result-head p,.seo-score p,.seo-check p,.seo-meta p{color:#475467;line-height:1.65}
+.seo-report-actions button,.seo-secondary,.seo-rescan,.seo-export{border-radius:8px}
+.seo-secondary,.seo-rescan,.seo-export{border-color:#d0d5dd!important;color:#344054!important;background:#fff!important}
+.seo-secondary:hover,.seo-rescan:hover,.seo-export:hover{border-color:#b2ccff!important;background:#f8fafc!important}
+.seo-score{border-color:var(--seo-border)}.seo-score-ring{border-color:#b2ccff;color:#155eef}.seo-score-ring span{color:#667085}
+.seo-summary-grid{border-color:var(--seo-border)}.seo-summary-grid article{background:#f8fafc;border:1px solid var(--seo-border);border-radius:10px}.seo-summary-grid strong{color:#101828}.seo-summary-grid span{color:#475467}
+.seo-status-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:18px 0 21px;border-bottom:1px solid var(--seo-border)}
+.seo-status-breakdown>div>span{display:flex;justify-content:space-between;gap:8px;margin-bottom:7px;color:#475467;font-size:11px}.seo-status-breakdown>div>span b{color:#101828}
+.seo-status-breakdown>div>i{display:block;height:8px;border-radius:99px;background:#f2f4f7;overflow:hidden}
+.seo-status-breakdown>div>i>i{display:block;height:100%;min-width:0;border-radius:99px;background:#12b76a}
+.seo-status-breakdown>div:nth-child(2)>i>i{background:#f79009}.seo-status-breakdown>div:nth-child(3)>i>i{background:#f04438}
+.seo-report-nav{position:sticky;top:8px;z-index:2;display:flex;gap:6px;flex-wrap:wrap;padding:9px;margin:18px 0;background:rgba(255,255,255,.96);border:1px solid var(--seo-border);border-radius:10px;box-shadow:0 4px 12px #10182808}
+.seo-report-nav a{padding:7px 10px;border-radius:7px;color:#475467;font-size:10px;font-weight:600}
+.seo-report-nav a:hover,.seo-report-nav a:focus-visible{background:#eff6ff;color:#155eef}
+.seo-checks{padding:20px 0;border-bottom:1px solid var(--seo-border);scroll-margin-top:88px}
+.seo-checks h3,.seo-meta h3{font:650 17px Inter,ui-sans-serif,system-ui,sans-serif;color:#101828}
+.seo-check{border-color:#f2f4f7}.seo-check>b,.seo-check b{color:#101828}
+.seo-check .seo-status.good{background:#ecfdf3;color:#067647}.seo-check .seo-status.warn{background:#fffaeb;color:#b54708}.seo-check .seo-status.bad{background:#fef3f2;color:#b42318}
+.seo-check .seo-fix{background:#f8fafc;border-left-color:#155eef;color:#344054}.seo-fix b{color:#175cd3}
+.seo-meta{background:#f8fafc;border:1px solid var(--seo-border);border-radius:10px;scroll-margin-top:88px}
+.seo-meta p span{color:#667085}.seo-disclaimer{color:#667085;line-height:1.7}
+.seo-benefits{gap:38px}.seo-benefits h2,.seo-faq h2{font:700 34px/1.16 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:-1.2px;color:#101828}
+.seo-benefit-grid article{border-color:var(--seo-border);border-radius:11px;box-shadow:0 3px 10px #10182805}.seo-benefit-grid b{color:#101828}.seo-benefit-grid p{color:#475467;line-height:1.65}
+.seo-faq{margin-top:65px}.seo-faq details{border-color:var(--seo-border)}.seo-faq summary{color:#101828}.seo-faq details p{color:#475467}
+.seo-footer{border-color:var(--seo-border);color:#667085}
+.seo-table-wrap{border:1px solid var(--seo-border);border-radius:9px}.seo-data-table{color:#344054}.seo-data-table th,.seo-data-table td{border-color:var(--seo-border)}.seo-data-table th{background:#f8fafc;color:#475467}.seo-data-table a{color:#155eef}
+.seo-suite{border-color:var(--seo-border);scroll-margin-top:88px}.seo-suite-card,.seo-crawl-jobs{background:#fff;border-color:var(--seo-border);border-radius:12px;box-shadow:0 3px 12px #10182805;color:#101828}
+.seo-suite-card h4,.seo-suite-card h5,.seo-crawl-jobs h3,.seo-crawl-jobs h4{color:#101828}
+.seo-suite-card p,.seo-suite-card small,.seo-crawl-jobs p{color:#475467}
+.seo-suite-card input,.seo-suite-card textarea,.seo-job-form input,.seo-job-form select,.seo-job-schedule-form select{border-color:#d0d5dd;border-radius:8px;color:#101828}
+.seo-crawl-jobs{background:#f8fafc}.seo-job-limit{background:#eff6ff;color:#175cd3}.seo-job-card{border-color:var(--seo-border);background:#fff;border-radius:9px}.seo-job-progress{background:#eaecf0}.seo-job-progress span{background:#155eef}
+.seo-job-status.completed{background:#ecfdf3;color:#067647}.seo-job-status.failed,.seo-job-status.cancelled{background:#fef3f2;color:#b42318}.seo-job-status.running{background:#eff6ff;color:#175cd3}
+.seo-action-plan,.seo-agency-client{border-color:var(--seo-border);border-radius:11px;box-shadow:0 3px 10px #10182805}
+.seo-crawl-options select:focus-visible,.seo-form input:focus-visible,.seo-form button:focus-visible,.seo-report-actions button:focus-visible,.seo-rescan:focus-visible,.seo-faq summary:focus-visible{outline:3px solid #84adff;outline-offset:2px}
+@media(max-width:680px){.seo-nav{height:64px;padding:0 16px}.seo-main{padding:38px 16px 52px}.seo-hero{margin-bottom:38px}.seo-hero h1{font-size:42px;letter-spacing:-2px}.seo-form{margin-top:23px}.seo-crawl-options{max-width:100%}.seo-status-breakdown{grid-template-columns:1fr;gap:9px}.seo-report-nav{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.seo-report-nav a{border:1px solid #eaecf0;text-align:center}.seo-results{padding:18px 14px}.seo-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.seo-checks{padding:17px 0}.seo-benefits h2,.seo-faq h2{font-size:29px}}
+
+
