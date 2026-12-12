@@ -11,14 +11,13 @@ export default function SeoCrawlJobs({session}){
     const d=await r.json();if(!r.ok)throw Error(d.error||"Could not load crawl jobs.");
     setJobs(Array.isArray(d.jobs)?d.jobs:[]);
   },[token]);
-  useEffect(()=>{if(!token){setJobs([]);setSchedules([]);return}refresh().catch(e=>setError(e.message));const timer=setInterval(()=>refresh().catch(()=>{}),8000);return()=>clearInterval(timer)},[token,refresh]);
+  useEffect(()=>{if(!token){setJobs([]);return}refresh().catch(e=>setError(e.message));const timer=setInterval(()=>refresh().catch(()=>{}),8000);return()=>clearInterval(timer)},[token,refresh]);
   async function send(method,body){
     setError("");setMessage("");setBusy(true);
     try{const r=await fetch("/api/seo-crawl-jobs",{method,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error||"Crawl job request failed.");await refresh();return d}
     catch(e){setError(e.message||"Request failed.");return null}finally{setBusy(false)}
   }
   async function createJob(e){e.preventDefault();const d=await send("POST",{url,page_limit:Number(pageLimit),max_depth:Number(maxDepth)});if(d?.job){setMessage(d.worker==="started"?"Crawl started immediately. Progress will update below.":"Crawl queued. "+(d.warning||"The worker will start when available."));setUrl("")}}
-  async function createSchedule(e){e.preventDefault();const d=await send("POST",{type:"schedule",url,page_limit:Number(pageLimit),max_depth:Number(maxDepth),frequency});if(d?.schedule){setMessage("Recurring crawl schedule saved.");setUrl("")}}
   if(!token)return <section className="seo-crawl-jobs"><h3>Full-site crawl jobs</h3><p>Sign in to queue background crawls, monitor progress and manage recurring audits. Your crawl history remains private to your account.</p></section>;
   return <section className="seo-crawl-jobs">
     <div className="seo-crawl-jobs-head"><div><span className="seo-kicker">BACKGROUND CRAWLER</span><h3>Full-site crawl jobs</h3><p>Run a bounded crawl in the background. You can leave this page and return to check the result.</p></div><span className="seo-job-limit">3 active jobs · 10 per 24h</span></div>
