@@ -19,7 +19,7 @@ const posts = [
 ];
 
 function Brand() {
-  return <a className="brand" href="/" aria-label="TargetBud home"><span className="brand-mark">T</span><span>Target<span className="brand-accent">Bud</span></span></a>;
+  return <a className="brand" href="/" aria-label="TargetBud home"><img className="brand-logo" src="/favicon.svg" alt="" width="36" height="36" /><span>Target<span className="brand-accent">Bud</span></span></a>;
 }
 
 function Header() {
@@ -81,7 +81,7 @@ function Home() {
           <div className="art-glow" />
           <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" />
           <div className="dashboard-card">
-            <div className="dashboard-top"><span className="dashboard-logo">T</span><span>YOUR GROWTH WORKSPACE</span><span className="dashboard-menu">•••</span></div>
+            <div className="dashboard-top"><img className="dashboard-logo" src="/favicon.svg" alt="" width="26" height="26" /><span>YOUR GROWTH WORKSPACE</span><span className="dashboard-menu">•••</span></div>
             <div className="dashboard-heading"><small>START WITH THE BASICS</small><strong>Build a stronger<br /><em>online presence.</em></strong></div>
             <div className="dashboard-tools">
               <div><b>⌕</b><span>Website SEO</span><i>↗</i></div>
