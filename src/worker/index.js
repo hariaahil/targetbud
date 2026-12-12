@@ -2,7 +2,7 @@ import { handleSeoApi } from "./seo-api.js";
 
 const MAIN_HOST = "targetbud.com";
 const SEO_HOST = "seo.targetbud.com";
-const WORKERS_DEV_HOST = "targetbud.thari6262.workers.dev";
+const WORKERS_DEV_HOST = "targetbud1.thari6262.workers.dev";
 
 function isAllowedHost(hostname) {
   return hostname === MAIN_HOST || hostname === "www.targetbud.com" || hostname === SEO_HOST ||
