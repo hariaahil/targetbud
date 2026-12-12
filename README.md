@@ -783,3 +783,13 @@ npx wrangler secret put CRON_SECRET --config wrangler.jsonc
 Generate a strong random value for `CRON_SECRET` locally (for example, `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). Do not paste either secret into GitHub or this chat. Optional paid/provider integrations (DataForSEO, SERPAPI, Bright Data, Resend, Google Business Profile and Search Console) should remain unconfigured until their credentials and spending limits are approved. Browserless rendering is disabled until provider-side SSRF protection is confirmed.
 
 After the secrets exist, run the verified production deploy from `src/` using `npm run deploy`. Only then attach `targetbud.com`, `www.targetbud.com` and `seo.targetbud.com` to this one Worker. Do not create a second production Worker or change SiteForge infrastructure.
+
+
+## Current handoff — Premium White SaaS redesign (2026-12-12)
+
+- **Base reviewed:** `main` at `c7a95ea0b05153ab5c661a9c12010ce734af923d`. The redesign was prepared and checked against that revision.
+- **Design:** Reworked the public home and tools directory in a premium white, navy and blue visual system; added seven educational diagrams with clearly illustrative examples and no simulated metrics; aligned the standalone caption and ROI tool screens; and improved SEO Analyzer report navigation, accessible status summaries and styling based on checks that actually ran.
+- **Files changed:** `src/TargetBudHome.jsx`, `src/targetbud-home.css`, `src/src/SeoAnalyzer.jsx`, `src/src/seo-analyzer.css`.
+- **Verification:** Production Vite build passed. All 46 API, router, UI regression, worker and security tests passed. Desktop and 390px mobile previews were reviewed locally. No live SEO crawl was submitted.
+- **Production state:** No Cloudflare deployment, binding, secret, route or DNS changes were made. The previously observed SEO health endpoint reported `ready:false` because `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` are absent. Do not describe deep audits as production-ready until that is resolved and verified.
+- **Next step:** Review the resulting main commit and arrange a production deploy separately when authorized and when the missing secrets are configured.
