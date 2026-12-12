@@ -33,7 +33,22 @@ No tool is considered complete merely because code exists or a card appears on t
 9. **Update documentation and handoff:** record what changed, files/commit, tests, live verification, limitations, dependencies and next step in this README and the module docs.
 10. **Move to the next tool only after the current tool's checks pass.** If a test or deployment fails, stop, diagnose and fix it; do not mark it complete.
 
-## 3. Homepage truthfulness is a release requirement
+## 3. Mandatory UX/UI quality standard — every tool
+
+Every TargetBud tool must be powerful and genuinely useful while remaining simple to understand. A technically correct feature is not complete if users cannot easily discover, understand or use it.
+
+- **Clarity first:** use plain-language titles, labels, instructions and action names. Explain specialist terms and metrics in concise, beginner-friendly language; show examples or sensible defaults when they help.
+- **Simple workflows:** make the primary task obvious. Group related inputs, use a logical order, avoid unnecessary fields, clutter, jargon, and confusing navigation. Keep advanced controls out of the way until needed.
+- **Clear outcomes:** explain what the result means and what the user can do next. Make important outputs easy to scan; provide copy, download or export actions when genuinely useful and implemented.
+- **Complete interaction states:** design helpful empty, loading, success, validation, no-data, offline, rate-limit and error states as applicable. Never leave users guessing whether an action worked.
+- **Consistent design:** reuse TargetBud's visual language, components, spacing, typography, buttons, forms and feedback patterns across tools. Do not make each tool feel like a different product.
+- **Responsive and accessible:** design mobile-first and verify phone, tablet and desktop layouts. Use readable text, sufficient contrast, clear focus states, keyboard-operable controls, labels and accessible feedback.
+- **Trust and transparency:** explain required inputs, calculations, data sources, freshness, privacy implications and limitations where relevant. Do not disguise unavailable features or show misleading sample/live results.
+- **UX acceptance test for every tool/change:** walk through the complete user journey as a first-time beginner; test mobile layouts, keyboard navigation, labels, validation, empty/error/success states and all primary actions. Fix confusing or broken interactions before release. Include these checks in the same build/upgrade/test loop as functional, security and deployment tests.
+
+A tool passes only when it is both functionally verified and easy for its intended user to understand and complete the main task.
+
+## 4. Homepage truthfulness is a release requirement
 
 The homepage, tool directory, cards, tool pages, metadata, FAQs and guides must always describe the product as it exists today—not the roadmap or intended future.
 
@@ -47,7 +62,7 @@ The homepage, tool directory, cards, tool pages, metadata, FAQs and guides must 
 - Display data source, timestamp/freshness and provider attribution where relevant. Do not imply Google ranking guarantees or official Google data where the source is a third-party estimate.
 - Recheck all claims whenever a feature, API, provider, quota, UI or data source changes.
 
-## 4. Integrations: phase them in after free-first capability
+## 5. Integrations: phase them in after free-first capability
 
 For each proposed integration, document:
 - Provider and exact feature it enables.
@@ -60,7 +75,7 @@ For each proposed integration, document:
 
 Start with integrations that are free and stable. Add limited-free integrations only when they materially improve the product, make the quota visible and prevent surprise charges. Never make core local/free features fail simply because an optional provider is disconnected.
 
-## 5. Development, release and safety rules
+## 6. Development, release and safety rules
 
 - Repository: `hariaahil/targetbud`; branch: `main` only. Work directly on `main`; no feature branches or pull requests unless the owner explicitly changes this rule.
 - `main` is the single source of truth.
@@ -72,7 +87,7 @@ Start with integrations that are free and stable. Add limited-free integrations 
 - No production deployment until the relevant checks pass. After deployment, verify the actual public URL and record the result. A successful build is not proof of a successful deployment.
 - Never claim success when a tool, browser session or deployment check is still pending.
 
-## 6. Mandatory handoff when a chat ends or context is limited
+## 7. Mandatory handoff when a chat ends or context is limited
 
 The README is the durable project handoff for another ChatGPT conversation, AI tool or developer. Update it at the end of each meaningful work session, especially before the chat reaches its context limit.
 
