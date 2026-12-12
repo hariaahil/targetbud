@@ -119,6 +119,18 @@ Do not paste secrets, private customer data, access tokens or personal informati
 ### Product workflow
 The authoritative free-first, test-after-every-change workflow is defined above. Follow it for every new tool and every upgrade. The owner wants to reach competitor-quality with free capabilities first, then add free integrations, then optional limited-free integrations only with transparent quotas/costs. Homepage claims must match verified capabilities exactly. Update this handoff before ending a work session or when chat context is running low.
 
+### SEO Analyzer blank-page repair — 2026-12-12
+
+- **Root causes found:** `SeoAnalyzer.jsx` evaluated effect dependency arrays referencing `audit` and `session` before their `useState` declarations, creating a temporal-dead-zone risk during render. `SeoCrawlJobs.jsx` also called an undeclared `setSchedules` when no user was signed in; its unused `createSchedule` handler referenced an undeclared `frequency` value.
+- **Fixes committed directly to `main`:**
+  - `b5b35b7c23baf4e8d24719c30391d3900944c200` — moved all SEO Analyzer state declarations before effects.
+  - `6525a6ecbdd732df205cbf2a105185f4e6104260` — removed the invalid schedule setter call and unused broken schedule handler. Recurring crawl schedules remain unavailable in the UI and must not be advertised as enabled.
+  - `f4d5220e601ca76764be375047cf09d519fd0e79` — added `src/api/seo-ui-regression.test.js` covering state-before-effects ordering and the broken crawl-schedule references.
+- **CI:** GitHub Actions run `48935826478` (run #216) completed successfully. All steps passed: dependency installation, SEO API unit tests (including the new UI regression tests), API syntax checks, dependency security audit, production Vite build, and Cloudflare Worker bundle/config validation.
+- **Public browser verification:** `https://seo.targetbud.com/` was rechecked in a fresh browser session after the code changes. The SEO Analyzer rendered (not blank), with the URL field, Analyze button, page-limit and crawl-depth controls visible. No uncaught exceptions, unhandled promise rejections or console errors were observed in the final clean-session check. No URL was submitted and no crawl/API action was triggered.
+- **Observed diagnostic:** an earlier load during the same browser verification was blank and reported `ReferenceError: setSchedules is not defined`. Subsequent reloads and the final clean session rendered normally. The source-level fix and green CI cover both this defect and the effect/state initialization ordering.
+- **Next action:** continue with the next basic tool only after confirming the current public SEO Analyzer remains stable; keep the first-time user flow, mobile layout, empty/error states and accessibility in the acceptance checklist. Do not claim recurring crawl scheduling is available.
+
 ### Latest completed work: two browser-based marketing tools
 
 Repository: `hariaahil/targetbud`  
