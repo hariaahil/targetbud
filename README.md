@@ -130,6 +130,7 @@ The authoritative free-first, test-after-every-change workflow is defined above.
 - **Public browser verification:** `https://seo.targetbud.com/` was rechecked in a fresh browser session after the code changes. The SEO Analyzer rendered (not blank), with the URL field, Analyze button, page-limit and crawl-depth controls visible. No uncaught exceptions, unhandled promise rejections or console errors were observed in the final clean-session check. No URL was submitted and no crawl/API action was triggered.
 - **Observed diagnostic:** an earlier load during the same browser verification was blank and reported `ReferenceError: setSchedules is not defined`. Subsequent reloads and the final clean session rendered normally. The source-level fix and green CI cover both this defect and the effect/state initialization ordering.
 - **Next action:** continue with the next basic tool only after confirming the current public SEO Analyzer remains stable; keep the first-time user flow, mobile layout, empty/error states and accessibility in the acceptance checklist. Do not claim recurring crawl scheduling is available.
+- **Mobile UX verification:** public page passed a read-only 390×844 CSS-pixel check on 2026-12-12. URL field and Analyze button were visible; page-limit and crawl-depth controls were stacked and readable; document width matched viewport (390px, zero horizontal overflow); no console errors, uncaught exceptions or unhandled rejections. The form was not submitted and no crawl was started.
 
 ### Latest completed work: two browser-based marketing tools
 
