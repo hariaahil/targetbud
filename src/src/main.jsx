@@ -1,4 +1,4 @@
-import React,{useEffect,useState}from"react";import{createClient}from"@supabase/supabase-js";import"./style.css";import SiteForgeAIBuilder from "./SiteForgeAIBuilder.jsx";
+import React,{useEffect,useState}from"react";import{createClient}from"@supabase/supabase-js";import SiteForgeAIBuilder from "./SiteForgeAIBuilder.jsx";
 const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,db=url&&key?createClient(url,key):null;
 function safeStorageGet(key){try{return window.localStorage.getItem(key)}catch{return null}}
 function safeStorageSet(key,value){try{window.localStorage.setItem(key,value)}catch{}}

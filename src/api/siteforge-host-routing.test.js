@@ -48,3 +48,11 @@ test("SiteForge entrypoint catches import and render failures with debug-only de
   assert.match(source, /new URLSearchParams\(window\.location\.search\)\.get\("debug"\) === "1"/);
   assert.match(source, /import\("\.\/src\/main\.jsx"\)/);
 });
+
+
+test("SiteForge panel stylesheet is loaded by the host entrypoint, not the lazy app chunk", async () => {
+  const app = await readFile(resolve(here, "../src/main.jsx"), "utf8");
+  const entry = await readFile(resolve(here, "../targetbud-entry.jsx"), "utf8");
+  assert.doesNotMatch(app, /import["']\.\/style\.css["']/);
+  assert.match(entry, /import ["']\.\/src\/style\.css["']/);
+});
