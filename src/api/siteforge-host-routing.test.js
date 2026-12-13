@@ -1,5 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+
+const here = dirname(fileURLToPath(import.meta.url));
 import { getAppForHost } from "../siteforge-host-routing.js";
 
 test("routes the new public SiteForge domain to SiteForge", () => {
