@@ -18,3 +18,10 @@ test("keeps the TargetBud apex and www domains on the marketing homepage", () =>
 test("normalizes case and a trailing DNS dot", () => {
   assert.equal(getAppForHost("SITE.TARGETBUD.COM."), "siteforge");
 });
+
+test("SiteForge host overrides TargetBud homepage metadata", async () => {
+  const source = await readFile(resolve(here, "../targetbud-entry.jsx"), "utf8");
+  assert.match(source, /SiteForge — AI Website Builder \| TargetBud/);
+  assert.match(source, /https:\/\/site\.targetbud\.com\//);
+  assert.match(source, /meta\[name="description"\]/);
+});

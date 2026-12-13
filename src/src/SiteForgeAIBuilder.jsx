@@ -39,6 +39,9 @@ export default function SiteForgeAIBuilder({ db, active, onApplied }) {
   }
 
   async function loadSessions() {
+    setCurrentId("");
+    setMessages([]);
+    setPendingPatch(null);
     setLoading(true);
     setError("");
     try {
