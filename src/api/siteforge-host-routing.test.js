@@ -56,3 +56,14 @@ test("SiteForge panel stylesheet is loaded by the host entrypoint, not the lazy 
   assert.doesNotMatch(app, /import["']\.\/style\.css["']/);
   assert.match(entry, /import ["']\.\/src\/style\.css["']/);
 });
+
+
+test("Vercel serves SiteForge client routes through the SPA entry without rewriting API or assets", async () => {
+  const config = JSON.parse(await readFile(resolve(here, "../vercel.json"), "utf8"));
+  const sources = (config.rewrites || []).map((rewrite) => rewrite.source);
+  for (const route of ["/templates", "/signup", "/login", "/dashboard", "/builder/:path*", "/preview/:path*", "/site/:path*"]) {
+    assert.ok(sources.includes(route), `Missing SPA rewrite for ${route}`);
+  }
+  assert.ok(!sources.some((route) => route.startsWith("/api/")));
+  assert.ok(!sources.some((route) => route.startsWith("/assets/")));
+});
