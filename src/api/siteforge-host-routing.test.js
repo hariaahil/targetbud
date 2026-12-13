@@ -6,6 +6,7 @@ import { dirname, resolve } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
 import { getAppForHost } from "../siteforge-host-routing.js";
+import { chooseStore } from "../src/siteforge-store-routing.js";
 
 test("routes the new public SiteForge domain to SiteForge", () => {
   assert.equal(getAppForHost("site.targetbud.com"), "siteforge");
@@ -75,4 +76,20 @@ test("public storefront grants expose only display fields and keep internal prod
   assert.match(sql, /GRANT SELECT \(id, tenant_id, store_id, title, description, images, seo, status\)[\s\S]*?public\.products TO anon/);
   assert.match(sql, /GRANT SELECT \(id, tenant_id, product_id, title, price_minor, is_default\)[\s\S]*?public\.product_variants TO anon/);
   assert.doesNotMatch(sql, /GRANT SELECT \([^)]*cost_minor/i);
+});
+
+
+test("builder deep links select the requested website rather than the first workspace", () => {
+  const stores = [{ id: "store-a" }, { id: "store-b" }];
+  assert.equal(chooseStore(stores, "store-b", "store-a").id, "store-b");
+  assert.equal(chooseStore(stores, null, "store-b").id, "store-b");
+  assert.equal(chooseStore(stores, null, null).id, "store-a");
+  assert.equal(chooseStore(stores, "missing-store", "store-a"), null);
+  assert.equal(chooseStore([], null, null), null);
+});
+
+test("unauthenticated builder access returns to the requested builder after login", async () => {
+  const source = await readFile(resolve(here, "../src/main.jsx"), "utf8");
+  assert.match(source, /go\("\/login\?next="\+encodeURIComponent\(path\)\)/);
+  assert.match(source, /next&&next\.startsWith\("\/builder\/"\)\?next:"\/dashboard"/);
 });
