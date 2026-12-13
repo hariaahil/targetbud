@@ -269,7 +269,8 @@ export default async function handler(req, res) {
   }
 
   const attempts = [];
-  const modelQueue = ["openrouter/free"];
+  const discoveredModels = await discoverFreeModels();
+  const modelQueue = [...discoveredModels, "openrouter/free"];
   let result = null;
   let lastError = null;
   for (const model of modelQueue) {
@@ -341,7 +342,7 @@ export default async function handler(req, res) {
   if (assistantInsertError) return res.status(500).json({ error: "The AI reply was generated but could not be saved. Your prompt remains in the conversation." });
 
   const { error: updateError } = await db.from("siteforge_ai_sessions").update({
-    title: session.context_summary ? undefined : safeText(message, 100).slice(0, 100) || "AI website build",
+    ...(session.context_summary ? {} : { title: safeText(message, 100) || "AI website build" }),
     context_summary: contextSummary,
     context_state: contextState,
     last_message_at: new Date().toISOString(),
