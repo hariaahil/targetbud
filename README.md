@@ -591,7 +591,7 @@ This section supersedes older SiteForge-centric product descriptions below where
 - TargetBud is the parent digital-marketing tools platform. The SEO Analyzer is the first standalone product at `https://seo.targetbud.com/`.
 - The parent website is `https://targetbud.com/`.
 - All tools are intended to be free to users for now. Initial monetization may use AdSense after policy/consent readiness. Do not introduce subscriptions, paid tiers or paywalls without a separate product decision.
-- SiteForge is no longer the active product direction. Preserve its historical source, data and infrastructure; do not route new users to it, delete it, or change its production environment as part of SEO Analyzer work.
+- SiteForge was reactivated by the owner on 2026-12-13 as the public website builder at `https://site.targetbud.com/`. Preserve its existing source, data and infrastructure; follow the SiteForge AI Builder handoff below for SiteForge-specific work. The SEO Analyzer remains a separate TargetBud product.
 - Keep all TargetBud code, including the SEO Analyzer and parent platform, directly on `main`. Do not create separate feature branches.
 
 ## User-approved execution order
@@ -793,3 +793,56 @@ After the secrets exist, run the verified production deploy from `src/` using `n
 - **Verification:** Production Vite build passed. All 46 API, router, UI regression, worker and security tests passed. Desktop and 390px mobile previews were reviewed locally. No live SEO crawl was submitted.
 - **Production state:** No Cloudflare deployment, binding, secret, route or DNS changes were made. The previously observed SEO health endpoint reported `ready:false` because `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` are absent. Do not describe deep audits as production-ready until that is resolved and verified.
 - **Next step:** Review the resulting main commit and arrange a production deploy separately when authorized and when the missing secrets are configured.
+
+
+---
+
+## CURRENT WORK HANDOFF — SiteForge AI Website Builder (2026-12-13)
+
+This handoff records the owner's explicit reactivation of SiteForge. It supersedes older README statements that SiteForge is paused or no longer active. SiteForge is the public website builder at **https://site.targetbud.com/**. TargetBud remains the parent digital-marketing platform at **https://targetbud.com/**, and the SEO Analyzer remains separate.
+
+### Repository and release state
+
+- Repository: `hariaahil/targetbud`; branch: `main` only.
+- Latest main commit: `46f6a13c8201f12e390a10ba15b826abb78cf9d3`.
+- GitHub Actions validation run #230 (`49055154570`) passed: unit tests, API syntax checks, dependency security audit, Vite production build, and Cloudflare Worker bundle/config validation.
+- Vercel project: `siteforge-admin` (`prj_Z31WuuF4YXrWWlldPHuqyvoxeJVG`), latest deployment for the latest commit is READY and aliases include `site.targetbud.com` and `siteforge.targetbud.com`.
+- Vercel project domain `site.targetbud.com` is verified. Cloudflare DNS record is CNAME `site.targetbud.com -> cname.vercel-dns.com`, DNS-only (not proxied).
+- Browser verification on 2026-12-13 confirmed the public page renders SiteForge content, correct SiteForge title/description/Open Graph metadata and canonical `https://site.targetbud.com/`; no runtime errors were observed. This read-only check did not sign in. The signed-in editor journey is not yet browser-verified.
+
+### Implemented and verified
+
+1. **Host routing:** `src/targetbud-entry.jsx` routes `site.targetbud.com` and the legacy `siteforge.targetbud.com` hostname to `src/src/main.jsx`. The TargetBud apex and `www` remain on the digital-marketing homepage. SiteForge metadata is overridden per hostname.
+2. **Multi-site workspace:** `src/src/main.jsx` now preserves existing website entries when a new site is created and offers a `Create another website` action. There is no hard-coded site-count cap in this flow; storage, hosting and fair-use limits still apply.
+3. **AI assistant UI:** `src/src/SiteForgeAIBuilder.jsx` is mounted inside the signed-in website editor. It provides saved conversations, new chats, continuation in a new chat, a prompt composer, provider status and a review/apply action for generated website designs.
+4. **AI endpoint:** `src/server/api/siteforge-ai.js`, dispatched by `src/api/[...route].js`, authenticates the signed-in user and scopes session/store queries through Supabase RLS. User prompts are saved before inference so work is not lost when a model is unavailable.
+5. **Free-only routing:** OpenRouter is configured to try coding-oriented models discovered from its live catalogue only when model IDs end in `:free` and both prompt/completion pricing are zero; it then falls back to `openrouter/free`. Account-wide quota errors stop retries to avoid burning more daily requests. Paid models are never selected.
+6. **Context continuity:** the AI session stores a durable summary and task state, provider attempts, last model and pending site patch. Messages are persisted. A new chat can be seeded from the previous conversation's saved summary/state so another model can continue.
+7. **Safe website patching:** the model returns structured page/section data, not executable HTML/JavaScript. The user must explicitly review and apply it. Existing matching-page sections are hidden rather than deleted; generated sections remain draft and are not published automatically.
+8. **Database:** `src/supabase/siteforge-ai-context.sql` documents the applied additive schema. Tables `siteforge_ai_sessions` and `siteforge_ai_messages` exist with RLS enabled and tenant-scoped policies. Write access is restricted to tenant roles `owner`, `admin`, and `manager`; read access is tenant-member scoped.
+
+### Current blocker — OpenRouter key not configured
+
+- The production `siteforge-admin` Vercel project currently has `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`, but no `OPENROUTER_API_KEY`.
+- Live check: `GET https://site.targetbud.com/api/siteforge-ai` returns HTTP 200 with `configured: false`.
+- **Owner action:** create an OpenRouter API key and add it as an encrypted Vercel environment variable named `OPENROUTER_API_KEY` for the `siteforge-admin` project (Production, Preview and Development as appropriate). Do not paste the key into Git, README or chat.
+- Until that secret is configured, the UI correctly reports that the AI provider is not connected; prompts can be saved but inference cannot run. No real AI generation or authenticated editor flow has been claimed as tested.
+- OpenRouter's current free plan documents 25+ free models, four free providers and a 50-request/day limit. Free model variants are rate-limited. Do not describe this as unlimited AI. See https://openrouter.ai/pricing and https://openrouter.ai/openrouter/free/.
+- Current fallback is across eligible free models on OpenRouter. A second direct provider (for example, Groq) is not yet enabled; only add one after confirming the account can be restricted to free usage and that no paid tier can be used accidentally.
+
+### Important scope and safety boundaries
+
+- This phase is an AI website-content/section generator integrated into SiteForge's existing visual builder. It is **not yet** a full autonomous coding agent, terminal, arbitrary repository editor, cloud sandbox or automatic deployment agent.
+- Do not add paid inference, credits or usage-based providers without explicit owner approval.
+- Keep provider secrets server-side; never expose them in `VITE_*` variables or browser code.
+- Keep generated content in draft state until the user approves it. Never auto-publish.
+- Preserve tenant isolation, Supabase RLS, existing SiteForge stores/pages/products, TargetBud homepage and SEO Analyzer.
+- Continue on `main` only. Inspect the current main commit before editing and test each addition/upgrade before proceeding.
+
+### Next action
+
+1. Owner adds `OPENROUTER_API_KEY` to the `siteforge-admin` Vercel project.
+2. Verify `GET /api/siteforge-ai` reports `configured: true`.
+3. Sign in with a test account and test: create a second website, create/load a chat, send a prompt, force a model-level failure to verify free-model fallback, start a continuation chat, apply a generated patch, and confirm the page remains draft.
+4. Test tenant isolation using two separate test users/tenants. Verify one tenant cannot read or write another tenant's sessions/messages.
+5. Only after these pass, add and test another genuinely free provider as an independent fallback. Update this handoff after every meaningful change.
