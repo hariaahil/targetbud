@@ -30,3 +30,21 @@ test("SiteForge host overrides TargetBud homepage metadata", async () => {
   assert.match(source, /https:\/\/site\.targetbud\.com\//);
   assert.match(source, /meta\[name="description"\]/);
 });
+
+
+test("SiteForge builder exports a component and safely handles unavailable browser storage", async () => {
+  const source = await readFile(resolve(here, "../src/main.jsx"), "utf8");
+  assert.match(source, /export default App;/);
+  assert.match(source, /function safeStorageGet/);
+  assert.match(source, /function safeStorageSet/);
+  assert.match(source, /function safeStorageRemove/);
+  assert.equal([...source.matchAll(/localStorage\./g)].length, 3);
+  assert.doesNotMatch(source, /createRoot/);
+});
+
+test("SiteForge entrypoint catches import and render failures with debug-only details", async () => {
+  const source = await readFile(resolve(here, "../targetbud-entry.jsx"), "utf8");
+  assert.match(source, /SiteForgeErrorBoundary/);
+  assert.match(source, /new URLSearchParams\(window\.location\.search\)\.get\("debug"\) === "1"/);
+  assert.match(source, /import\("\.\/src\/main\.jsx"\)/);
+});

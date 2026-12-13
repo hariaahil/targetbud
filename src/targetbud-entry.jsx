@@ -5,6 +5,38 @@ import { getAppForHost } from "./siteforge-host-routing.js";
 
 const root = document.getElementById("root");
 
+function siteForgeFailure(error) {
+  const debug = new URLSearchParams(window.location.search).get("debug") === "1";
+  const detail = error instanceof Error
+    ? `${error.name}: ${error.message}`
+    : String(error || "Unknown error");
+  return (
+    <main role="alert" data-siteforge-error={error?.name || "Error"} style={{ padding: 32, fontFamily: "sans-serif" }}>
+      <h1>SiteForge is temporarily unavailable</h1>
+      <p>{debug ? detail : "Please refresh the page. If the problem continues, try again later."}</p>
+    </main>
+  );
+}
+
+class SiteForgeErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  componentDidCatch(error, info) {
+    console.error("SiteForge render failed", error, info);
+  }
+
+  render() {
+    return this.state.error ? siteForgeFailure(this.state.error) : this.props.children;
+  }
+}
+
 if (getAppForHost(window.location.hostname) === "siteforge") {
   document.title = "SiteForge — AI Website Builder | TargetBud";
   const description = document.querySelector('meta[name="description"]');
@@ -15,15 +47,24 @@ if (getAppForHost(window.location.hostname) === "siteforge") {
   if (ogTitle) ogTitle.setAttribute("content", "SiteForge — AI Website Builder");
   const ogDescription = document.querySelector('meta[property="og:description"]');
   if (ogDescription) ogDescription.setAttribute("content", "Create and manage websites with SiteForge's AI-powered website builder.");
-  import("./src/main.jsx").catch((error) => {
-    console.error("SiteForge failed to load", error);
-    createRoot(root).render(
-      <main role="alert" style={{ padding: 32, fontFamily: "sans-serif" }}>
-        <h1>SiteForge is temporarily unavailable</h1>
-        <p>Please refresh the page. If the problem continues, try again later.</p>
-      </main>
-    );
-  });
+
+  import("./src/main.jsx")
+    .then(({ default: SiteForgeApp }) => {
+      if (typeof SiteForgeApp !== "function") {
+        throw new Error("SiteForge entry did not export a React component.");
+      }
+      createRoot(root).render(
+        <React.StrictMode>
+          <SiteForgeErrorBoundary>
+            <SiteForgeApp />
+          </SiteForgeErrorBoundary>
+        </React.StrictMode>
+      );
+    })
+    .catch((error) => {
+      console.error("SiteForge failed to load", error);
+      createRoot(root).render(siteForgeFailure(error));
+    });
 } else {
   createRoot(root).render(
     <React.StrictMode>
