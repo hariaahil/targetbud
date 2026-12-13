@@ -67,3 +67,12 @@ test("Vercel serves SiteForge client routes through the SPA entry without rewrit
   assert.ok(!sources.some((route) => route.startsWith("/api/")));
   assert.ok(!sources.some((route) => route.startsWith("/assets/")));
 });
+
+
+test("public storefront grants expose only display fields and keep internal product cost private", async () => {
+  const sql = await readFile(resolve(here, "../supabase/siteforge-public-content-column-grants.sql"), "utf8");
+  assert.match(sql, /GRANT SELECT \(id, tenant_id, name, slug, status, theme_config\)[\s\S]*?public\.stores TO anon/);
+  assert.match(sql, /GRANT SELECT \(id, tenant_id, store_id, title, description, images, seo, status\)[\s\S]*?public\.products TO anon/);
+  assert.match(sql, /GRANT SELECT \(id, tenant_id, product_id, title, price_minor, is_default\)[\s\S]*?public\.product_variants TO anon/);
+  assert.doesNotMatch(sql, /GRANT SELECT \([^)]*cost_minor/i);
+});
