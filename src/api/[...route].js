@@ -14,6 +14,7 @@ const handlers = {
   "seo-suite": () => import("../server/api/seo-suite.js"),
   "seo-tracking": () => import("../server/api/seo-tracking.js"),
   serp: () => import("../server/api/serp.js"),
+  "siteforge-ai": () => import("../server/api/siteforge-ai.js"),
   technical: () => import("../server/api/technical.js")
 };
 
