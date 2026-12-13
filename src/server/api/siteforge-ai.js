@@ -164,6 +164,7 @@ async function requestOpenRouter(apiKey, model, messages) {
     const message = safeText(data?.error?.message || data?.message || response.statusText, 500);
     const error = new Error(message || "OpenRouter request failed");
     error.status = response.status;
+    error.provider = safeText(data?.error?.metadata?.provider_name || data?.error?.metadata?.provider, 80);
     throw error;
   }
   const content = data?.choices?.[0]?.message?.content;
@@ -171,10 +172,11 @@ async function requestOpenRouter(apiKey, model, messages) {
   return { content, model: data?.model || model, usage: data?.usage || null };
 }
 
-function isAccountQuotaError(error) {
-  return error?.status === 402 || (
-    error?.status === 429 && /daily|account|free plan|requests per day|account limit/i.test(error.message || "")
-  );
+export function isAccountQuotaError(error) {
+  if (error?.status === 402) return true;
+  if (error?.status !== 429) return false;
+  if (error.provider || /provider/i.test(error.message || "")) return false;
+  return /daily|account|free plan|requests per day|account limit|rate limit|quota/i.test(error.message || "");
 }
 
 function buildSystemPrompt(session, active) {

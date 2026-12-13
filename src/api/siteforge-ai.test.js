@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseAssistantPayload, sanitizeSitePatch, selectFreeModelCandidates } from "../server/api/siteforge-ai.js";
+import { isAccountQuotaError, parseAssistantPayload, sanitizeSitePatch, selectFreeModelCandidates } from "../server/api/siteforge-ai.js";
 
 test("free model discovery excludes paid and non-chat model entries", () => {
   const models = [
@@ -45,4 +45,10 @@ test("non-JSON model output remains usable as a normal assistant reply", () => {
   const payload = parseAssistantPayload("I can help you build a bakery website.");
   assert.equal(payload.reply, "I can help you build a bakery website.");
   assert.equal(payload.sitePatch, null);
+});
+
+test("global free quota errors stop retries but provider-specific limits can fall back", () => {
+  assert.equal(isAccountQuotaError({ status: 429, message: "Daily free request limit exceeded" }), true);
+  assert.equal(isAccountQuotaError({ status: 429, provider: "provider-a", message: "Rate limit reached" }), false);
+  assert.equal(isAccountQuotaError({ status: 503, message: "Provider unavailable" }), false);
 });
