@@ -183,7 +183,7 @@ export function isAccountQuotaError(error) {
   if (error?.status === 402) return true;
   if (error?.status !== 429) return false;
   if (error.provider || /provider/i.test(error.message || "")) return false;
-  return /daily limit|account quota|free plan quota|requests per day|account limit|insufficient credits|quota exceeded/i.test(error.message || "");
+  return /daily free request limit|free request limit|daily limit|account quota|free plan quota|requests per day|account limit|insufficient credits|quota exceeded/i.test(error.message || "");
 }
 
 function buildSystemPrompt(session, active) {
