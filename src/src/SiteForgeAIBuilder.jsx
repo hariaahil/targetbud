@@ -5,7 +5,7 @@ const SECTION_TYPES = new Set([
   "gallery", "testimonials", "faq", "cta", "contact", "products", "footer"
 ]);
 
-export default function SiteForgeAIBuilder({ db, active, onApplied }) {
+export default function SiteForgeAIBuilder({ db, active, initialPrompt = "", onInitialPromptHandled, onApplied }) {
   const [sessions, setSessions] = useState([]);
   const [currentId, setCurrentId] = useState("");
   const [messages, setMessages] = useState([]);
@@ -17,6 +17,7 @@ export default function SiteForgeAIBuilder({ db, active, onApplied }) {
   const [error, setError] = useState("");
   const [providerReady, setProviderReady] = useState(null);
   const [collapsed, setCollapsed] = useState(false);
+  const [initialPromptHandled, setInitialPromptHandled] = useState(false);
 
   const currentSession = sessions.find((item) => item.id === currentId) || null;
 
@@ -100,9 +101,20 @@ export default function SiteForgeAIBuilder({ db, active, onApplied }) {
     if (currentId) loadMessages(currentId);
   }, [currentId]);
 
-  async function sendMessage(event) {
+  useEffect(() => {
+    if (!initialPrompt || initialPromptHandled || !currentId || providerReady === null) return;
+    setInitialPromptHandled(true);
+    onInitialPromptHandled?.();
+    if (providerReady) {
+      sendMessage(null, initialPrompt);
+    } else {
+      setPrompt(initialPrompt);
+    }
+  }, [initialPrompt, initialPromptHandled, currentId, providerReady]);
+
+  async function sendMessage(event, overrideText) {
     event?.preventDefault();
-    const text = prompt.trim();
+    const text = (overrideText ?? prompt).trim();
     if (!text || busy) return;
     setBusy(true);
     setError("");
