@@ -127,7 +127,7 @@ export function isSensitiveField(meta = {}) {
   const type = String(meta.type || "").toLowerCase();
   const descriptor = [
     meta.name, meta.id, meta.autocomplete, meta.placeholder, meta.ariaLabel
-  ].filter(Boolean).join(" ").toLowerCase();
+  ].filter(Boolean).join(" ").toLowerCase().replace(/[_-]+/g, " ");
 
   if (["password", "hidden", "file", "email", "tel"].includes(type)) return true;
   return /\b(password|passcode|secret|token|otp|one[\s._-]*time[\s._-]*code|verification[\s._-]*code|credit[\s._-]*card|cc[\s._-]*number|cvv|cvc|ssn|social[\s._-]*security|bank|routing|account[\s._-]*number|email|phone|telephone)\b/i.test(descriptor);
