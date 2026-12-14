@@ -6,7 +6,7 @@ import { z } from "zod";
 import { BrowserSession } from "./browser-session.js";
 import { AuthHandler } from "./auth.js";
 import { handleTestTokenRequest, renderHome, resolveTestToken } from "./test-token.js";
-import { buildProtectedResourceMetadata, isProtectedResourceMetadataPath } from "./oauth-metadata.js";
+import { BROWSER_MCP_SCOPES, buildProtectedResourceMetadata, isProtectedResourceMetadataPath } from "./oauth-metadata.js";
 
 export { BrowserSession };
 
@@ -212,7 +212,7 @@ function registerProtectedTool(server, name, options, handler) {
     _meta: {
       ...(options?._meta || {}),
       securitySchemes: [
-        { type: "oauth2", scopes: ["mcp:read", "mcp:write"] }
+        { type: "oauth2", scopes: BROWSER_MCP_SCOPES }
       ]
     }
   }, async (args, context) => {
@@ -341,8 +341,8 @@ const oauthProvider = new OAuthProvider({
     resource: env.MCP_RESOURCE,
     authorization_servers: [new URL(env.MCP_RESOURCE).origin]
   },
-  scopesSupported: ["mcp:read", "mcp:write", "offline_access"],
-  requiredScopes: ["mcp:read", "mcp:write"],
+  scopesSupported: [...BROWSER_MCP_SCOPES, "offline_access"],
+  requiredScopes: BROWSER_MCP_SCOPES,
   clientIdMetadataDocumentEnabled: true,
   resolveExternalToken: resolveTestToken
 });
