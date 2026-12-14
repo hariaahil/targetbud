@@ -6,6 +6,7 @@ import { z } from "zod";
 import { BrowserSession } from "./browser-session.js";
 import { AuthHandler } from "./auth.js";
 import { handleTestTokenRequest, renderHome, resolveTestToken } from "./test-token.js";
+import { buildProtectedResourceMetadata, isProtectedResourceMetadataPath } from "./oauth-metadata.js";
 
 export { BrowserSession };
 
@@ -346,18 +347,13 @@ const oauthProvider = new OAuthProvider({
 export default {
   fetch(request, runtimeEnv, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === "/.well-known/oauth-protected-resource" && request.method === "GET") {
-      return Response.json({
-        resource: runtimeEnv.MCP_RESOURCE,
-        authorization_servers: [url.origin],
-        scopes_supported: ["mcp:read", "mcp:write"],
-        bearer_methods_supported: ["header"]
-      }, {
+    if (request.method === "GET" && isProtectedResourceMetadataPath(url.pathname, runtimeEnv.MCP_RESOURCE)) {
+      return Response.json(buildProtectedResourceMetadata(runtimeEnv.MCP_RESOURCE), {
         headers: { "Cache-Control": "public, max-age=300" }
       });
     }
 
-    if (url.pathname === "/health" && request.method === "GET") {
+    if (url.pathname === "/health"    if (url.pathname === "/health" && request.method === "GET") {
       return Response.json({
         ok: true,
         service: "TargetBud Browser MCP",
