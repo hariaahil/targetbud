@@ -56,3 +56,38 @@ The automated tests cover public URL validation, domain allowlisting, sensitive-
 ## V2 status
 
 This branch adds best-effort anonymous session partitioning and security regression tests without changing the production Worker or its public endpoint. Live interactive viewing, human handoff and a fully verified TargetBud account identity still require implementation and end-to-end validation before a V2 production release.
+
+
+## V2 local browser runtime
+
+V2 uses the V1 self-hosted Playwright + Chromium runtime. Cloudflare Browser Run is not used.
+
+### Runtime deployment and secrets
+
+The Worker calls the private runtime through the existing Cloudflare Tunnel. Configure these Worker secrets with the same values used by the runtime:
+
+- `TARGETBUD_BROWSER_TOKEN` — long random bearer secret.
+- `TARGETBUD_IDENTITY_SECRET` — at least 32 characters; HMAC signing secret.
+
+Set `LOCAL_BROWSER_URL` on the Worker to the private runtime origin. On the runtime host, copy `src/browser-runtime/.env.example` to `.env`, set both secrets, and set `PUBLIC_RUNTIME_URL` to the HTTPS Cloudflare Tunnel hostname. Keep the Docker port bound to loopback and expose it only through the authenticated tunnel.
+
+### Human takeover
+
+- `browser_handoff` pauses AI browser actions and returns a five-minute, unguessable live-view URL.
+- The live viewer refreshes browser frames and sends mouse/keyboard/text input to the same Playwright page.
+- `browser_resume` returns control to the AI on the same session.
+- While human control is active, AI browser actions are rejected.
+
+The live viewer is a lightweight screenshot-polling controller, not a low-latency video stream. The viewer URL is a bearer capability: share it only with the intended operator.
+
+### Runtime validation
+
+From `src/browser-runtime`:
+
+```sh
+npm install
+node --check server.js
+npm start
+```
+
+The Worker and runtime must use matching `TARGETBUD_IDENTITY_SECRET` and `BROWSER_RUNTIME_TOKEN` values. A V2 release is not ready until the runtime is deployed privately and end-to-end navigation, screenshot, handoff, human input, resume and isolation tests pass.
