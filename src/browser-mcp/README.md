@@ -39,7 +39,7 @@ Fallback Worker endpoint: https://targetbud-browser-mcp.thari6262.workers.dev/mc
 - Cloudflare Workers AI: GLM-4.7-Flash for the autonomous browser agent.
 - Cloudflare KV: OAuth state, pending authorization and failed-login throttling.
 
-The autonomous agent uses Cloudflare Workers AI; it does not need an OpenRouter key. ChatGPT custom MCP connections currently require a supported Business, Enterprise or Edu workspace with Developer Mode; Go accounts cannot add custom MCP servers. Other MCP clients that support Streamable HTTP and OAuth can connect to this endpoint.
+The autonomous agent uses Cloudflare Workers AI; it does not need an OpenRouter key. ChatGPT custom MCP connections are subject to the current plan, workspace-role and administrator-permission requirements documented by OpenAI. Other MCP clients that support Streamable HTTP and OAuth can connect to this endpoint.
 
 ## Free-tier limits
 
@@ -50,17 +50,22 @@ Cloudflare Browser Run Free currently includes 10 browser minutes per day and up
 The Worker publishes OAuth 2.1 authorization-server metadata at
 `/.well-known/oauth-authorization-server` and protected-resource metadata at both
 `/.well-known/oauth-protected-resource` and the RFC 9728 resource-path location
-`/.well-known/oauth-protected-resource/mcp`. It supports authorization code with PKCE S256,
-resource-bound tokens, refresh tokens, Dynamic Client Registration, and Client ID Metadata
-Documents. Protected browser tools advertise their OAuth scopes in MCP tool metadata.
+`/.well-known/oauth-protected-resource/mcp`. The resource metadata identifies the exact
+`https://browsermcp.targetbud.com/mcp` resource and its authorization-server issuer. The
+Cloudflare OAuth provider advertises RFC 9207 issuer identification and supports authorization
+code with PKCE S256, resource-bound access tokens, refresh tokens, CIMD and DCR. The provider
+is pinned to v1.3.0 for last-good CIMD metadata fallback during transient upstream failures.
+Protected browser tools advertise their OAuth scopes in MCP tool metadata.
 The owner must approve the requested scopes on the TargetBud authorization page using the
 private owner passcode. Never share that passcode with an MCP client.
 
-For ChatGPT, add the MCP endpoint and select OAuth authentication. ChatGPT then discovers
-the authorization server, registers or identifies its client, redirects the user to
-`/authorize`, and exchanges the returned authorization code for a resource-bound bearer
-token. The generated one-hour test API key is for Inspector/VS Code-style clients and is
-not a substitute for ChatGPT's OAuth linking flow.
+For ChatGPT, add `https://browsermcp.targetbud.com/mcp` and select OAuth authentication.
+When ChatGPT selects CIMD, its client ID is `https://chatgpt.com/oauth/client.json` and its
+stable redirect URI is `https://chatgpt.com/connector_platform_oauth_redirect`. The OAuth
+provider validates the client metadata document and redirect URI, returns the RFC 9207 `iss`
+parameter, and binds issued tokens to the MCP resource. DCR remains available as a fallback
+for clients that use dynamic registration. The generated one-hour test API key is for
+Inspector/VS Code-style clients and is not a substitute for ChatGPT's OAuth linking flow.
 
 ## Security controls
 
