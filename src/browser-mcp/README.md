@@ -10,7 +10,9 @@ A separate, cloud-hosted browser automation service for TargetBud. It does not m
 - Short-lived Live View links for manual login, MFA and CAPTCHA handling.
 - Browser usage and session status tools.
 
-MCP endpoint: https://targetbud-browser-mcp.thari6262.workers.dev/mcp
+MCP endpoint: https://browsermcp.targetbud.com/mcp
+
+Fallback Worker endpoint: https://targetbud-browser-mcp.thari6262.workers.dev/mcp
 
 ## Tools
 
