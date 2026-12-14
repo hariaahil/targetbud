@@ -3,7 +3,9 @@
   "name": "targetbud-siteforge",
   "main": "worker/siteforge.js",
   "compatibility_date": "2026-12-14",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "workers_dev": true,
   "preview_urls": true,
   "assets": {
@@ -14,5 +16,9 @@
   },
   "observability": {
     "enabled": true
+  },
+  "vars": {
+    "SUPABASE_URL": "https://essqrkverkwwznymhsms.supabase.co",
+    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzc3Fya3Zlcmt3d3pueW1oc21zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MDYyNDIsImV4cCI6MjExMjM4MjI0Mn0.8xPfq5hRRhk_6Gjc3QnMuVEwgrfnTTDcCxGxUtD8xak"
   }
 }
