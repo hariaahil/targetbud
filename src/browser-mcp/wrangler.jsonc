@@ -29,12 +29,6 @@
       "new_sqlite_classes": ["BrowserSession"]
     }
   ],
-  "kv_namespaces": [
-    {
-      "binding": "OAUTH_KV",
-      "id": "a47fce2676f9410fbaf349ebef317210"
-    }
-  ],
   "vars": {
     "MCP_RESOURCE": "https://browsermcp.targetbud.com/mcp"
   },

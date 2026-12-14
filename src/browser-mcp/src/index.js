@@ -1,18 +1,14 @@
 import { env } from "cloudflare:workers";
 import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler, getMcpAuthContext } from "agents/mcp/server";
-import { OAuthProvider } from "@cloudflare/workers-oauth-provider";
 import { z } from "zod";
 import { BrowserSession } from "./browser-session.js";
-import { AuthHandler } from "./auth.js";
-import { handleTestTokenRequest, renderHome, resolveTestToken } from "./test-token.js";
-import { BROWSER_MCP_SCOPES, buildProtectedResourceMetadata, isProtectedResourceMetadataPath } from "./oauth-metadata.js";
 
 export { BrowserSession };
 
-function authenticatedUserId() {
+function authenticatedUserId(fallbackUserId = "owner") {
   const auth = getMcpAuthContext();
-  return String(auth?.props?.userId || "owner");
+  return String(auth?.props?.userId || fallbackUserId);
 }
 
 async function callBrowser(action, args = {}, userId = authenticatedUserId()) {
@@ -206,68 +202,53 @@ function textResult(value) {
   };
 }
 
-function registerProtectedTool(server, name, options, handler) {
-  server.registerTool(name, {
-    ...options,
-    _meta: {
-      ...(options?._meta || {}),
-      securitySchemes: [
-        { type: "oauth2", scopes: BROWSER_MCP_SCOPES }
-      ]
-    }
-  }, async (args, context) => {
-    const auth = getMcpAuthContext();
-    const rawScopes = context?.http?.authInfo?.scopes || auth?.scope || auth?.props?.scopes || [];
-    const scopes = Array.isArray(rawScopes) ? rawScopes : String(rawScopes).split(/\s+/);
-    if (!scopes.includes("mcp:read") || !scopes.includes("mcp:write")) {
-      throw new Error("This action requires an OAuth grant containing mcp:read and mcp:write. Reconnect and approve both scopes.");
-    }
-    return handler(args, context);
-  });
+function registerPublicTool(server, name, options, handler) {
+  server.registerTool(name, options, handler);
 }
 
-function createServer() {
+function createServer(anonymousUserId = "owner") {
+  const call = (action, args = {}) => callBrowser(action, args, authenticatedUserId(anonymousUserId));
   const server = new McpServer({
     name: "TargetBud Browser MCP",
     version: "0.1.0"
   });
 
-  registerProtectedTool(server, "browser_navigate", {
+  registerPublicTool(server, "browser_navigate", {
     description: "Open a public website in your private cloud browser session.",
     inputSchema: { url: z.string().url().max(2048) }
-  }, async ({ url }) => textResult(await callBrowser("navigate", { url })));
+  }, async ({ url }) => textResult(await call("navigate", { url })));
 
-  registerProtectedTool(server, "browser_snapshot", {
+  registerPublicTool(server, "browser_snapshot", {
     description: "Read the current page title, URL, visible text and interactive elements.",
     inputSchema: {}
-  }, async () => textResult(await callBrowser("snapshot")));
+  }, async () => textResult(await call("snapshot")));
 
-  registerProtectedTool(server, "browser_click", {
+  registerPublicTool(server, "browser_click", {
     description: "Click a safe link or non-destructive control using a CSS or Playwright text selector. Submit, login, payment, publish, delete and send controls are blocked.",
     inputSchema: { selector: z.string().min(1).max(500) }
-  }, async ({ selector }) => textResult(await callBrowser("click", { selector })));
+  }, async ({ selector }) => textResult(await call("click", { selector })));
 
-  registerProtectedTool(server, "browser_fill", {
+  registerPublicTool(server, "browser_fill", {
     description: "Fill an ordinary non-sensitive field. Password, email, phone, payment, OTP and secret fields are blocked.",
     inputSchema: {
       selector: z.string().min(1).max(500),
       value: z.string().max(2000)
     }
-  }, async ({ selector, value }) => textResult(await callBrowser("fill", { selector, value })));
+  }, async ({ selector, value }) => textResult(await call("fill", { selector, value })));
 
-  registerProtectedTool(server, "browser_press", {
+  registerPublicTool(server, "browser_press", {
     description: "Press a navigation key. Enter is only allowed in a search input and cannot submit a form.",
     inputSchema: {
       selector: z.string().min(1).max(500),
       key: z.enum(["Tab", "Escape", "ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End", "PageDown", "PageUp", "Enter"])
     }
-  }, async ({ selector, key }) => textResult(await callBrowser("press", { selector, key })));
+  }, async ({ selector, key }) => textResult(await call("press", { selector, key })));
 
-  registerProtectedTool(server, "browser_screenshot", {
+  registerPublicTool(server, "browser_screenshot", {
     description: "Capture the current browser tab as a PNG screenshot.",
     inputSchema: {}
   }, async () => {
-    const result = await callBrowser("screenshot");
+    const result = await call("screenshot");
     return {
       content: [
         { type: "image", data: result.base64, mimeType: result.mimeType },
@@ -276,32 +257,27 @@ function createServer() {
     };
   });
 
-  registerProtectedTool(server, "browser_add_domains", {
+  registerPublicTool(server, "browser_add_domains", {
     description: "Explicitly allow additional public domains. This resets the browser session and reopens its last page; cookies and login state are lost, so add needed domains before manual login when possible.",
     inputSchema: { domains: z.array(z.string().min(3).max(253)).min(1).max(10) }
-  }, async ({ domains }) => textResult(await callBrowser("allow_domains", { domains })));
+  }, async ({ domains }) => textResult(await call("allow_domains", { domains })));
 
-  registerProtectedTool(server, "browser_live_view", {
-    description: "Create a private, short-lived Live View link so you can manually handle login, MFA or CAPTCHA. Treat the returned URL as a credential; it expires in five minutes.",
-    inputSchema: {}
-  }, async () => textResult(await callBrowser("live_view")));
-
-  registerProtectedTool(server, "browser_close", {
+  registerPublicTool(server, "browser_close", {
     description: "Close your cloud browser session and release its browser slot.",
     inputSchema: {}
-  }, async () => textResult(await callBrowser("close")));
+  }, async () => textResult(await call("close")));
 
-  registerProtectedTool(server, "browser_status", {
+  registerPublicTool(server, "browser_status", {
     description: "Check whether your private browser session is active.",
     inputSchema: {}
-  }, async () => textResult(await callBrowser("status")));
+  }, async () => textResult(await call("status")));
 
-  registerProtectedTool(server, "browser_usage", {
+  registerPublicTool(server, "browser_usage", {
     description: "Check current Cloudflare Browser Run session capacity and acquisition availability.",
     inputSchema: {}
-  }, async () => textResult(await callBrowser("usage")));
+  }, async () => textResult(await call("usage")));
 
-  registerProtectedTool(server, "browser_agent_run", {
+  registerPublicTool(server, "browser_agent_run", {
     description: "Run a multi-step autonomous browser task using Cloudflare Workers AI and your private Playwright session. Best for public research, page inspection and QA. It will not log in, submit forms, purchase, publish, delete or send messages.",
     inputSchema: {
       task: z.string().min(8).max(2000),
@@ -313,60 +289,43 @@ function createServer() {
       task,
       startUrl: start_url,
       maxSteps: max_steps || 6
-    }, authenticatedUserId());
+    }, authenticatedUserId(anonymousUserId));
     return textResult(result);
   });
 
   return server;
 }
 
-const mcpHandler = createMcpHandler(createServer);
+async function anonymousUserId(request) {
+  // No-auth clients have no verified user identity. Partition best-effort by
+  // Cloudflare's source IP and user agent, and keep authenticated owner sessions separate.
+  const identity = [
+    request.headers.get("CF-Connecting-IP") || "unknown",
+    request.headers.get("User-Agent") || "unknown"
+  ].join("\n");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity));
+  const fingerprint = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return "anonymous_" + fingerprint;
+}
 
-const oauthProvider = new OAuthProvider({
-  authorizeEndpoint: "/authorize",
-  tokenEndpoint: "/oauth/token",
-  clientRegistrationEndpoint: "/oauth/register",
-  apiRoute: "/mcp",
-  apiHandler: {
-    fetch(request, runtimeEnv, ctx) {
-      return mcpHandler(request, runtimeEnv, ctx);
-    }
-  },
-  defaultHandler: {
-    fetch(request, runtimeEnv, ctx) {
-      return AuthHandler.fetch(request, runtimeEnv, ctx);
-    }
-  },
-  resourceMetadata: {
-    resource: env.MCP_RESOURCE,
-    authorization_servers: [new URL(env.MCP_RESOURCE).origin]
-  },
-  scopesSupported: [...BROWSER_MCP_SCOPES, "offline_access"],
-  requiredScopes: BROWSER_MCP_SCOPES,
-  clientIdMetadataDocumentEnabled: true,
-  onError({ code, description, status, internal }) {
-    // Never log authorization codes, tokens, client assertions, passcodes, or request bodies.
-    console.error("[TargetBud Browser MCP OAuth]", JSON.stringify({
-      code,
-      description,
-      status,
-      category: internal?.category || "unknown",
-      reason: internal?.reason || "unknown",
-      detail: internal?.detail instanceof Error
-        ? { name: internal.detail.name, message: internal.detail.message }
-        : internal?.detail
-    }));
-  },
-  resolveExternalToken: resolveTestToken
-});
+async function handleAnonymousMcp(request, runtimeEnv, ctx) {
+  const userId = await anonymousUserId(request);
+  const handler = createMcpHandler(() => createServer(userId), {
+    allowedHostnames: ["browsermcp.targetbud.com"],
+    allowedOriginHostnames: ["chatgpt.com"]
+  });
+  return handler(request, runtimeEnv, ctx);
+}
 
 export default {
-  fetch(request, runtimeEnv, ctx) {
+  async fetch(request, runtimeEnv, ctx) {
     const url = new URL(request.url);
-    if (request.method === "GET" && isProtectedResourceMetadataPath(url.pathname, runtimeEnv.MCP_RESOURCE)) {
-      return Response.json(buildProtectedResourceMetadata(runtimeEnv.MCP_RESOURCE), {
-        headers: { "Cache-Control": "public, max-age=300" }
-      });
+    if (url.origin !== new URL(runtimeEnv.MCP_RESOURCE).origin) {
+      return new Response("MCP_RESOURCE does not match this Worker origin.", { status: 500 });
+    }
+
+    if (url.pathname === "/mcp") {
+      return handleAnonymousMcp(request, runtimeEnv, ctx);
     }
 
     if (url.pathname === "/health" && request.method === "GET") {
@@ -374,7 +333,7 @@ export default {
         ok: true,
         service: "TargetBud Browser MCP",
         transport: "streamable-http",
-        testTokenEnabled: Boolean(runtimeEnv.OAUTH_KV),
+        authenticationRequired: false,
         browser: "Cloudflare Browser Run",
         agentModel: "@cf/zai-org/glm-4.7-flash"
       }, {
@@ -383,17 +342,12 @@ export default {
     }
 
     if (url.pathname === "/" && request.method === "GET") {
-      return renderHome();
+      return new Response(
+        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>TargetBud Browser MCP</title></head><body><h1>TargetBud Browser MCP</h1><p>Public MCP endpoint: <a href=\"/mcp\">/mcp</a></p><p>Authentication: none. Browser sessions are anonymous and partitioned best-effort by source IP and user agent. Do not use this public service for private browsing or enter sensitive information.</p></body></html>",
+        { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }
+      );
     }
 
-    if (url.pathname === "/test-token") {
-      return handleTestTokenRequest(request, runtimeEnv);
-    }
-
-    const origin = url.origin;
-    if (origin !== new URL(runtimeEnv.MCP_RESOURCE).origin) {
-      return new Response("MCP_RESOURCE does not match this Worker origin.", { status: 500 });
-    }
-    return oauthProvider.fetch(request, runtimeEnv, ctx);
+    return new Response("Not found", { status: 404 });
   }
 };
