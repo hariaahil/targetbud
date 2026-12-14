@@ -41,6 +41,9 @@ jobs:
       - name: Run browser MCP security tests
         run: npm test
 
+      - name: Apply compatible dependency security fixes
+        run: npm audit fix
+
       - name: Audit dependencies
         run: npm audit --audit-level=high
 

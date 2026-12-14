@@ -130,7 +130,7 @@ export function isSensitiveField(meta = {}) {
   ].filter(Boolean).join(" ").toLowerCase();
 
   if (["password", "hidden", "file", "email", "tel"].includes(type)) return true;
-  return /\b(password|passcode|secret|token|otp|one.time.code|verification.code|credit.card|cc.number|cvv|cvc|ssn|social.security|bank|routing|account.number|email|phone|telephone)\b/i.test(descriptor);
+  return /\b(password|passcode|secret|token|otp|one[\s._-]*time[\s._-]*code|verification[\s._-]*code|credit[\s._-]*card|cc[\s._-]*number|cvv|cvc|ssn|social[\s._-]*security|bank|routing|account[\s._-]*number|email|phone|telephone)\b/i.test(descriptor);
 }
 
 export function isDangerousClick(meta = {}) {
