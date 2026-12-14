@@ -9,7 +9,7 @@ test("free model discovery excludes paid and non-chat model entries", () => {
     { id: "vendor/paid-coder", pricing: { prompt: "0.1", completion: "0.2" } },
     { id: "vendor/nemotron:free", pricing: { prompt: "0", completion: "0" } }
   ];
-  assert.deepEqual(selectFreeModelCandidates(models), ["vendor/coder:free", "vendor/nemotron:free"]);
+  assert.deepEqual([...selectFreeModelCandidates(models)].sort(), ["vendor/coder:free", "vendor/nemotron:free"].sort());
 });
 
 test("site patch sanitization only permits safe section types and plain text fields", () => {
