@@ -17,7 +17,7 @@ async function callBrowser(action, args = {}, userId = authenticatedUserId()) {
   const response = await stub.fetch("https://browser-session.internal/action", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action, args })
+    body: JSON.stringify({ action, args, userId })
   });
   const data = await response.json();
   if (!response.ok || !data.ok) throw new Error(data.error || "Browser action failed.");
@@ -214,7 +214,7 @@ function createServer(anonymousUserId = "owner") {
   });
 
   registerPublicTool(server, "browser_navigate", {
-    description: "Open a public website in your private cloud browser session.",
+    description: "Open a public website in your private local Playwright browser session.",
     inputSchema: { url: z.string().url().max(2048) }
   }, async ({ url }) => textResult(await call("navigate", { url })));
 
@@ -263,7 +263,7 @@ function createServer(anonymousUserId = "owner") {
   }, async ({ domains }) => textResult(await call("allow_domains", { domains })));
 
   registerPublicTool(server, "browser_close", {
-    description: "Close your cloud browser session and release its browser slot.",
+    description: "Close your local Playwright browser session and release its browser slot.",
     inputSchema: {}
   }, async () => textResult(await call("close")));
 
@@ -273,12 +273,12 @@ function createServer(anonymousUserId = "owner") {
   }, async () => textResult(await call("status")));
 
   registerPublicTool(server, "browser_usage", {
-    description: "Check current Cloudflare Browser Run session capacity and acquisition availability.",
+    description: "Check local Playwright runtime session capacity and availability.",
     inputSchema: {}
   }, async () => textResult(await call("usage")));
 
   registerPublicTool(server, "browser_agent_run", {
-    description: "Run a multi-step autonomous browser task using Cloudflare Workers AI and your private Playwright session. Best for public research, page inspection and QA. It will not log in, submit forms, purchase, publish, delete or send messages.",
+    description: "Run a multi-step autonomous browser task using Workers AI and your private local Playwright session. Best for public research, page inspection and QA. It will not log in, submit forms, purchase, publish, delete or send messages.",
     inputSchema: {
       task: z.string().min(8).max(2000),
       start_url: z.string().url().max(2048).optional(),
@@ -334,7 +334,7 @@ export default {
         service: "TargetBud Browser MCP",
         transport: "streamable-http",
         authenticationRequired: false,
-        browser: "Cloudflare Browser Run",
+        browser: "Local Playwright via Cloudflare Tunnel",
         agentModel: "@cf/zai-org/glm-4.7-flash"
       }, {
         headers: { "Cache-Control": "no-store" }
