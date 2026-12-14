@@ -139,7 +139,8 @@ export function isDangerousClick(meta = {}) {
   const label = [meta.text, meta.ariaLabel, meta.title].filter(Boolean).join(" ").trim();
 
   if (type === "submit" || role === "submit") return true;
-  return /\b(submit|pay|payment|purchase|buy now|add to cart|checkout|place order|delete|remove|send|transfer|publish|confirm|book now|sign in|log in|login|register|create account|subscribe|unsubscribe|cancel subscription|withdraw|place bid)\b/i.test(label);
+  if (meta.href && /\b(delete|remove|logout|signout|unsubscribe|cancel|payment|checkout|purchase|transfer|publish|submit)\b/i.test(String(meta.href))) return true;
+  return /\b(submit|pay|payment|purchase|buy now|add to cart|checkout|place order|delete|remove|send|transfer|publish|confirm|book now|sign in|log in|login|log out|logout|sign out|register|create account|subscribe|unsubscribe|cancel|save changes|update settings|apply changes|withdraw|place bid)\b/i.test(label);
 }
 
 export async function sha256Hex(value) {

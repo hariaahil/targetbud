@@ -61,6 +61,9 @@ test("destructive and authenticated controls are blocked", () => {
   assert.equal(isDangerousClick({ text: "Place order" }), true);
   assert.equal(isDangerousClick({ text: "Sign in" }), true);
   assert.equal(isDangerousClick({ text: "Delete account" }), true);
+  assert.equal(isDangerousClick({ text: "Save changes" }), true);
+  assert.equal(isDangerousClick({ text: "Log out" }), true);
+  assert.equal(isDangerousClick({ href: "/account/delete" }), true);
   assert.equal(isDangerousClick({ text: "Open menu" }), false);
   assert.equal(isDangerousClick({ text: "View pricing" }), false);
 });

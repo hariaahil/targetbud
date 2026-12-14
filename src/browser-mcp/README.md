@@ -51,7 +51,7 @@ Cloudflare Browser Run Free currently includes 10 browser minutes per day, up to
 - A per-session public-domain allowlist controls navigation and redirects; users or the agent must explicitly add additional domains.
 - A Playwright request route checks every browser request, including redirects and subresources.
 - Password, email, phone, payment, OTP, token and secret fields cannot be filled by MCP tools.
-- Submit, login, payment, purchase, publish, delete, send and transfer controls are blocked.
+- Submit, login, payment, purchase, publish, delete, send, transfer, logout and settings-save controls are blocked.
 - No arbitrary JavaScript or raw CDP execution is exposed.
 - Website content is treated as untrusted input by the autonomous agent.
 - Live View URLs are short-lived credentials and must not be shared.
