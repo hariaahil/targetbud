@@ -16,6 +16,7 @@ MCP endpoint: https://targetbud-browser-mcp.thari6262.workers.dev/mcp
 
 - browser_navigate — open a public website.
 - browser_snapshot — read the current page and its interactive elements.
+- browser_add_domains — explicitly allow additional public domains; resets the session and clears cookies/login state.
 - browser_click — click safe links and non-destructive controls.
 - browser_fill — fill ordinary, non-sensitive fields.
 - browser_press — use navigation keys; Enter is restricted to search inputs.
@@ -34,11 +35,11 @@ MCP endpoint: https://targetbud-browser-mcp.thari6262.workers.dev/mcp
 - Cloudflare Workers AI: GLM-4.7-Flash for the autonomous browser agent.
 - Cloudflare KV: OAuth state, pending authorization and failed-login throttling.
 
-The autonomous agent uses Cloudflare Workers AI; it does not need an OpenRouter key. ChatGPT can also orchestrate the basic browser tools directly.
+The autonomous agent uses Cloudflare Workers AI; it does not need an OpenRouter key. ChatGPT custom MCP connections currently require a supported Business, Enterprise or Edu workspace with Developer Mode; Go accounts cannot add custom MCP servers. Other MCP clients that support Streamable HTTP and OAuth can connect to this endpoint.
 
 ## Free-tier limits
 
-Cloudflare Browser Run Free currently includes 10 browser minutes per day, up to 3 concurrent browser sessions, and a 60-second browser timeout. Workers AI includes 10,000 neurons per day at no charge. These are quotas, not unlimited hosting. If a quota is reached, browser or agent actions may stop until the quota resets.
+Cloudflare Browser Run Free currently includes 10 browser minutes per day and up to 3 concurrent browser sessions. Sessions use a 60-second idle timeout by default; longer keep-alive settings consume more of the daily browser quota. Workers AI includes 10,000 neurons per day at no charge. These are quotas, not unlimited hosting. If a quota is reached, browser or agent actions may stop until the quota resets.
 
 ## Security controls
 
@@ -55,12 +56,13 @@ Cloudflare Browser Run Free currently includes 10 browser minutes per day, up to
 - No arbitrary JavaScript or raw CDP execution is exposed.
 - Website content is treated as untrusted input by the autonomous agent.
 - Live View URLs are short-lived credentials and must not be shared.
+- Adding domains resets the browser session and clears cookies and login state; add all needed public domains before manually signing in.
 
 The browser request filter is defense in depth. It is not a substitute for a dedicated egress proxy against DNS rebinding or a future multi-tenant deployment. The current OAuth passcode is intended for one owner account; do not share it.
 
 ## Deployment
 
-The GitHub Actions workflow deploys this Worker separately when files in this directory change on main. It uses the existing production GitHub environment secrets for Cloudflare.
+Cloudflare Workers Builds is connected to the targetbud repository's main branch and deploys this Worker when files in this directory change. The GitHub Actions workflow independently runs tests, dependency audit and Wrangler dry-run validation; no Cloudflare API token is stored in GitHub.
 
 Required one-time Worker secret after first deployment:
 
