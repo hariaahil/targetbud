@@ -996,3 +996,39 @@ Update this section (or add a dated SiteForge checkpoint beneath it) with:
 - Outstanding blockers and the single next action.
 
 **Next action:** inspect the current `feature/site` repository files and Cloudflare documentation/resources, then implement the isolated SiteForge Worker/Static Assets preview path. Do not change DNS or production resources during this step.
+
+
+---
+
+## SiteForge Phase 1 implementation checkpoint — 2026-12-14
+
+### Implemented on `feature/site`
+- Added isolated Worker entrypoint: `src/worker/siteforge.js`.
+- Added dedicated Static Assets config: `src/wrangler.siteforge.jsonc`, Worker name `targetbud-siteforge`. The existing `wrangler.jsonc` and shared `targetbud1` Worker were not changed.
+- Added Worker-runtime environment injection to the existing SiteForge AI handler while retaining its Vercel-compatible default environment behavior.
+- Added a Worker adapter for `GET/POST /api/siteforge-ai`, health endpoint, JSON 404 handling, static asset serving and SPA document fallback.
+- Added preview hostname recognition for `targetbud-siteforge.<account-subdomain>.workers.dev`.
+- Added package scripts: `build:siteforge`, `test:siteforge`, `preview:siteforge`, `deploy:siteforge`.
+- Added `.github/workflows/siteforge-preview.yml` to install dependencies, run focused tests, build the Vite assets and deploy the dedicated Worker on pushes to `feature/site`.
+
+### Verification
+- GitHub Actions run `49294044779`: **success**.
+- Focused SiteForge test suite: **23 passed, 0 failed**.
+- Vite production build: **passed**.
+- Cloudflare deployment step: **skipped**, because repository deployment credentials are not configured.
+- Previous broad `test:seo` run had 2 unrelated homepage regression failures; the focused SiteForge suite was separated so SiteForge checks can run independently. Those unrelated failures remain visible and are not represented as passing.
+- TargetBud Browser could not open `https://site.targetbud.com/` because its DNS record remains intentionally absent. No live preview URL exists yet, so browser QA is pending.
+
+### Required deployment configuration
+Set these repository-level GitHub settings for `hariaahil/targetbud`:
+- Secret: `CLOUDFLARE_API_TOKEN` — token with permission to deploy Workers for the intended Cloudflare account.
+- Variable: `CLOUDFLARE_ACCOUNT_ID` — the Cloudflare account ID.
+
+After both are set, push a new commit to `feature/site` or manually run the **SiteForge Cloudflare Preview** workflow. It deploys only Worker `targetbud-siteforge` with a `workers.dev` preview; it does not create or change any custom-domain DNS record.
+
+### Remaining Phase 1 items
+- Complete a real Cloudflare preview deployment and verify the generated `workers.dev` URL.
+- Configure preview-only Supabase and AI provider secrets before testing authenticated generation. Do not point preview writes at production data without explicit approval.
+- Use TargetBud Browser to verify homepage, deep links, health endpoint, API GET response, login flow and responsive layout once the preview exists.
+
+**Safety confirmation:** no production domain mapping was added; `site.targetbud.com` DNS remains absent; no other domain, DNS record, existing Worker, Vercel project or `main` branch was changed.
