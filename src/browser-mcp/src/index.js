@@ -296,26 +296,34 @@ function createServer(anonymousUserId = "owner") {
   return server;
 }
 
-async function anonymousUserId(request) {
-  // Prefer the MCP Streamable HTTP session ID so separate tool calls from the
-  // same ChatGPT MCP session resolve to the same Durable Object. The initial
-  // initialize request has no session ID and cannot invoke browser tools.
-  // Fall back to the edge client fingerprint for stateless MCP clients.
-  const mcpSessionId = request.headers.get("mcp-session-id");
-  const identity = mcpSessionId
-    ? "mcp-session:" + mcpSessionId
-    : [
-        "anonymous-client",
-        request.headers.get("CF-Connecting-IP") || "unknown",
-        request.headers.get("User-Agent") || "unknown"
-      ].join("\n");
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity));
-  const fingerprint = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return "anonymous_" + fingerprint;
+async function accessCodeUserId(request, runtimeEnv) {
+  const configured = String(runtimeEnv.BROWSER_MCP_ACCESS_CODE || "");
+  const supplied = String(request.headers.get("X-TargetBud-Access-Code") || "");
+  if (!configured || !supplied) return null;
+
+  const [expectedHash, suppliedHash] = await Promise.all([
+    crypto.subtle.digest("SHA-256", new TextEncoder().encode(configured)),
+    crypto.subtle.digest("SHA-256", new TextEncoder().encode(supplied))
+  ]);
+  const expected = new Uint8Array(expectedHash);
+  const actual = new Uint8Array(suppliedHash);
+  let mismatch = expected.length ^ actual.length;
+  for (let i = 0; i < expected.length; i++) mismatch |= expected[i] ^ actual[i];
+  if (mismatch !== 0) return null;
+
+  // The validated API key is the stable browser identity. Unlike IP, User-Agent,
+  // or MCP transport session IDs, it remains constant across every tool call.
+  const identityHash = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode("targetbud-browser-client:" + supplied)
+  );
+  const fingerprint = Array.from(new Uint8Array(identityHash), (byte) =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
+  return "client_" + fingerprint;
 }
 
-async function handleAnonymousMcp(request, runtimeEnv, ctx) {
-  const userId = await anonymousUserId(request);
+async function handleAuthenticatedMcp(request, runtimeEnv, ctx, userId) {
   const handler = createMcpHandler(() => createServer(userId), {
     allowedHostnames: ["browsermcp.targetbud.com"],
     allowedOriginHostnames: ["chatgpt.com"]
@@ -331,7 +339,14 @@ export default {
     }
 
     if (url.pathname === "/mcp") {
-      return handleAnonymousMcp(request, runtimeEnv, ctx);
+      const userId = await accessCodeUserId(request, runtimeEnv);
+      if (!userId) {
+        return Response.json(
+          { error: "Unauthorized. Configure the TargetBud Browser API key in the X-TargetBud-Access-Code header." },
+          { status: 401, headers: { "WWW-Authenticate": 'Bearer realm="TargetBud Browser MCP"', "Cache-Control": "no-store" } }
+        );
+      }
+      return handleAuthenticatedMcp(request, runtimeEnv, ctx, userId);
     }
 
     if (url.pathname === "/health" && request.method === "GET") {
@@ -349,7 +364,7 @@ export default {
 
     if (url.pathname === "/" && request.method === "GET") {
       return new Response(
-        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>TargetBud Browser MCP</title></head><body><h1>TargetBud Browser MCP</h1><p>Public MCP endpoint: <a href=\"/mcp\">/mcp</a></p><p>Authentication: none. Browser sessions are anonymous and partitioned best-effort by source IP and user agent. Do not use this public service for private browsing or enter sensitive information.</p></body></html>",
+        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>TargetBud Browser MCP</title></head><body><h1>TargetBud Browser MCP</h1><p>Public MCP endpoint: <a href=\"/mcp\">/mcp</a></p><p>Authentication: API key required via X-TargetBud-Access-Code. Each validated API key receives a stable isolated browser session.</p></body></html>",
         { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }
       );
     }
