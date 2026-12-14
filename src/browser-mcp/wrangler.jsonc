@@ -3,6 +3,7 @@
   "name": "targetbud-browser-mcp",
   "main": "src/index.js",
   "workers_dev": true,
+  "preview_urls": false,
   "compatibility_date": "2026-12-14",
   "compatibility_flags": [
     "nodejs_compat",
