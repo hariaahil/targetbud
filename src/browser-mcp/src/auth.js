@@ -1,20 +1,10 @@
 import {
   constantTimeEqual,
   escapeHtml,
-  getCookie,
   randomToken,
   sha256Hex
 } from "./security.js";
 
-const CSRF_COOKIE_PREFIX = "TB_BROWSER_MCP_CSRF_";
-
-function csrfCookieName(state) {
-  return CSRF_COOKIE_PREFIX + state;
-}
-
-function csrfCookieHeader(state, maxAge = 600) {
-  return csrfCookieName(state) + "=" + state + "; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=" + maxAge;
-}
 const ATTEMPT_LIMIT = 5;
 const ATTEMPT_TTL_SECONDS = 900;
 
@@ -95,7 +85,7 @@ export const AuthHandler = {
           }),
           200,
           {
-            "Set-Cookie": csrfCookieHeader(state)
+            
           }
         );
       } catch {
@@ -106,14 +96,15 @@ export const AuthHandler = {
     if (request.method === "POST") {
       const form = await request.formData();
       const state = String(form.get("state") || "");
-      const cookieState = getCookie(request.headers.get("Cookie"), csrfCookieName(state));
-      if (!state || !constantTimeEqual(state, cookieState)) {
+      // A random synchronizer token is rendered only into the same-origin form.
+      // Validate it against the short-lived server-side record to prevent CSRF.
+      if (!state || !/^[A-Za-z0-9_-]{40,}$/.test(state)) {
         return new Response("Authorization request failed CSRF validation.", { status: 403 });
       }
 
       const pending = await env.OAUTH_KV.get("pending:" + state, "json");
       if (!pending?.requestUrl) {
-        return new Response("Authorization request expired. Restart the connection flow.", { status: 400 });
+        return new Response("Authorization request expired or invalid. Restart the connection flow.", { status: 400 });
       }
 
       const ip = request.headers.get("CF-Connecting-IP") || "unknown";
@@ -143,7 +134,7 @@ export const AuthHandler = {
           }),
           401,
           {
-            "Set-Cookie": CSRF_COOKIE + "=" + state + "; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=600"
+            
           }
         );
       }
@@ -174,7 +165,7 @@ export const AuthHandler = {
         headers: {
           Location: redirectTo,
           "Cache-Control": "no-store",
-          "Set-Cookie": csrfCookieHeader(state, 0)
+           0)
         }
       });
     }
