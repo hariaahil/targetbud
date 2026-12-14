@@ -7,6 +7,7 @@ services:
     environment:
       PORT: 8787
       BROWSER_RUNTIME_TOKEN: ${BROWSER_RUNTIME_TOKEN:?Set a long random token}
+      TARGETBUD_IDENTITY_SECRET: ${TARGETBUD_IDENTITY_SECRET:?Set the same HMAC secret as the Worker}
       MAX_SESSIONS: ${MAX_SESSIONS:-3}
       SESSION_IDLE_MS: ${SESSION_IDLE_MS:-60000}
     ports:
