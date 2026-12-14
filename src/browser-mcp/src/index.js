@@ -337,7 +337,10 @@ const oauthProvider = new OAuthProvider({
       return AuthHandler.fetch(request, runtimeEnv, ctx);
     }
   },
-  resourceMetadata: { resource: env.MCP_RESOURCE },
+  resourceMetadata: {
+    resource: env.MCP_RESOURCE,
+    authorization_servers: [new URL(env.MCP_RESOURCE).origin]
+  },
   scopesSupported: ["mcp:read", "mcp:write", "offline_access"],
   requiredScopes: ["mcp:read", "mcp:write"],
   clientIdMetadataDocumentEnabled: true,
@@ -353,7 +356,7 @@ export default {
       });
     }
 
-    if (url.pathname === "/health"    if (url.pathname === "/health" && request.method === "GET") {
+    if (url.pathname === "/health" && request.method === "GET") {
       return Response.json({
         ok: true,
         service: "TargetBud Browser MCP",
