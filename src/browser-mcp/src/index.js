@@ -298,7 +298,8 @@ function createServer(anonymousUserId = "owner") {
 
 async function accessCodeUserId(request, runtimeEnv) {
   const configured = String(runtimeEnv.BROWSER_MCP_ACCESS_CODE || "");
-  const supplied = String(request.headers.get("X-TargetBud-Access-Code") || "");
+  const authorization = String(request.headers.get("Authorization") || "");
+  const supplied = authorization.match(/^Bearer\\s+(.+)$/i)?.[1] || "";
   if (!configured || !supplied) return null;
 
   const [expectedHash, suppliedHash] = await Promise.all([
@@ -342,7 +343,7 @@ export default {
       const userId = await accessCodeUserId(request, runtimeEnv);
       if (!userId) {
         return Response.json(
-          { error: "Unauthorized. Configure the TargetBud Browser API key in the X-TargetBud-Access-Code header." },
+          { error: "Unauthorized. Configure the TargetBud Browser API key in the Authorization: Bearer <API_KEY> header." },
           { status: 401, headers: { "WWW-Authenticate": 'Bearer realm="TargetBud Browser MCP"', "Cache-Control": "no-store" } }
         );
       }
@@ -354,7 +355,7 @@ export default {
         ok: true,
         service: "TargetBud Browser MCP",
         transport: "streamable-http",
-        authenticationRequired: false,
+        authenticationRequired: true,
         browser: "Local Playwright via Cloudflare Tunnel",
         agentModel: "@cf/zai-org/glm-4.7-flash"
       }, {
@@ -364,7 +365,7 @@ export default {
 
     if (url.pathname === "/" && request.method === "GET") {
       return new Response(
-        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>TargetBud Browser MCP</title></head><body><h1>TargetBud Browser MCP</h1><p>Public MCP endpoint: <a href=\"/mcp\">/mcp</a></p><p>Authentication: API key required via X-TargetBud-Access-Code. Each validated API key receives a stable isolated browser session.</p></body></html>",
+        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>TargetBud Browser MCP</title></head><body><h1>TargetBud Browser MCP</h1><p>Public MCP endpoint: <a href=\"/mcp\">/mcp</a></p><p>Authentication: Bearer API key required. Each validated API key receives a stable isolated browser session.</p></body></html>",
         { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }
       );
     }
