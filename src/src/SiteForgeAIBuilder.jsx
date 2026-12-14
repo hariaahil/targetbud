@@ -250,7 +250,7 @@ export default function SiteForgeAIBuilder({ db, active, initialPrompt = "", onI
         .sf-ai-qwen .sf-ai-user{background:#e8f0e2!important;border-color:#d6e3cd!important}.sf-ai-qwen .sf-ai-message b{color:#647a5c!important}
         .sf-ai-qwen .sf-ai-message p{color:#354335!important}.sf-ai-qwen .sf-ai-message small{color:#7d8978!important}
         .sf-ai-qwen .sf-ai-composer{margin:0 22px 22px!important;background:#fff!important;border:1px solid #e2e8de!important;border-radius:15px!important;box-shadow:0 8px 25px rgba(25,40,25,.05)!important}
-        .sf-ai-qwen .sf-ai-composer label{color:#40513f!important;font-weight:700}.sf-ai-qwen .sf-ai-composer textarea{color:#263329!important;min-height:120px!important;font:14px/1.65 inherit!important}
+        .sf-ai-qwen .sf-ai-composer label{color:#40513f!important;font-weight:700}.sf-ai-qwen .sf-ai-composer textarea{color:#263329!important;min-height:120px!important;font-family:'DM Sans',sans-serif!important;font-size:14px!important;line-height:1.65!important}
         .sf-ai-qwen .sf-ai-composer textarea::placeholder{color:#9aa497!important}.sf-ai-qwen .sf-ai-composer small{color:#879282!important}
         .sf-ai-qwen .lime{background:#263b2c!important;color:#fff!important;border-radius:9px!important;padding:12px 18px!important}
         .sf-ai-qwen .sf-ai-patch{background:#f1f7eb!important;border-color:#d8e7ce!important;color:#344a32!important}
