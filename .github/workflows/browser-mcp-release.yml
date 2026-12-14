@@ -49,6 +49,3 @@ jobs:
 
       - name: Validate Worker bundle
         run: npm run dry-run
-
-      - name: Create deployable Worker bundle
-        run: npm run bundle
