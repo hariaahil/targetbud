@@ -1,72 +1,11 @@
 {
   "rewrites": [
-    {
-      "source": "/browser-mcp",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/tools",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/tools/:path*",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/blog",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/about",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/contact",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/privacy-policy",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/terms",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/disclaimer",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/cookie-policy",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/templates",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/signup",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/login",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/dashboard",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/builder/:path*",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/preview/:path*",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/site/:path*",
-      "destination": "/index.html"
-    }
+    { "source": "/templates", "destination": "/index.html" },
+    { "source": "/signup", "destination": "/index.html" },
+    { "source": "/login", "destination": "/index.html" },
+    { "source": "/dashboard", "destination": "/index.html" },
+    { "source": "/builder/:path*", "destination": "/index.html" },
+    { "source": "/preview/:path*", "destination": "/index.html" },
+    { "source": "/site/:path*", "destination": "/index.html" }
   ]
 }
