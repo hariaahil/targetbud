@@ -18,20 +18,37 @@ export class BrowserSession extends DurableObject{
  async request(method,path,body={}){
   const base=String(this.env.LOCAL_BROWSER_URL||"").replace(/\/$/,""),token=this.env.TARGETBUD_BROWSER_TOKEN,secret=this.env.TARGETBUD_IDENTITY_SECRET;
   if(!base||!token||!secret)throw Error("Local Playwright runtime is not configured on this Worker.");
-  const uid=String(await this.ctx.storage.get("userId")||"owner"),ts=String(Date.now()),n=nonce(),hash=await digest(JSON.stringify(body||{}));
-  const sig=await sign(secret,uid+"\n"+[method,path,ts,n,hash].join("\n"));
-  const headers={Authorization:"Bearer "+token,"X-TargetBud-User":uid,"X-TargetBud-Timestamp":ts,"X-TargetBud-Nonce":n,"X-TargetBud-Signature":sig};
-  if(method==="POST")headers["Content-Type"]="application/json";
-  let r;try{r=await fetch(base+path,{method,headers,body:method==="POST"?JSON.stringify(body||{}):undefined,signal:AbortSignal.timeout(35000)})}catch(e){throw Error("Could not reach local Playwright runtime through Cloudflare Tunnel: "+err(e))}
-  if(!r.ok){let msg="";try{msg=(await r.json()).error||""}catch{};if(r.status===404)await this.ctx.storage.delete("localSessionId");throw Error(msg||("Local runtime HTTP "+r.status))}
-  return r
+  const uid=String(await this.ctx.storage.get("userId")||"owner");
+  const sessionKey=await digest(uid);
+  const parts=path.split("/").filter(Boolean);
+  let action="",payload={};
+  if(path==="/usage"){action="usage";}
+  else if(path==="/session"&&method==="POST"){action="status";}
+  else if(parts[0]==="status"){action="status";}
+  else if(parts[0]==="snapshot"){action="snapshot";}
+  else if(parts[0]==="screenshot"){action="screenshot";}
+  else if(parts[0]==="session"&&method==="DELETE"){action="close";}
+  else if(parts[0]==="navigate"){action="navigate";payload=body;}
+  else if(parts[0]==="click"){action="click";payload=body;}
+  else if(parts[0]==="fill"){action="fill";payload=body;}
+  else if(parts[0]==="press"){action="press";payload=body;}
+  else throw Error("Unsupported local browser runtime route: "+path);
+  const signedBody={...payload,action};
+  const targetPath="/session/"+sessionKey,ts=String(Date.now()),n=nonce(),hash=await digest(JSON.stringify(signedBody));
+  const sig=await sign(secret,uid+"\n"+["POST",targetPath,ts,n,hash].join("\n"));
+  const headers={Authorization:"Bearer "+token,"X-TargetBud-User":uid,"X-TargetBud-Timestamp":ts,"X-TargetBud-Nonce":n,"X-TargetBud-Signature":sig,"Content-Type":"application/json"};
+  let response;try{response=await fetch(base+targetPath,{method:"POST",headers,body:JSON.stringify(signedBody),signal:AbortSignal.timeout(35000)})}catch(e){throw Error("Could not reach local Playwright runtime through Cloudflare Tunnel: "+err(e))}
+  if(!response.ok){let msg="";try{msg=(await response.json()).error||""}catch{};throw Error(msg||("Local runtime HTTP "+response.status))}
+  const data=await response.json();
+  if(!data.ok)throw Error(data.error||"Local browser runtime action failed.");
+  return new Response(JSON.stringify(data.result),{status:200,headers:{"Content-Type":"application/json"}});
  }
  async json(method,path,body={}){return (await this.request(method,path,body)).json()}
  async ensureSession(){
-  let id=await this.ctx.storage.get("localSessionId");
-  if(id){const s=await this.json("GET","/status/"+encodeURIComponent(id));if(s.active)return id;await this.ctx.storage.delete("localSessionId")}
-  const created=await this.json("POST","/session",{});if(!created.sessionId)throw Error("Local runtime did not return a session ID.");
-  await this.ctx.storage.put("localSessionId",created.sessionId);return created.sessionId
+  const uid=String(await this.ctx.storage.get("userId")||"owner");
+  const id=await digest(uid);
+  await this.ctx.storage.put("localSessionId",id);
+  return id
  }
  async runAction(action,args){
   if(action==="status"){const id=await this.ctx.storage.get("localSessionId"),lastUrl=await this.ctx.storage.get("lastUrl");if(!id)return{active:false,lastUrl:lastUrl||null,provider:"local-playwright"};const s=await this.json("GET","/status/"+encodeURIComponent(id));if(!s.active)await this.ctx.storage.delete("localSessionId");return{...s,provider:"local-playwright"}}
@@ -42,7 +59,7 @@ export class BrowserSession extends DurableObject{
   if(action==="navigate"){const url=String(args.url||"");if(!isSafePublicUrl(url))throw Error("Only public HTTP and HTTPS websites are allowed.");let domains=await this.ctx.storage.get("allowedDomains")||[];if(!domains.length){domains=[normalizeAllowedDomain(new URL(url).hostname)];await this.ctx.storage.put("allowedDomains",domains)}if(!isAllowedHost(new URL(url).hostname,domains)){const host=normalizeAllowedDomain(new URL(url).hostname);if(domains.length>=20)throw Error("This browser session has reached the 20-domain allowlist limit.");domains=[...new Set([...domains,host])];await this.ctx.storage.put("allowedDomains",domains);}const id=await this.ensureSession(),r=await this.json("POST","/navigate",{sessionId:id,url});await this.ctx.storage.put("lastUrl",r.url||url);return{url:r.url||url,title:r.title||"",provider:"local-playwright"}}
   const id=await this.ctx.storage.get("localSessionId");if(!id)throw Error("No browser session is open. Call browser_navigate first.");
   if(action==="snapshot")return this.json("GET","/snapshot/"+encodeURIComponent(id));
-  if(action==="screenshot"){const r=await this.request("GET","/screenshot/"+encodeURIComponent(id));return{mimeType:"image/png",base64:b64(new Uint8Array(await r.arrayBuffer())),url:await this.ctx.storage.get("lastUrl")||""}}
+  if(action==="screenshot"){const r=await this.json("GET","/screenshot/"+encodeURIComponent(id));return{mimeType:r.mimeType||"image/png",base64:r.base64,url:r.url||await this.ctx.storage.get("lastUrl")||""}}
   if(action==="click"){const selector=String(args.selector||"");if(!selector||selector.length>500)throw Error("Invalid selector.");const r=await this.json("POST","/click",{sessionId:id,selector});if(r.url)await this.ctx.storage.put("lastUrl",r.url);return r}
   if(action==="fill"){const selector=String(args.selector||""),value=String(args.value??"");if(!selector||selector.length>500||value.length>2000)throw Error("Invalid selector or text value.");return this.json("POST","/fill",{sessionId:id,selector,value})}
   if(action==="press"){const selector=String(args.selector||""),key=String(args.key||"");if(!selector||selector.length>500||!new Set(["Tab","Escape","ArrowDown","ArrowUp","ArrowLeft","ArrowRight","Home","End","PageDown","PageUp","Enter"]).has(key))throw Error("Invalid selector or disallowed key.");return this.json("POST","/press",{sessionId:id,selector,key})}
