@@ -45,6 +45,23 @@ The autonomous agent uses Cloudflare Workers AI; it does not need an OpenRouter 
 
 Cloudflare Browser Run Free currently includes 10 browser minutes per day and up to 3 concurrent browser sessions. Sessions use a 60-second idle timeout by default; longer keep-alive settings consume more of the daily browser quota. Workers AI includes 10,000 neurons per day at no charge. These are quotas, not unlimited hosting. If a quota is reached, browser or agent actions may stop until the quota resets.
 
+## ChatGPT OAuth compatibility
+
+The Worker publishes OAuth 2.1 authorization-server metadata at
+`/.well-known/oauth-authorization-server` and protected-resource metadata at both
+`/.well-known/oauth-protected-resource` and the RFC 9728 resource-path location
+`/.well-known/oauth-protected-resource/mcp`. It supports authorization code with PKCE S256,
+resource-bound tokens, refresh tokens, Dynamic Client Registration, and Client ID Metadata
+Documents. Protected browser tools advertise their OAuth scopes in MCP tool metadata.
+The owner must approve the requested scopes on the TargetBud authorization page using the
+private owner passcode. Never share that passcode with an MCP client.
+
+For ChatGPT, add the MCP endpoint and select OAuth authentication. ChatGPT then discovers
+the authorization server, registers or identifies its client, redirects the user to
+`/authorize`, and exchanges the returned authorization code for a resource-bound bearer
+token. The generated one-hour test API key is for Inspector/VS Code-style clients and is
+not a substitute for ChatGPT's OAuth linking flow.
+
 ## Security controls
 
 - Temporary test-key authentication: generate a random bearer key from the home page; keys expire after one hour and are stored by SHA-256 hash only.
