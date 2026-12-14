@@ -38,7 +38,7 @@ class SiteForgeErrorBoundary extends React.Component {
   }
 }
 
-if (getAppForHost(window.location.hostname) === "siteforge") {
+if (getAppForHost(window.location.hostname) === "siteforge") {\n  document.documentElement.classList.add("siteforge-host");
   document.title = "SiteForge — AI Website Builder | TargetBud";
   const description = document.querySelector('meta[name="description"]');
   if (description) description.setAttribute("content", "Create and manage websites with SiteForge's AI-powered website builder.");
