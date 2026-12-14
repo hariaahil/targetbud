@@ -1,0 +1,75 @@
+name: TargetBud Browser MCP production release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/browser-mcp/**"
+      - ".github/workflows/browser-mcp-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: targetbud-browser-mcp-production
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: src/browser-mcp
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run browser MCP security tests
+        run: npm test
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
+      - name: Validate Worker bundle
+        run: npm run dry-run
+        env:
+          CLOUDFLARE_API_TOKEN: \${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: \${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Deploy only TargetBud Browser MCP
+        run: npm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: \${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: \${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Verify deployed health endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --silent --show-error --fail https://targetbud-browser-mcp.thari6262.workers.dev/health)"
+          echo "$response" | node --input-type=module -e '
+            let raw = "";
+            for await (const chunk of process.stdin) raw += chunk;
+            const health = JSON.parse(raw);
+            if (health.ok !== true ||
+                health.service !== "TargetBud Browser MCP" ||
+                health.transport !== "streamable-http") {
+              console.error("Browser MCP health check failed:", health);
+              process.exit(1);
+            }
+            console.log("TargetBud Browser MCP is deployed.");
+          '
