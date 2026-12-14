@@ -36,7 +36,7 @@
     }
   ],
   "vars": {
-    "MCP_RESOURCE": "https://targetbud-browser-mcp.thari6262.workers.dev/mcp"
+    "MCP_RESOURCE": "https://browsermcp.targetbud.com/mcp"
   },
   "observability": {
     "enabled": true
