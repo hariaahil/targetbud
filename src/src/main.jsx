@@ -1,5 +1,5 @@
 import React,{useEffect,useState}from"react";import{createClient}from"@supabase/supabase-js";import{chooseStore}from"./siteforge-store-routing.js";import SiteForgeAIBuilder from "./SiteForgeAIBuilder.jsx";
-const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,db=url&&key?createClient(url,key):null;
+const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY,db=url&&key?createClient(url,key):null;
 function safeStorageGet(key){try{return window.localStorage.getItem(key)}catch{return null}}
 function safeStorageSet(key,value){try{window.localStorage.setItem(key,value)}catch{}}
 function safeStorageRemove(key){try{window.localStorage.removeItem(key)}catch{}}
