@@ -48,6 +48,7 @@ Cloudflare Browser Run Free currently includes 10 browser minutes per day, up to
 - Browser sessions are isolated by authenticated user ID.
 - Only HTTP and HTTPS destinations are accepted.
 - Localhost, private IPv4, IPv6 literals, link-local metadata endpoints and internal hostnames are blocked.
+- A per-session public-domain allowlist controls navigation and redirects; users or the agent must explicitly add additional domains.
 - A Playwright request route checks every browser request, including redirects and subresources.
 - Password, email, phone, payment, OTP, token and secret fields cannot be filled by MCP tools.
 - Submit, login, payment, purchase, publish, delete, send and transfer controls are blocked.

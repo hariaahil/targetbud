@@ -88,6 +88,20 @@ const agentTools = [
         required: ["selector", "key"]
       }
     }
+  },
+  {
+    type: "function",
+    function: {
+      name: "allow_domains",
+      description: "Allow specific additional public DNS domains for this session. Never add local, private, internal or IP-literal hosts.",
+      parameters: {
+        type: "object",
+        properties: {
+          domains: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 10 }
+        },
+        required: ["domains"]
+      }
+    }
   }
 ];
 

@@ -310,6 +310,6 @@ export class BrowserSession extends DurableObject {
       }
 
       throw new Error("Unknown browser action.");
-    });
+    }, action === "navigate" ? String(args.url || "") : "");
   }
 }
