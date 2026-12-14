@@ -8,7 +8,7 @@ import {
 const ATTEMPT_LIMIT = 5;
 const ATTEMPT_TTL_SECONDS = 900;
 
-function pageResponse(html, status = 200, extraHeaders = {}) {
+function pageResponse(html, status = 200) {
   return new Response(html, {
     status,
     headers: {
@@ -17,8 +17,7 @@ function pageResponse(html, status = 200, extraHeaders = {}) {
       "Referrer-Policy": "no-referrer",
       "X-Content-Type-Options": "nosniff",
       "X-Frame-Options": "DENY",
-      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
-      ...extraHeaders
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
     }
   });
 }
@@ -82,11 +81,7 @@ export const AuthHandler = {
             clientName: client.clientName,
             clientUri: client.clientUri,
             scopes
-          }),
-          200,
-          {
-            
-          }
+          })
         );
       } catch {
         return new Response("Invalid OAuth authorization request.", { status: 400 });
@@ -132,10 +127,7 @@ export const AuthHandler = {
             scopes,
             error: "Passcode was not accepted. Check it and try again."
           }),
-          401,
-          {
-            
-          }
+          401
         );
       }
 
@@ -164,8 +156,7 @@ export const AuthHandler = {
         status: 302,
         headers: {
           Location: redirectTo,
-          "Cache-Control": "no-store",
-           0)
+          "Cache-Control": "no-store"
         }
       });
     }
