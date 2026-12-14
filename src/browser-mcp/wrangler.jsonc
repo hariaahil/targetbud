@@ -9,9 +9,6 @@
     "nodejs_compat",
     "global_fetch_strictly_public"
   ],
-  "browser": {
-    "binding": "BROWSER"
-  },
   "ai": {
     "binding": "AI"
   },
