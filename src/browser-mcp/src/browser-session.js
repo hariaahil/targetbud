@@ -20,6 +20,11 @@ function toBase64(bytes) {
 }
 
 export class BrowserSession extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.actionQueue = Promise.resolve();
+  }
+
   async fetch(request) {
     if (request.method !== "POST") {
       return new Response("Method not allowed", { status: 405, headers: { Allow: "POST" } });
@@ -32,8 +37,11 @@ export class BrowserSession extends DurableObject {
       return Response.json({ ok: false, error: "Invalid JSON request." }, { status: 400 });
     }
 
+    const run = () => this.runAction(String(body.action || ""), body.args || {});
+    const pending = this.actionQueue.then(run, run);
+    this.actionQueue = pending.catch(() => {});
     try {
-      const result = await this.runAction(String(body.action || ""), body.args || {});
+      const result = await pending;
       return Response.json({ ok: true, result });
     } catch (error) {
       return Response.json({ ok: false, error: asError(error) }, { status: 400 });

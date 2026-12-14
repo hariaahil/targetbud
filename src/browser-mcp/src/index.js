@@ -186,28 +186,40 @@ function textResult(value) {
   };
 }
 
+function registerProtectedTool(server, name, options, handler) {
+  registerProtectedTool(server, name, options, async (args, context) => {
+    const auth = getMcpAuthContext();
+    const rawScopes = context?.http?.authInfo?.scopes || auth?.scope || [];
+    const scopes = Array.isArray(rawScopes) ? rawScopes : String(rawScopes).split(/\\s+/);
+    if (!scopes.includes("mcp:read") || !scopes.includes("mcp:write")) {
+      throw new Error("This action requires an OAuth grant containing mcp:read and mcp:write. Reconnect and approve both scopes.");
+    }
+    return handler(args, context);
+  });
+}
+
 function createServer() {
   const server = new McpServer({
     name: "TargetBud Browser MCP",
     version: "0.1.0"
   });
 
-  server.registerTool("browser_navigate", {
+  registerProtectedTool(server, "browser_navigate", {
     description: "Open a public website in your private cloud browser session.",
     inputSchema: { url: z.string().url().max(2048) }
   }, async ({ url }) => textResult(await callBrowser("navigate", { url })));
 
-  server.registerTool("browser_snapshot", {
+  registerProtectedTool(server, "browser_snapshot", {
     description: "Read the current page title, URL, visible text and interactive elements.",
     inputSchema: {}
   }, async () => textResult(await callBrowser("snapshot")));
 
-  server.registerTool("browser_click", {
+  registerProtectedTool(server, "browser_click", {
     description: "Click a safe link or non-destructive control using a CSS or Playwright text selector. Submit, login, payment, publish, delete and send controls are blocked.",
     inputSchema: { selector: z.string().min(1).max(500) }
   }, async ({ selector }) => textResult(await callBrowser("click", { selector })));
 
-  server.registerTool("browser_fill", {
+  registerProtectedTool(server, "browser_fill", {
     description: "Fill an ordinary non-sensitive field. Password, email, phone, payment, OTP and secret fields are blocked.",
     inputSchema: {
       selector: z.string().min(1).max(500),
@@ -215,7 +227,7 @@ function createServer() {
     }
   }, async ({ selector, value }) => textResult(await callBrowser("fill", { selector, value })));
 
-  server.registerTool("browser_press", {
+  registerProtectedTool(server, "browser_press", {
     description: "Press a navigation key. Enter is only allowed in a search input and cannot submit a form.",
     inputSchema: {
       selector: z.string().min(1).max(500),
@@ -223,7 +235,7 @@ function createServer() {
     }
   }, async ({ selector, key }) => textResult(await callBrowser("press", { selector, key })));
 
-  server.registerTool("browser_screenshot", {
+  registerProtectedTool(server, "browser_screenshot", {
     description: "Capture the current browser tab as a PNG screenshot.",
     inputSchema: {}
   }, async () => {
@@ -236,27 +248,27 @@ function createServer() {
     };
   });
 
-  server.registerTool("browser_live_view", {
+  registerProtectedTool(server, "browser_live_view", {
     description: "Create a private, short-lived Live View link so you can manually handle login, MFA or CAPTCHA. Treat the returned URL as a credential; it expires in five minutes.",
     inputSchema: {}
   }, async () => textResult(await callBrowser("live_view")));
 
-  server.registerTool("browser_close", {
+  registerProtectedTool(server, "browser_close", {
     description: "Close your cloud browser session and release its browser slot.",
     inputSchema: {}
   }, async () => textResult(await callBrowser("close")));
 
-  server.registerTool("browser_status", {
+  registerProtectedTool(server, "browser_status", {
     description: "Check whether your private browser session is active.",
     inputSchema: {}
   }, async () => textResult(await callBrowser("status")));
 
-  server.registerTool("browser_usage", {
+  registerProtectedTool(server, "browser_usage", {
     description: "Check current Cloudflare Browser Run session capacity and acquisition availability.",
     inputSchema: {}
   }, async () => textResult(await callBrowser("usage")));
 
-  server.registerTool("browser_agent_run", {
+  registerProtectedTool(server, "browser_agent_run", {
     description: "Run a multi-step autonomous browser task using Cloudflare Workers AI and your private Playwright session. Best for public research, page inspection and QA. It will not log in, submit forms, purchase, publish, delete or send messages.",
     inputSchema: {
       task: z.string().min(8).max(2000),
@@ -293,8 +305,9 @@ const oauthProvider = new OAuthProvider({
     }
   },
   resourceMetadata: { resource: env.MCP_RESOURCE },
-  scopesSupported: ["mcp:read", "mcp:write"],
-  requiredScopes: ["mcp:read", "mcp:write"]
+  scopesSupported: ["mcp:read", "mcp:write", "offline_access"],
+  requiredScopes: ["mcp:read", "mcp:write"],
+  clientIdMetadataDocumentEnabled: true
 });
 
 export default {
