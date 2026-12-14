@@ -206,7 +206,15 @@ function textResult(value) {
 }
 
 function registerProtectedTool(server, name, options, handler) {
-  server.registerTool(name, options, async (args, context) => {
+  server.registerTool(name, {
+    ...options,
+    _meta: {
+      ...(options?._meta || {}),
+      securitySchemes: [
+        { type: "oauth2", scopes: ["mcp:read", "mcp:write"] }
+      ]
+    }
+  }, async (args, context) => {
     const auth = getMcpAuthContext();
     const rawScopes = context?.http?.authInfo?.scopes || auth?.scope || auth?.props?.scopes || [];
     const scopes = Array.isArray(rawScopes) ? rawScopes : String(rawScopes).split(/\s+/);
@@ -338,6 +346,17 @@ const oauthProvider = new OAuthProvider({
 export default {
   fetch(request, runtimeEnv, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/.well-known/oauth-protected-resource" && request.method === "GET") {
+      return Response.json({
+        resource: runtimeEnv.MCP_RESOURCE,
+        authorization_servers: [url.origin],
+        scopes_supported: ["mcp:read", "mcp:write"],
+        bearer_methods_supported: ["header"]
+      }, {
+        headers: { "Cache-Control": "public, max-age=300" }
+      });
+    }
+
     if (url.pathname === "/health" && request.method === "GET") {
       return Response.json({
         ok: true,
