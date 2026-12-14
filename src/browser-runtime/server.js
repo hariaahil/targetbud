@@ -1,5 +1,5 @@
 import http from "node:http";
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual, randomBytes } from "node:crypto";
 import { chromium } from "playwright";
 
 const PORT = Number(process.env.PORT || 8787);
@@ -8,6 +8,8 @@ const MAX_SESSIONS = Math.max(1, Number(process.env.MAX_SESSIONS || 3));
 const IDLE_MS = Math.max(15000, Number(process.env.SESSION_IDLE_MS || 60000));
 const sessions = new Map();
 const usedNonces = new Map();
+const liveTokens = new Map();
+const PUBLIC_URL = String(process.env.PUBLIC_RUNTIME_URL || "").replace(/\/$/, "");
 const IDENTITY_SECRET = process.env.TARGETBUD_IDENTITY_SECRET;
 if (!IDENTITY_SECRET || IDENTITY_SECRET.length < 32) throw new Error("TARGETBUD_IDENTITY_SECRET must be set to at least 32 characters.");
 
@@ -96,6 +98,12 @@ async function action(key, data) {
   if (data.action === "usage") {
     return { activeSessions: sessions.size, maxConcurrentSessions: MAX_SESSIONS, idleTimeoutMs: IDLE_MS };
   }
+  if (data.action === "live_view") {
+    await getSession(key);
+    const token = randomBytes(32).toString("hex");
+    liveTokens.set(token, { key, expires: Date.now() + 5 * 60 * 1000 });
+    return { available: true, url: (PUBLIC_URL || "") + "/viewer/" + token, expiresInSeconds: 300, mode: "human-control" };
+  }
   const s = await getSession(key);
   const page = s.page;
   if (data.action === "navigate") {
@@ -159,7 +167,30 @@ async function action(key, data) {
   throw new Error("Unknown browser action.");
 }
 
+const viewerHtml = (token) => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>TargetBud Live Browser</title><style>body{margin:0;background:#111;color:#eee;font:14px system-ui}header{padding:10px;display:flex;gap:10px;align-items:center}img{display:block;max-width:100%;height:auto;margin:auto;cursor:crosshair}input{background:#222;color:#fff;border:1px solid #555;padding:8px;flex:1}button{padding:8px}</style></head><body><header><b>TargetBud Live Browser</b><span>Human control active</span><input id="text" placeholder="Type text, then press Send"><button id="send">Send</button></header><img id="screen" alt="Live browser view"><script>
+const token=${JSON.stringify(token)},img=document.getElementById('screen');
+async function frame(){try{const r=await fetch('/viewer-api/'+token+'/frame');if(r.ok){const b=await r.blob();const u=URL.createObjectURL(b);const old=img.src;img.src=u;if(old.startsWith('blob:'))URL.revokeObjectURL(old)}}catch{}}
+setInterval(frame,800);frame();
+async function input(data){await fetch('/viewer-api/'+token+'/input',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)})}
+img.addEventListener('click',e=>{const r=img.getBoundingClientRect();input({type:'click',x:(e.clientX-r.left)*img.naturalWidth/r.width,y:(e.clientY-r.top)*img.naturalHeight/r.height})});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;e.preventDefault();input({type:'key',key:e.key})});
+document.getElementById('send').onclick=()=>{const el=document.getElementById('text');input({type:'text',text:el.value});el.value=''};
+</script></body></html>`;
+
+async function viewerRequest(req,res,url) {
+  const token=url.pathname.split("/")[2], record=liveTokens.get(token);
+  if(!record||record.expires<Date.now()){liveTokens.delete(token);return json(res,410,{error:"Live View link expired. Generate a new one."});}
+  const s=sessions.get(record.key);
+  if(!s||!s.browser.isConnected())return json(res,410,{error:"Browser session is no longer active."});
+  if(req.method==="GET"&&url.pathname==="/viewer/"+token){res.writeHead(200,{"content-type":"text/html; charset=utf-8","cache-control":"no-store","content-security-policy":"default-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' blob: data:"});return res.end(viewerHtml(token));}
+  if(req.method==="GET"&&url.pathname==="/viewer-api/"+token+"/frame"){try{const png=await s.page.screenshot({type:"jpeg",quality:65});res.writeHead(200,{"content-type":"image/jpeg","cache-control":"no-store"});return res.end(png)}catch{return json(res,500,{error:"Could not capture browser frame."})}}
+  if(req.method==="POST"&&url.pathname==="/viewer-api/"+token+"/input"){try{const data=await bodyOf(req);if(data.type==="click"){const vp=s.page.viewportSize()||{width:1280,height:720};const x=Math.max(0,Math.min(vp.width,Number(data.x)||0)),y=Math.max(0,Math.min(vp.height,Number(data.y)||0));await s.page.mouse.click(x,y)}else if(data.type==="key"){if(typeof data.key!=="string"||data.key.length>30)throw Error("Invalid key");await s.page.keyboard.press(data.key)}else if(data.type==="text"){const value=String(data.text||"");if(value.length>2000)throw Error("Text too long");await s.page.keyboard.type(value)}else throw Error("Unsupported input");s.touched=Date.now();return json(res,200,{ok:true})}catch(e){return json(res,400,{error:e.message||"Input failed"})}}
+  return json(res,404,{error:"Not found"});
+}
+
 const server = http.createServer(async (req,res) => {
+  const parsed = new URL(req.url || "/", "http://runtime.local");
+  if (parsed.pathname.startsWith("/viewer/") || parsed.pathname.startsWith("/viewer-api/")) return viewerRequest(req,res,parsed);
   if (req.method === "GET" && req.url === "/health") return json(res,200,{ok:true,service:"TargetBud self-hosted Playwright runtime",provider:"local-playwright"});
   if (req.headers.authorization !== "Bearer " + TOKEN) return json(res,401,{error:"Unauthorized"});
   if (req.method !== "POST" || !/^\/session\\/[a-f0-9]{64}$/.test(req.url || "")) return json(res,404,{error:"Not found"});
