@@ -1,9 +1,11 @@
 import { acquire, connect } from "@cloudflare/playwright";
 import { DurableObject } from "cloudflare:workers";
 import {
+  isAllowedHost,
   isDangerousClick,
   isSafePublicUrl,
-  isSensitiveField
+  isSensitiveField,
+  normalizeAllowedDomain
 } from "./security.js";
 
 function asError(error) {
@@ -48,9 +50,22 @@ export class BrowserSession extends DurableObject {
     }
   }
 
-  async withPage(callback) {
+  async withPage(callback, initialUrl = "") {
+    let allowedDomains = await this.ctx.storage.get("allowedDomains") || [];
     let sessionId = await this.ctx.storage.get("sessionId");
     let browser = null;
+
+    if (!allowedDomains.length && initialUrl) {
+      const initialHost = new URL(initialUrl).hostname;
+      allowedDomains = [normalizeAllowedDomain(initialHost)];
+      await this.ctx.storage.put("allowedDomains", allowedDomains);
+    }
+    if (!allowedDomains.length) {
+      throw new Error("No browser session is open. Call browser_navigate first.");
+    }
+    if (initialUrl && !isAllowedHost(new URL(initialUrl).hostname, allowedDomains)) {
+      throw new Error("This domain is not allowed yet. Call browser_add_domains with the public hostname first.");
+    }
 
     if (sessionId) {
       try {
@@ -62,10 +77,11 @@ export class BrowserSession extends DurableObject {
     }
 
     if (!browser) {
+      const browserDomains = allowedDomains.flatMap((domain) => [domain, "*." + domain]);
       const acquired = await acquire(this.env.BROWSER, {
         keepAlive: 60000,
         guardrails: {
-          allowedDomains: ["*"],
+          allowedDomains: browserDomains.slice(0, 50),
           allowedDomainSets: ["common-cdns"]
         }
       });
@@ -79,7 +95,15 @@ export class BrowserSession extends DurableObject {
       const context = contexts[0] || await browser.newContext();
       await context.unroute("**/*").catch(() => {});
       await context.route("**/*", async (route) => {
-        if (isSafePublicUrl(route.request().url())) {
+        const requestUrl = route.request().url();
+        let allowed = false;
+        try {
+          const parsed = new URL(requestUrl);
+          allowed = isSafePublicUrl(requestUrl) && isAllowedHost(parsed.hostname, allowedDomains);
+        } catch {
+          allowed = false;
+        }
+        if (allowed) {
           await route.continue();
         } else {
           await route.abort("blockedbyclient");
@@ -88,6 +112,12 @@ export class BrowserSession extends DurableObject {
 
       const pages = context.pages();
       const page = pages[0] || await context.newPage();
+      if (page.url() === "about:blank") {
+        const lastUrl = await this.ctx.storage.get("lastUrl");
+        if (lastUrl && isSafePublicUrl(lastUrl) && isAllowedHost(new URL(lastUrl).hostname, allowedDomains)) {
+          await page.goto(lastUrl, { waitUntil: "domcontentloaded", timeout: 20000 });
+        }
+      }
       return await callback({ browser, context, page, sessionId });
     } finally {
       // This disconnects the Playwright client but deliberately preserves the
@@ -109,6 +139,28 @@ export class BrowserSession extends DurableObject {
       };
     }
 
+    if (action === "allow_domains") {
+      const requested = Array.isArray(args.domains) ? args.domains : [];
+      const normalized = requested.map(normalizeAllowedDomain);
+      const current = await this.ctx.storage.get("allowedDomains") || [];
+      const merged = [...new Set([...current, ...normalized])];
+      if (merged.length > 20) throw new Error("A browser session can allow at most 20 site domains.");
+      const lastUrl = await this.ctx.storage.get("lastUrl");
+      const oldSessionId = await this.ctx.storage.get("sessionId");
+      if (oldSessionId) await this.env.BROWSER.closeSession(oldSessionId).catch(() => {});
+      await this.ctx.storage.delete("sessionId");
+      await this.ctx.storage.put("allowedDomains", merged);
+      let restored = null;
+      if (lastUrl && isSafePublicUrl(lastUrl) && isAllowedHost(new URL(lastUrl).hostname, merged)) {
+        restored = await this.withPage(async ({ page }) => {
+          await page.goto(lastUrl, { waitUntil: "domcontentloaded", timeout: 20000 });
+          await this.ctx.storage.put("lastUrl", page.url());
+          return { url: page.url(), title: await page.title() };
+        }, lastUrl);
+      }
+      return { allowedDomains: merged, sessionReset: Boolean(oldSessionId), restored };
+    }
+
     if (action === "close") {
       const sessionId = await this.ctx.storage.get("sessionId");
       if (sessionId) {
@@ -116,7 +168,7 @@ export class BrowserSession extends DurableObject {
       }
       await this.ctx.storage.delete("sessionId");
       await this.ctx.storage.delete("lastUrl");
-      return { closed: Boolean(sessionId) };
+      return { closed: Boolean(sessionId), allowedDomains: await this.ctx.storage.get("allowedDomains") || [] };
     }
 
     if (action === "usage") {
@@ -152,6 +204,12 @@ export class BrowserSession extends DurableObject {
         const url = String(args.url || "");
         if (!isSafePublicUrl(url)) {
           throw new Error("Only public HTTP and HTTPS websites are allowed. Local, private and credential-bearing URLs are blocked.");
+        }
+        if (await this.ctx.storage.get("sessionId")) {
+          const allowed = await this.ctx.storage.get("allowedDomains") || [];
+          if (!isAllowedHost(new URL(url).hostname, allowed)) {
+            throw new Error("This domain is not allowed yet. Call browser_add_domains with the public hostname first.");
+          }
         }
         await page.goto(url, { waitUntil: "domcontentloaded", timeout: 25000 });
         await this.ctx.storage.put("lastUrl", page.url());

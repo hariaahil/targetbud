@@ -64,3 +64,13 @@ test("destructive and authenticated controls are blocked", () => {
   assert.equal(isDangerousClick({ text: "Open menu" }), false);
   assert.equal(isDangerousClick({ text: "View pricing" }), false);
 });
+
+test("domain allowlist accepts valid public hostnames only", async () => {
+  const { normalizeAllowedDomain, isAllowedHost } = await import("../src/security.js");
+  assert.equal(normalizeAllowedDomain("Docs.Example.com"), "docs.example.com");
+  assert.equal(isAllowedHost("api.docs.example.com", ["example.com"]), true);
+  assert.equal(isAllowedHost("example.net", ["example.com"]), false);
+  assert.throws(() => normalizeAllowedDomain("localhost"));
+  assert.throws(() => normalizeAllowedDomain("127.0.0.1"));
+  assert.throws(() => normalizeAllowedDomain("*.example.com"));
+});

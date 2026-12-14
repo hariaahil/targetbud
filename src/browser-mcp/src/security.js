@@ -51,6 +51,45 @@ function isPrivateIPv4(host) {
   );
 }
 
+const COMMON_CDN_HOSTS = new Set([
+  "fonts.googleapis.com",
+  "fonts.gstatic.com",
+  "cdn.jsdelivr.net",
+  "cdnjs.cloudflare.com",
+  "unpkg.com",
+  "ajax.googleapis.com",
+  "static.cloudflareinsights.com",
+  "cdn.shopify.com",
+  "images.unsplash.com",
+  "images.ctfassets.net",
+  "cdn.sanity.io",
+  "use.typekit.net",
+  "p.typekit.net",
+  "www.googletagmanager.com",
+  "www.google-analytics.com"
+]);
+
+export function normalizeAllowedDomain(value) {
+  const host = String(value ?? "").trim().toLowerCase().replace(/\.$/, "");
+  if (
+    host.length > 253 ||
+    !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(host) ||
+    !isSafePublicUrl("https://" + host)
+  ) {
+    throw new Error("Only valid public DNS hostnames can be added to the browser allowlist.");
+  }
+  return host;
+}
+
+export function isAllowedHost(value, allowedDomains = []) {
+  const host = String(value ?? "").toLowerCase().replace(/\.$/, "");
+  if (COMMON_CDN_HOSTS.has(host)) return true;
+  return allowedDomains.some((domain) => {
+    const allowed = String(domain).toLowerCase().replace(/\.$/, "");
+    return host === allowed || host.endsWith("." + allowed);
+  });
+}
+
 export function isSafePublicUrl(value) {
   let url;
   try {
@@ -76,6 +115,9 @@ export function isSafePublicUrl(value) {
 
   // Block IPv6 literals entirely; this avoids loopback, link-local and ULA bypasses.
   if (host.includes(":")) return false;
+  // IP literals and single-label intranet names are deliberately blocked.
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return false;
+  if (!host.includes(".")) return false;
   if (isPrivateIPv4(host)) return false;
 
   return true;
