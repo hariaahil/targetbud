@@ -193,7 +193,7 @@ const server = http.createServer(async (req,res) => {
   if (parsed.pathname.startsWith("/viewer/") || parsed.pathname.startsWith("/viewer-api/")) return viewerRequest(req,res,parsed);
   if (req.method === "GET" && req.url === "/health") return json(res,200,{ok:true,service:"TargetBud self-hosted Playwright runtime",provider:"local-playwright"});
   if (req.headers.authorization !== "Bearer " + TOKEN) return json(res,401,{error:"Unauthorized"});
-  if (req.method !== "POST" || !/^\/session\\/[a-f0-9]{64}$/.test(req.url || "")) return json(res,404,{error:"Not found"});
+  if (req.method !== "POST" || !/^\/session\/[a-f0-9]{64}$/.test(req.url || "")) return json(res,404,{error:"Not found"});
   try {
     const data = await bodyOf(req);
     if (!verifyWorkerRequest(req, JSON.stringify(data), req.url)) return json(res,401,{error:"Invalid or replayed Worker signature."});
