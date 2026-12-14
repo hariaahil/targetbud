@@ -199,12 +199,12 @@ function buildSystemPrompt(session, active) {
   ].join("\n");
 }
 
-export default async function handler(req, res) {
+export default async function handler(req, res, runtimeEnv = process.env) {
   if (req.method === "GET") {
     return res.status(200).json({
       provider: "OpenRouter",
       mode: "free-models-only",
-      configured: Boolean(process.env.OPENROUTER_API_KEY),
+      configured: Boolean(runtimeEnv.OPENROUTER_API_KEY),
       fallback: "Automatically retries other verified $0 :free models. Paid models are never selected."
     });
   }
@@ -223,8 +223,8 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "A website, AI conversation and message are required." });
   }
 
-  const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
-  const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
+  const supabaseUrl = runtimeEnv.VITE_SUPABASE_URL || runtimeEnv.SUPABASE_URL;
+  const supabaseKey = runtimeEnv.VITE_SUPABASE_PUBLISHABLE_KEY || runtimeEnv.SUPABASE_ANON_KEY;
   if (!supabaseUrl || !supabaseKey) return res.status(503).json({ error: "SiteForge database configuration is unavailable." });
 
   const db = createClient(supabaseUrl, supabaseKey, { global: { headers: { Authorization: authHeader } } });
@@ -261,10 +261,10 @@ export default async function handler(req, res) {
   const now = new Date().toISOString();
   await db.from("siteforge_ai_sessions").update({ last_message_at: now, updated_at: now }).eq("id", sessionId);
 
-  const apiKey = process.env.OPENROUTER_API_KEY;
+  const apiKey = runtimeEnv.OPENROUTER_API_KEY;
   if (!apiKey) {
     return res.status(503).json({
-      error: "Your message is saved, but the free AI provider is not connected yet. Add OPENROUTER_API_KEY to the SiteForge Vercel project to enable AI generation.",
+      error: "Your message is saved, but the free AI provider is not connected yet. The SiteForge AI provider is not configured yet. Please try again later.",
       saved: true,
       code: "AI_PROVIDER_NOT_CONFIGURED"
     });

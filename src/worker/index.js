@@ -1,11 +1,14 @@
 import { handleSeoApi } from "./seo-api.js";
+import siteForgeAiHandler from "../server/api/siteforge-ai.js";
 
 const MAIN_HOST = "targetbud.com";
 const SEO_HOST = "seo.targetbud.com";
+const SITEFORGE_HOSTS = new Set(["site.targetbud.com", "siteforge.targetbud.com"]);
 const WORKERS_DEV_HOST = "targetbud1.thari6262.workers.dev";
 
 function isAllowedHost(hostname) {
-  return hostname === MAIN_HOST || hostname === "www.targetbud.com" || hostname === SEO_HOST ||
+  return hostname === MAIN_HOST || hostname === "www.targetbud.com" ||
+    hostname === SEO_HOST || SITEFORGE_HOSTS.has(hostname) ||
     hostname === WORKERS_DEV_HOST;
 }
 
@@ -25,13 +28,55 @@ function isDocumentNavigation(request) {
     (request.headers.get("accept") || "").includes("text/html");
 }
 
+async function handleSiteForgeAi(request, env) {
+  const headers = Object.fromEntries(request.headers.entries());
+  let body = {};
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: "Request body must be valid JSON." }, 400);
+    }
+  }
+
+  let statusCode = 200;
+  const response = {
+    status(code) {
+      statusCode = code;
+      return this;
+    },
+    json(value) {
+      return json(value, statusCode);
+    }
+  };
+
+  return siteForgeAiHandler({
+    method: request.method,
+    headers,
+    body,
+    url: request.url
+  }, response, env);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const hostname = url.hostname.toLowerCase();
     if (!isAllowedHost(hostname)) return new Response("Unknown TargetBud host", { status: 404 });
 
+    const isSiteForgeHost = SITEFORGE_HOSTS.has(hostname);
+
     if (url.pathname === "/health") {
+      if (isSiteForgeHost) {
+        return json({
+          ok: true,
+          service: "siteforge",
+          runtime: "cloudflare-workers",
+          assetsConfigured: Boolean(env.ASSETS),
+          supabaseConfigured: Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY),
+          aiProviderConfigured: Boolean(env.OPENROUTER_API_KEY)
+        });
+      }
       const missing = [];
       if (!env.SUPABASE_SERVICE_ROLE_KEY) missing.push("SUPABASE_SERVICE_ROLE_KEY");
       if (!env.CRON_SECRET) missing.push("CRON_SECRET");
@@ -44,7 +89,13 @@ export default {
       });
     }
 
+    if (url.pathname === "/api/siteforge-ai") {
+      if (!isSiteForgeHost) return json({ error: "Not found." }, 404);
+      return handleSiteForgeAi(request, env);
+    }
+
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
+      if (isSiteForgeHost) return json({ error: "SiteForge API route not found." }, 404);
       return handleSeoApi(request, env, ctx);
     }
 
@@ -65,8 +116,8 @@ export default {
       assetUrl.pathname !== "/" &&
       !assetUrl.pathname.split("/").pop().includes(".")
     ) {
-      // The main site is a client-routed React app. Serve its root HTML for
-      // clean page/tool URLs while preserving the browser's original URL.
+      // TargetBud and SiteForge are client-routed React apps. Serve the shared
+      // entry HTML while the browser retains its original route and hostname.
       assetUrl.pathname = "/";
     }
 

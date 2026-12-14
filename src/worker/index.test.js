@@ -94,3 +94,39 @@ test("preview workers.dev hostnames are rejected in production", async () => {
   const response = await worker.fetch(request("pr-123-targetbud1.thari6262.workers.dev"), { ASSETS: assetsStub() });
   assert.equal(response.status, 404);
 });
+
+
+test("SiteForge hostname serves the shared React entry for its root", async () => {
+  const response = await worker.fetch(request("site.targetbud.com"), { ASSETS: assetsStub() });
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "/");
+});
+
+test("SiteForge client routes serve the shared React entry", async () => {
+  const response = await worker.fetch(request("site.targetbud.com", "/templates"), { ASSETS: assetsStub() });
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "/");
+});
+
+test("legacy SiteForge hostname remains supported", async () => {
+  const response = await worker.fetch(request("siteforge.targetbud.com", "/signup"), { ASSETS: assetsStub() });
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "/");
+});
+
+test("SiteForge health endpoint identifies the SiteForge service", async () => {
+  const response = await worker.fetch(request("site.targetbud.com", "/health", "application/json"), {});
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.service, "siteforge");
+});
+
+test("SiteForge API is not exposed on the TargetBud marketing hostname", async () => {
+  const response = await worker.fetch(request("targetbud.com", "/api/siteforge-ai", "application/json"), {});
+  assert.equal(response.status, 404);
+});
+
+test("SiteForge API unknown routes do not fall through to SEO APIs", async () => {
+  const response = await worker.fetch(request("site.targetbud.com", "/api/seo-analyze", "application/json"), {});
+  assert.equal(response.status, 404);
+});
