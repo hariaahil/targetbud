@@ -5,6 +5,7 @@ import { OAuthProvider } from "@cloudflare/workers-oauth-provider";
 import { z } from "zod";
 import { BrowserSession } from "./browser-session.js";
 import { AuthHandler } from "./auth.js";
+import { handleTestTokenRequest, renderHome, resolveTestToken } from "./test-token.js";
 
 export { BrowserSession };
 
@@ -207,7 +208,7 @@ function textResult(value) {
 function registerProtectedTool(server, name, options, handler) {
   server.registerTool(name, options, async (args, context) => {
     const auth = getMcpAuthContext();
-    const rawScopes = context?.http?.authInfo?.scopes || auth?.scope || [];
+    const rawScopes = context?.http?.authInfo?.scopes || auth?.scope || auth?.props?.scopes || [];
     const scopes = Array.isArray(rawScopes) ? rawScopes : String(rawScopes).split(/\s+/);
     if (!scopes.includes("mcp:read") || !scopes.includes("mcp:write")) {
       throw new Error("This action requires an OAuth grant containing mcp:read and mcp:write. Reconnect and approve both scopes.");
@@ -330,7 +331,8 @@ const oauthProvider = new OAuthProvider({
   resourceMetadata: { resource: env.MCP_RESOURCE },
   scopesSupported: ["mcp:read", "mcp:write", "offline_access"],
   requiredScopes: ["mcp:read", "mcp:write"],
-  clientIdMetadataDocumentEnabled: true
+  clientIdMetadataDocumentEnabled: true,
+  resolveExternalToken: resolveTestToken
 });
 
 export default {
@@ -341,7 +343,7 @@ export default {
         ok: true,
         service: "TargetBud Browser MCP",
         transport: "streamable-http",
-        authConfigured: Boolean(runtimeEnv.BROWSER_MCP_ACCESS_CODE),
+        testTokenEnabled: Boolean(runtimeEnv.OAUTH_KV),
         browser: "Cloudflare Browser Run",
         agentModel: "@cf/zai-org/glm-4.7-flash"
       }, {
@@ -350,9 +352,11 @@ export default {
     }
 
     if (url.pathname === "/" && request.method === "GET") {
-      return new Response("TargetBud Browser MCP is online. Connect your MCP client at /mcp.", {
-        headers: { "Content-Type": "text/plain; charset=utf-8" }
-      });
+      return renderHome();
+    }
+
+    if (url.pathname === "/test-token") {
+      return handleTestTokenRequest(request, runtimeEnv);
     }
 
     const origin = url.origin;
