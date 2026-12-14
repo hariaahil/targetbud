@@ -28,79 +28,61 @@ async function callBrowser(action, args = {}, userId = authenticatedUserId()) {
 
 const agentTools = [
   {
-    type: "function",
-    function: {
-      name: "navigate",
-      description: "Open a public HTTP or HTTPS website.",
-      parameters: {
-        type: "object",
-        properties: { url: { type: "string", description: "Public website URL." } },
-        required: ["url"]
-      }
+    name: "navigate",
+    description: "Open a public HTTP or HTTPS website that is in the browser session's allowed domain list.",
+    parameters: {
+      type: "object",
+      properties: { url: { type: "string", description: "Public website URL." } },
+      required: ["url"]
     }
   },
   {
-    type: "function",
-    function: {
-      name: "snapshot",
-      description: "Inspect the current page title, visible text and interactive elements.",
-      parameters: { type: "object", properties: {} }
+    name: "snapshot",
+    description: "Inspect the current page title, visible text and interactive elements.",
+    parameters: { type: "object", properties: {} }
+  },
+  {
+    name: "click",
+    description: "Click a safe link or non-destructive control using a CSS or Playwright text selector. Submit, login, payment, publish, delete and send controls are blocked.",
+    parameters: {
+      type: "object",
+      properties: { selector: { type: "string" } },
+      required: ["selector"]
     }
   },
   {
-    type: "function",
-    function: {
-      name: "click",
-      description: "Click a safe link or non-destructive control using a CSS or Playwright text selector. Submit, login, payment, publish, delete and send controls are blocked.",
-      parameters: {
-        type: "object",
-        properties: { selector: { type: "string" } },
-        required: ["selector"]
-      }
+    name: "fill",
+    description: "Fill an ordinary non-sensitive field. Password, email, phone, payment, OTP and secret fields are blocked.",
+    parameters: {
+      type: "object",
+      properties: {
+        selector: { type: "string" },
+        value: { type: "string" }
+      },
+      required: ["selector", "value"]
     }
   },
   {
-    type: "function",
-    function: {
-      name: "fill",
-      description: "Fill an ordinary non-sensitive field. Password, email, phone, payment, OTP and secret fields are blocked.",
-      parameters: {
-        type: "object",
-        properties: {
-          selector: { type: "string" },
-          value: { type: "string" }
-        },
-        required: ["selector", "value"]
-      }
+    name: "press",
+    description: "Press a safe navigation key. Enter is allowed only in a search input.",
+    parameters: {
+      type: "object",
+      properties: {
+        selector: { type: "string" },
+        key: { type: "string" }
+      },
+      required: ["selector", "key"]
     }
   },
   {
-    type: "function",
-    function: {
-      name: "press",
-      description: "Press a safe navigation key. Enter is allowed only in a search input.",
-      parameters: {
-        type: "object",
-        properties: {
-          selector: { type: "string" },
-          key: { type: "string" }
-        },
-        required: ["selector", "key"]
-      }
-    }
-  },
-  {
-    type: "function",
-    function: {
-      name: "allow_domains",
-      description: "Allow specific additional public DNS domains for this session. Never add local, private, internal or IP-literal hosts.",
-      parameters: {
-        type: "object",
-        properties: {
-          domains: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 10 }
-        },
-        required: ["domains"]
-      }
+    name: "allow_domains",
+    description: "Allow specific additional public DNS domains for this session. Never add local, private, internal or IP-literal hosts.",
+    parameters: {
+      type: "object",
+      properties: {
+        domains: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 10 }
+      },
+      required: ["domains"]
     }
   }
 ];
@@ -124,27 +106,30 @@ async function runBrowserAgent({ task, startUrl, maxSteps }, userId) {
       messages,
       tools: agentTools,
       tool_choice: "auto",
+      parallel_tool_calls: false,
       max_tokens: 900,
       temperature: 0.1
     });
 
     const message = result?.choices?.[0]?.message || result?.message || {};
-    const toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
-    lastText = typeof message.content === "string" ? message.content : "";
+    const toolCalls = Array.isArray(result?.tool_calls)
+      ? result.tool_calls
+      : (Array.isArray(message.tool_calls) ? message.tool_calls : []);
+    lastText = typeof result?.response === "string"
+      ? result.response
+      : (typeof message.content === "string" ? message.content : "");
 
     if (!toolCalls.length) {
-      return { summary: lastText || result?.response || "The agent finished without a text summary.", steps };
+      return { summary: lastText || "The agent finished without a text summary.", steps };
     }
 
-    messages.push(message);
     for (const call of toolCalls) {
       if (steps >= maxSteps) break;
-      const name = call.function?.name || "";
+      const name = call.name || call.function?.name || "";
       let args = {};
       try {
-        args = typeof call.function?.arguments === "string"
-          ? JSON.parse(call.function.arguments)
-          : (call.function?.arguments || {});
+        const rawArgs = call.arguments ?? call.function?.arguments ?? {};
+        args = typeof rawArgs === "string" ? JSON.parse(rawArgs) : rawArgs;
       } catch {
         args = {};
       }
@@ -169,9 +154,9 @@ async function runBrowserAgent({ task, startUrl, maxSteps }, userId) {
         }
       }
 
+      messages.push({ role: "assistant", content: JSON.stringify(call) });
       messages.push({
         role: "tool",
-        tool_call_id: call.id,
         content: JSON.stringify(output).slice(0, 12000)
       });
       steps += 1;
@@ -184,11 +169,12 @@ async function runBrowserAgent({ task, startUrl, maxSteps }, userId) {
   });
   const final = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
     messages,
+    tools: agentTools,
     tool_choice: "none",
     max_tokens: 700,
     temperature: 0.1
   });
-  const summary = final?.choices?.[0]?.message?.content || lastText || "Reached the browser action limit.";
+  const summary = final?.response || final?.choices?.[0]?.message?.content || lastText || "Reached the browser action limit.";
   return { summary, steps, limitReached: true };
 }
 
