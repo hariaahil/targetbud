@@ -344,6 +344,19 @@ const oauthProvider = new OAuthProvider({
   scopesSupported: [...BROWSER_MCP_SCOPES, "offline_access"],
   requiredScopes: BROWSER_MCP_SCOPES,
   clientIdMetadataDocumentEnabled: true,
+  onError({ code, description, status, internal }) {
+    // Never log authorization codes, tokens, client assertions, passcodes, or request bodies.
+    console.error("[TargetBud Browser MCP OAuth]", JSON.stringify({
+      code,
+      description,
+      status,
+      category: internal?.category || "unknown",
+      reason: internal?.reason || "unknown",
+      detail: internal?.detail instanceof Error
+        ? { name: internal.detail.name, message: internal.detail.message }
+        : internal?.detail
+    }));
+  },
   resolveExternalToken: resolveTestToken
 });
 
