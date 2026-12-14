@@ -4,7 +4,7 @@ import SiteForgeAIBuilder from "./SiteForgeAIBuilder.jsx";
 import "./siteforge-next.css";
 
 const supabaseUrl=import.meta.env.VITE_SUPABASE_URL;
-const supabaseKey=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const supabaseKey=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY;
 const db=supabaseUrl&&supabaseKey?createClient(supabaseUrl,supabaseKey):null;
 const slugify=value=>value.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,44)||"my-website";
 const starterSections=[
