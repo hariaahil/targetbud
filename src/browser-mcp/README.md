@@ -12,6 +12,8 @@ A separate, cloud-hosted browser automation service for TargetBud. It does not m
 
 MCP endpoint: https://browsermcp.targetbud.com/mcp
 
+Test-key page: https://browsermcp.targetbud.com/
+
 Fallback Worker endpoint: https://targetbud-browser-mcp.thari6262.workers.dev/mcp
 
 ## Tools
@@ -45,8 +47,11 @@ Cloudflare Browser Run Free currently includes 10 browser minutes per day and up
 
 ## Security controls
 
-- OAuth 2.1 authorization; the owner passcode is checked server-side and stored only as an encrypted Cloudflare Worker secret.
-- Five failed passcode attempts per source IP per 15 minutes.
+- Temporary test-key authentication: generate a random bearer key from the home page; keys expire after one hour and are stored by SHA-256 hash only.
+- Test-key generation is limited to 3 keys per source IP per hour (KV-backed best-effort throttling).
+- OAuth 2.1 authorization remains available for clients using the standard authorization flow; that legacy owner flow still requires the owner passcode.
+- Five failed OAuth passcode attempts per source IP per 15 minutes.
+- Test keys map to unique user IDs, isolating each key's browser session.
 - A CSRF cookie and server-side pending authorization state.
 - Browser sessions are isolated by authenticated user ID.
 - Only HTTP and HTTPS destinations are accepted.
@@ -60,19 +65,17 @@ Cloudflare Browser Run Free currently includes 10 browser minutes per day and up
 - Live View URLs are short-lived credentials and must not be shared.
 - Adding domains resets the browser session and clears cookies and login state; add all needed public domains before manually signing in.
 
-The browser request filter is defense in depth. It is not a substitute for a dedicated egress proxy against DNS rebinding or a future multi-tenant deployment. The current OAuth passcode is intended for one owner account; do not share it.
+The browser request filter is defense in depth. It is not a substitute for a dedicated egress proxy against DNS rebinding or a future multi-tenant deployment. The OAuth passcode is intended for one owner account; do not share it. Temporary test keys are for short-lived development/testing only and should not be used as permanent credentials. KV-based per-IP rate limiting is approximate under simultaneous requests.
 
 ## Deployment
 
 Cloudflare Workers Builds is connected to the targetbud repository's main branch and deploys this Worker when files in this directory change. The GitHub Actions workflow independently runs tests, dependency audit and Wrangler dry-run validation; no Cloudflare API token is stored in GitHub.
 
-Required one-time Worker secret after first deployment:
-
-- BROWSER_MCP_ACCESS_CODE — a strong random owner passcode (at least 32 random characters).
-
-Set it with Wrangler from this directory, or add it in Cloudflare Dashboard → Workers & Pages → targetbud-browser-mcp → Settings → Variables and Secrets → Add secret. Do not paste the passcode into ChatGPT, GitHub, or the repository.
+Temporary test keys do not require the owner passcode. The standard OAuth authorization flow still requires `BROWSER_MCP_ACCESS_CODE`; configure it only if you intend to use that flow. Do not paste the passcode into ChatGPT, GitHub, or the repository.
 
     npx wrangler secret put BROWSER_MCP_ACCESS_CODE --config wrangler.jsonc
+
+For quick testing, open the test-key page, click **Generate Test API Key**, and configure your MCP client with the `/mcp` endpoint and `Authorization: Bearer <generated-key>`. The key is shown once and expires after one hour.
 
 Run tests:
 
