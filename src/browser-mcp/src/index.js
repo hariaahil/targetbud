@@ -1,14 +1,15 @@
 import { env } from "cloudflare:workers";
 import { McpServer } from "@modelcontextprotocol/server";
-import { createMcpHandler, getMcpAuthContext } from "agents/mcp/server";
+import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
 import { BrowserSession } from "./browser-session.js";
 
 export { BrowserSession };
 
 function authenticatedUserId(fallbackUserId = "owner") {
-  const auth = getMcpAuthContext();
-  return String(auth?.props?.userId || fallbackUserId);
+  // Temporary single-operator mode: every unauthenticated MCP request shares
+  // one Durable Object and one local Playwright session.
+  return String(fallbackUserId || "owner");
 }
 
 async function callBrowser(action, args = {}, userId = authenticatedUserId()) {
@@ -296,42 +297,6 @@ function createServer(anonymousUserId = "owner") {
   return server;
 }
 
-async function accessCodeUserId(request, runtimeEnv) {
-  const configured = String(runtimeEnv.BROWSER_MCP_ACCESS_CODE || "");
-  const authorization = String(request.headers.get("Authorization") || "");
-  const supplied = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
-  if (!configured || !supplied) return null;
-
-  const [expectedHash, suppliedHash] = await Promise.all([
-    crypto.subtle.digest("SHA-256", new TextEncoder().encode(configured)),
-    crypto.subtle.digest("SHA-256", new TextEncoder().encode(supplied))
-  ]);
-  const expected = new Uint8Array(expectedHash);
-  const actual = new Uint8Array(suppliedHash);
-  let mismatch = expected.length ^ actual.length;
-  for (let i = 0; i < expected.length; i++) mismatch |= expected[i] ^ actual[i];
-  if (mismatch !== 0) return null;
-
-  // The validated API key is the stable browser identity. Unlike IP, User-Agent,
-  // or MCP transport session IDs, it remains constant across every tool call.
-  const identityHash = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode("targetbud-browser-client:" + supplied)
-  );
-  const fingerprint = Array.from(new Uint8Array(identityHash), (byte) =>
-    byte.toString(16).padStart(2, "0")
-  ).join("");
-  return "client_" + fingerprint;
-}
-
-async function handleAuthenticatedMcp(request, runtimeEnv, ctx, userId) {
-  const handler = createMcpHandler(() => createServer(userId), {
-    allowedHostnames: ["browsermcp.targetbud.com"],
-    allowedOriginHostnames: ["chatgpt.com"]
-  });
-  return handler(request, runtimeEnv, ctx);
-}
-
 export default {
   async fetch(request, runtimeEnv, ctx) {
     const url = new URL(request.url);
@@ -340,14 +305,11 @@ export default {
     }
 
     if (url.pathname === "/mcp") {
-      const userId = await accessCodeUserId(request, runtimeEnv);
-      if (!userId) {
-        return Response.json(
-          { error: "Unauthorized. Configure the TargetBud Browser API key in the Authorization: Bearer <API_KEY> header." },
-          { status: 401, headers: { "WWW-Authenticate": 'Bearer realm="TargetBud Browser MCP"', "Cache-Control": "no-store" } }
-        );
-      }
-      return handleAuthenticatedMcp(request, runtimeEnv, ctx, userId);
+      const handler = createMcpHandler(() => createServer("owner"), {
+        allowedHostnames: ["browsermcp.targetbud.com"],
+        allowedOriginHostnames: ["chatgpt.com"]
+      });
+      return handler(request, runtimeEnv, ctx);
     }
 
     if (url.pathname === "/health" && request.method === "GET") {
@@ -355,7 +317,8 @@ export default {
         ok: true,
         service: "TargetBud Browser MCP",
         transport: "streamable-http",
-        authenticationRequired: true,
+        authenticationRequired: false,
+        sessionMode: "single-shared-owner",
         browser: "Local Playwright via Cloudflare Tunnel",
         agentModel: "@cf/zai-org/glm-4.7-flash"
       }, {
@@ -365,7 +328,7 @@ export default {
 
     if (url.pathname === "/" && request.method === "GET") {
       return new Response(
-        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>TargetBud Browser MCP</title></head><body><h1>TargetBud Browser MCP</h1><p>Public MCP endpoint: <a href=\"/mcp\">/mcp</a></p><p>Authentication: Bearer API key required. Each validated API key receives a stable isolated browser session.</p></body></html>",
+        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>TargetBud Browser MCP</title></head><body><h1>TargetBud Browser MCP</h1><p>Public MCP endpoint: <a href=\"/mcp\">/mcp</a></p><p>MCP authentication: none. All requests share one operator browser session.</p></body></html>",
         { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }
       );
     }
