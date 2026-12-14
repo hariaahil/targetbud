@@ -48,7 +48,7 @@ function safePublicUrl(value) {
     if (!["http:", "https:"].includes(u.protocol) || u.username || u.password) return false;
     const h = u.hostname.toLowerCase();
     if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") ||
-        h === "metadata.google.internal" || /^\d{1,3}(\.\d{1,3}){3}$/.test(h) ||
+        h === "metadata" || h === "metadata.google.internal" || h.endsWith(".internal") || h.endsWith(".test") || /^\d{1,3}(\.\d{1,3}){3}$/.test(h) ||
         h.includes(":")) return false;
     return !/^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
   } catch { return false; }
@@ -78,6 +78,10 @@ async function getSession(key) {
   const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
   const context = await browser.newContext();
   const page = await context.newPage();
+  await context.route("**/*", async (route) => {
+    if (safePublicUrl(route.request().url())) return route.continue();
+    return route.abort("blockedbyclient");
+  });
   s = { browser, context, page, touched: Date.now(), domains: new Set() };
   sessions.set(key, s);
   browser.on("disconnected", () => sessions.delete(key));
