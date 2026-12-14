@@ -9,8 +9,10 @@ on:
   push:
     branches:
       - main
+      - feature/browser-mcp-v2
     paths:
       - "src/browser-mcp/**"
+      - "src/browser-runtime/**"
       - ".github/workflows/targetbud-browser-mcp.yml"
 
 permissions:
