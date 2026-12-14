@@ -211,7 +211,7 @@ function registerPublicTool(server, name, options, handler) {
 }
 
 function createServer(anonymousUserId = "owner") {
-  const call = (action, args = {}) => call(action, args, authenticatedUserId(anonymousUserId));
+  const call = (action, args = {}) => callBrowser(action, args, authenticatedUserId(anonymousUserId));
   const server = new McpServer({
     name: "TargetBud Browser MCP",
     version: "0.1.0"
