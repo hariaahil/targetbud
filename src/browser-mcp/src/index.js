@@ -324,7 +324,7 @@ export default {
         ok: true,
         service: "TargetBud Browser MCP",
         transport: "streamable-http",
-        authConfigured: Boolean(runtimeEnv.BROWSER_MCP_ACCESS_CODE_SHA256),
+        authConfigured: Boolean(runtimeEnv.BROWSER_MCP_ACCESS_CODE),
         browser: "Cloudflare Browser Run",
         agentModel: "@cf/zai-org/glm-4.7-flash"
       }, {

@@ -57,7 +57,7 @@ export const AuthHandler = {
     if (!env.OAUTH_KV || !env.OAUTH_PROVIDER) {
       return new Response("OAuth storage is not configured.", { status: 503 });
     }
-    if (!env.BROWSER_MCP_ACCESS_CODE_SHA256) {
+    if (!env.BROWSER_MCP_ACCESS_CODE) {
       return new Response("Browser MCP owner passcode has not been configured yet.", { status: 503 });
     }
 
@@ -116,8 +116,7 @@ export const AuthHandler = {
       }
 
       const suppliedCode = String(form.get("access_code") || "");
-      const suppliedHash = await sha256Hex(suppliedCode);
-      if (!constantTimeEqual(suppliedHash, env.BROWSER_MCP_ACCESS_CODE_SHA256)) {
+      if (!constantTimeEqual(suppliedCode, env.BROWSER_MCP_ACCESS_CODE)) {
         await env.OAUTH_KV.put(attemptsKey, String(attempts + 1), { expirationTtl: ATTEMPT_TTL_SECONDS });
         const authRequest = await env.OAUTH_PROVIDER.parseAuthRequest(
           new Request(pending.requestUrl, { method: "GET" })

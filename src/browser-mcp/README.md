@@ -42,7 +42,7 @@ Cloudflare Browser Run Free currently includes 10 browser minutes per day, up to
 
 ## Security controls
 
-- OAuth 2.1 authorization; the owner passcode is checked server-side and only its SHA-256 hash is stored as a Worker secret.
+- OAuth 2.1 authorization; the owner passcode is checked server-side and stored only as an encrypted Cloudflare Worker secret.
 - Five failed passcode attempts per source IP per 15 minutes.
 - A CSRF cookie and server-side pending authorization state.
 - Browser sessions are isolated by authenticated user ID.
@@ -64,11 +64,11 @@ The GitHub Actions workflow deploys this Worker separately when files in this di
 
 Required one-time Worker secret after first deployment:
 
-- BROWSER_MCP_ACCESS_CODE_SHA256 — SHA-256 hex digest of the private owner passcode.
+- BROWSER_MCP_ACCESS_CODE — a strong random owner passcode (at least 32 random characters).
 
-Set it with Wrangler from this directory:
+Set it with Wrangler from this directory, or add it in Cloudflare Dashboard → Workers & Pages → targetbud-browser-mcp → Settings → Variables and Secrets → Add secret. Do not paste the passcode into ChatGPT, GitHub, or the repository.
 
-    printf '%s' "$HASH" | npx wrangler secret put BROWSER_MCP_ACCESS_CODE_SHA256 --config wrangler.jsonc
+    npx wrangler secret put BROWSER_MCP_ACCESS_CODE --config wrangler.jsonc
 
 Run tests:
 
