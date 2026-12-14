@@ -1,6 +1,12 @@
 name: TargetBud Cloudflare production release
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - ".github/workflows/targetbud-cloudflare-production.yml"
   workflow_dispatch:
     inputs:
       confirm_production:
@@ -17,7 +23,7 @@ concurrency:
 
 jobs:
   release:
-    if: github.ref == 'refs/heads/main' && inputs.confirm_production == 'DEPLOY'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirm_production == 'DEPLOY')
     runs-on: ubuntu-latest
     environment: production
     defaults:
