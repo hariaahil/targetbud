@@ -6,6 +6,7 @@ import { z } from "zod";
 import { BrowserSession } from "./browser-session.js";
 import { AuthHandler } from "./auth.js";
 import { handleTestTokenRequest, renderHome, resolveTestToken } from "./test-token.js";
+import { BROWSER_MCP_SCOPES, buildProtectedResourceMetadata, isProtectedResourceMetadataPath } from "./oauth-metadata.js";
 
 export { BrowserSession };
 
@@ -211,7 +212,7 @@ function registerProtectedTool(server, name, options, handler) {
     _meta: {
       ...(options?._meta || {}),
       securitySchemes: [
-        { type: "oauth2", scopes: ["mcp:read", "mcp:write"] }
+        { type: "oauth2", scopes: BROWSER_MCP_SCOPES }
       ]
     }
   }, async (args, context) => {
@@ -336,23 +337,34 @@ const oauthProvider = new OAuthProvider({
       return AuthHandler.fetch(request, runtimeEnv, ctx);
     }
   },
-  resourceMetadata: { resource: env.MCP_RESOURCE },
-  scopesSupported: ["mcp:read", "mcp:write", "offline_access"],
-  requiredScopes: ["mcp:read", "mcp:write"],
+  resourceMetadata: {
+    resource: env.MCP_RESOURCE,
+    authorization_servers: [new URL(env.MCP_RESOURCE).origin]
+  },
+  scopesSupported: [...BROWSER_MCP_SCOPES, "offline_access"],
+  requiredScopes: BROWSER_MCP_SCOPES,
   clientIdMetadataDocumentEnabled: true,
+  onError({ code, description, status, internal }) {
+    // Never log authorization codes, tokens, client assertions, passcodes, or request bodies.
+    console.error("[TargetBud Browser MCP OAuth]", JSON.stringify({
+      code,
+      description,
+      status,
+      category: internal?.category || "unknown",
+      reason: internal?.reason || "unknown",
+      detail: internal?.detail instanceof Error
+        ? { name: internal.detail.name, message: internal.detail.message }
+        : internal?.detail
+    }));
+  },
   resolveExternalToken: resolveTestToken
 });
 
 export default {
   fetch(request, runtimeEnv, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === "/.well-known/oauth-protected-resource" && request.method === "GET") {
-      return Response.json({
-        resource: runtimeEnv.MCP_RESOURCE,
-        authorization_servers: [url.origin],
-        scopes_supported: ["mcp:read", "mcp:write"],
-        bearer_methods_supported: ["header"]
-      }, {
+    if (request.method === "GET" && isProtectedResourceMetadataPath(url.pathname, runtimeEnv.MCP_RESOURCE)) {
+      return Response.json(buildProtectedResourceMetadata(runtimeEnv.MCP_RESOURCE), {
         headers: { "Cache-Control": "public, max-age=300" }
       });
     }
