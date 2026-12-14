@@ -38,7 +38,7 @@ jobs:
         run: npm install
 
       - name: Run tests
-        run: npm run test:seo
+        run: npm run test:siteforge
 
       - name: Build SiteForge static assets
         run: npm run build
