@@ -1,4 +1,5 @@
 import http from "node:http";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { chromium } from "playwright";
 
 const PORT = Number(process.env.PORT || 8787);
@@ -6,6 +7,29 @@ const TOKEN = process.env.BROWSER_RUNTIME_TOKEN;
 const MAX_SESSIONS = Math.max(1, Number(process.env.MAX_SESSIONS || 3));
 const IDLE_MS = Math.max(15000, Number(process.env.SESSION_IDLE_MS || 60000));
 const sessions = new Map();
+const usedNonces = new Map();
+const IDENTITY_SECRET = process.env.TARGETBUD_IDENTITY_SECRET;
+if (!IDENTITY_SECRET || IDENTITY_SECRET.length < 32) throw new Error("TARGETBUD_IDENTITY_SECRET must be set to at least 32 characters.");
+
+function verifyWorkerRequest(req, rawBody, pathname) {
+  const user = String(req.headers["x-targetbud-user"] || "");
+  const timestamp = String(req.headers["x-targetbud-timestamp"] || "");
+  const nonce = String(req.headers["x-targetbud-nonce"] || "");
+  const signature = String(req.headers["x-targetbud-signature"] || "");
+  if (!user || user.length > 128 || !/^\\d{13}$/.test(timestamp) || Math.abs(Date.now() - Number(timestamp)) > 60000 || !/^[a-f0-9]{32}$/.test(nonce) || !/^[a-f0-9]{64}$/.test(signature)) return false;
+  const key = createHash("sha256").update(user).digest("hex");
+  if (pathname !== "/session/" + key) return false;
+  const bodyHash = createHash("sha256").update(rawBody).digest("hex");
+  const canonical = user + "\\n" + ["POST", pathname, timestamp, nonce, bodyHash].join("\\n");
+  const expected = createHmac("sha256", IDENTITY_SECRET).update(canonical).digest();
+  let supplied; try { supplied = Buffer.from(signature, "hex"); } catch { return false; }
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return false;
+  const replayKey = user + ":" + nonce;
+  if (usedNonces.has(replayKey)) return false;
+  usedNonces.set(replayKey, Date.now());
+  if (usedNonces.size > 10000) for (const [k, t] of usedNonces) if (Date.now() - t > 120000) usedNonces.delete(k);
+  return true;
+}
 
 if (!TOKEN || TOKEN.length < 32) {
   throw new Error("BROWSER_RUNTIME_TOKEN must be set to at least 32 characters.");
@@ -136,12 +160,15 @@ async function action(key, data) {
 }
 
 const server = http.createServer(async (req,res) => {
-  if (req.method === "GET" && req.url === "/health") return json(res,200,{ok:true,service:"TargetBud self-hosted Playwright runtime"});
+  if (req.method === "GET" && req.url === "/health") return json(res,200,{ok:true,service:"TargetBud self-hosted Playwright runtime",provider:"local-playwright"});
   if (req.headers.authorization !== "Bearer " + TOKEN) return json(res,401,{error:"Unauthorized"});
-  if (req.method !== "POST" || !req.url.startsWith("/session/")) return json(res,404,{error:"Not found"});
-  const key = req.url.split("/")[2];
-  try { const data = await bodyOf(req); return json(res,200,{ok:true,result:await action(key,data)}); }
-  catch (error) { return json(res,400,{ok:false,error:error instanceof Error?error.message:String(error)}); }
+  if (req.method !== "POST" || !/^\\/session\\/[a-f0-9]{64}$/.test(req.url || "")) return json(res,404,{error:"Not found"});
+  try {
+    const data = await bodyOf(req);
+    if (!verifyWorkerRequest(req, JSON.stringify(data), req.url)) return json(res,401,{error:"Invalid or replayed Worker signature."});
+    const key = req.url.split("/")[2];
+    return json(res,200,{ok:true,result:await action(key,data)});
+  } catch (error) { return json(res,400,{ok:false,error:error instanceof Error?error.message:String(error)}); }
 });
 
 const cleanup = setInterval(async () => {
