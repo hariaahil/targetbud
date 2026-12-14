@@ -1,4 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import AdSlot from "./AdSlot.jsx";
+import { trackEvent } from "./targetbud-analytics.js";
 import "./quick-marketing-tools.css";
 
 const stopWords = new Set(["about","after","again","also","and","are","because","been","before","being","between","but","can","could","does","for","from","have","into","its","just","more","most","not","our","over","that","the","their","them","there","these","they","this","those","through","today","very","was","were","what","when","where","which","with","your","you"]);
@@ -53,11 +55,15 @@ function CaptionTool() {
   const [topic, setTopic] = useState("");
   const [tone, setTone] = useState("Professional");
   const [generated, setGenerated] = useState(false);
+  useEffect(() => { trackEvent("tool_view", { tool_name: "social_caption_generator" }); }, []);
   const captions = useMemo(() => buildCaptions(topic, tone, platform), [topic, tone, platform]);
   const hashtags = useMemo(() => makeHashtags(topic, platform), [topic, platform]);
   function generate(event) {
     event.preventDefault();
-    if (topic.trim()) setGenerated(true);
+    if (topic.trim()) {
+      setGenerated(true);
+      trackEvent("tool_generate", { tool_name: "social_caption_generator", platform, tone });
+    }
   }
   return <section className="quick-tool-panel" aria-labelledby="caption-tool-title">
     <div className="quick-tool-heading"><span className="quick-tool-icon">✳</span><div><p className="quick-tool-eyebrow">SOCIAL MEDIA</p><h2 id="caption-tool-title">Caption & hashtag generator</h2><p>Create a starting point for your next social post. Edit the result to match your brand voice.</p></div></div>
@@ -82,6 +88,13 @@ function Metric({ label, value, suffix = "", help }) {
 }
 
 function MarketingRoiTool() {
+  const interactionTracked = useRef(false);
+  useEffect(() => { trackEvent("tool_view", { tool_name: "marketing_roi_calculator" }); }, []);
+  const recordInteraction = () => {
+    if (interactionTracked.current) return;
+    interactionTracked.current = true;
+    trackEvent("tool_interaction", { tool_name: "marketing_roi_calculator" });
+  };
   const [spend, setSpend] = useState("1000");
   const [impressions, setImpressions] = useState("50000");
   const [clicks, setClicks] = useState("1200");
@@ -100,11 +113,11 @@ function MarketingRoiTool() {
   return <section className="quick-tool-panel" aria-labelledby="roi-tool-title">
     <div className="quick-tool-heading"><span className="quick-tool-icon">↗</span><div><p className="quick-tool-eyebrow">CAMPAIGN ANALYTICS</p><h2 id="roi-tool-title">Marketing ROI calculator</h2><p>Enter your campaign numbers to calculate key performance metrics instantly. Values stay in this browser.</p></div></div>
     <div className="quick-form quick-roi-form">
-      <label>Ad spend<input type="number" min="0" step="0.01" value={spend} onChange={event => setSpend(event.target.value)} /><small>Campaign cost</small></label>
-      <label>Impressions<input type="number" min="0" step="1" value={impressions} onChange={event => setImpressions(event.target.value)} /><small>Total ad views</small></label>
-      <label>Clicks<input type="number" min="0" step="1" value={clicks} onChange={event => setClicks(event.target.value)} /><small>Ad clicks</small></label>
-      <label>Conversions<input type="number" min="0" step="1" value={conversions} onChange={event => setConversions(event.target.value)} /><small>Desired actions</small></label>
-      <label>Revenue<input type="number" min="0" step="0.01" value={revenue} onChange={event => setRevenue(event.target.value)} /><small>Revenue attributed to campaign</small></label>
+      <label>Ad spend<input type="number" min="0" step="0.01" value={spend} onChange={event => { setSpend(event.target.value); recordInteraction(); }} /><small>Campaign cost</small></label>
+      <label>Impressions<input type="number" min="0" step="1" value={impressions} onChange={event => { setImpressions(event.target.value); recordInteraction(); }} /><small>Total ad views</small></label>
+      <label>Clicks<input type="number" min="0" step="1" value={clicks} onChange={event => { setClicks(event.target.value); recordInteraction(); }} /><small>Ad clicks</small></label>
+      <label>Conversions<input type="number" min="0" step="1" value={conversions} onChange={event => { setConversions(event.target.value); recordInteraction(); }} /><small>Desired actions</small></label>
+      <label>Revenue<input type="number" min="0" step="0.01" value={revenue} onChange={event => { setRevenue(event.target.value); recordInteraction(); }} /><small>Revenue attributed to campaign</small></label>
     </div>
     <div className="quick-results">
       <div className="quick-result-head"><h3>Campaign results</h3><span>Updates as you type</span></div>
@@ -129,6 +142,7 @@ export default function QuickMarketingTools() {
     <p className="inner-lead">{captionPage ? "Generate caption ideas and topic-based hashtags for popular social platforms. Free, instant and easy to edit." : "Calculate the core metrics behind your marketing campaigns without spreadsheets or paid integrations."}</p>
     <nav className="quick-tool-switch" aria-label="Marketing tools"><a className={captionPage ? "selected" : ""} href="/tools/social-caption-generator">Caption & hashtags</a><a className={!captionPage ? "selected" : ""} href="/tools/marketing-roi-calculator">Marketing ROI</a></nav>
     {captionPage ? <CaptionTool /> : <MarketingRoiTool />}
+    <AdSlot placement="tools" />
     <p className="quick-back-link"><a href="/tools">← Back to all TargetBud tools</a></p>
   </main>;
 }

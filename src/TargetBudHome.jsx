@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { trackPageView } from "./src/targetbud-analytics.js";
 import "./targetbud-home.css";
 import "./targetbud-home-completion.css";
 import QuickMarketingTools from "./src/QuickMarketingTools.jsx";
@@ -259,6 +260,7 @@ function ContentPage({ type }) {
 }
 
 export default function TargetBudHome() {
+  useEffect(() => { trackPageView(); }, []);
   const path = window.location.pathname.replace(/\/$/, "") || "/";
   let page;
   if (path === "/") page = <Home />;
