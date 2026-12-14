@@ -1,0 +1,57 @@
+name: SiteForge Cloudflare Preview
+
+on:
+  push:
+    branches:
+      - feature/site
+    paths:
+      - "src/**"
+      - ".github/workflows/siteforge-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: siteforge-preview
+  cancel-in-progress: true
+
+jobs:
+  build-test-deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/package-lock.json
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run tests
+        run: npm run test:seo
+
+      - name: Build SiteForge static assets
+        run: npm run build
+
+      - name: Deploy isolated SiteForge preview
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && vars.CLOUDFLARE_ACCOUNT_ID != '' }}
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: src
+          command: deploy --config wrangler.siteforge.jsonc
+
+      - name: Explain missing Cloudflare credentials
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN == '' || vars.CLOUDFLARE_ACCOUNT_ID == '' }}
+        run: |
+          echo "::warning::Preview deployment skipped. Configure the CLOUDFLARE_API_TOKEN repository secret and CLOUDFLARE_ACCOUNT_ID repository variable."
