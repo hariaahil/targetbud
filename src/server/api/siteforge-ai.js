@@ -183,7 +183,7 @@ export function isAccountQuotaError(error) {
   if (error?.status === 402) return true;
   if (error?.status !== 429) return false;
   if (error.provider || /provider/i.test(error.message || "")) return false;
-  return /daily limit|account quota|free plan quota|requests per day|account limit|insufficient credits|quota exceeded/i.test(error.message || "");
+  return /daily free request limit|free request limit|daily limit|account quota|free plan quota|requests per day|account limit|insufficient credits|quota exceeded/i.test(error.message || "");
 }
 
 function buildSystemPrompt(session, active) {
@@ -197,7 +197,11 @@ function buildSystemPrompt(session, active) {
     "Use plain text content only. Never generate HTML, JavaScript, scripts, event handlers, embeds, or executable code. Do not include raw HTML.",
     "Use only these content keys: eyebrow, heading, body, text, description, buttonLabel, brand, phone, address, hours, mapUrl, imageAlt, items. items may be short strings or objects with title, description, label.",
     "Use optional style keys backgroundColor and textColor with six-digit hex values only.",
-    "Limit the patch to 4 pages and 10 sections per page. Prefer a complete, coherent home page when the user asks to build a new site.",
+    "For a first-time website build, create a complete multi-page website in one response, not just a home page. Choose 3 to 4 useful pages based on the business: usually Home, About, Services or Products/Menu, and Contact. For an online store use Home, Shop, About, Contact; for a restaurant use Home, Menu, Our Story, Contact. Do not add irrelevant pages.",
+    "Give every page a deliberate structure with 4 to 7 useful sections, a clear hierarchy, persuasive but natural copy, strong calls to action, and a consistent visual direction. The home page must feel finished and premium, not like a wireframe or generic template.",
+    "Create realistic, specific copy from the user's brief. Never invent factual claims, addresses, phone numbers, prices, awards, customer reviews, opening hours or business history. Where essential business facts are missing, use clearly editable prompts such as 'Add your phone number' rather than fabricated details.",
+    "Use the first page as the main landing page. Add SEO title and description for every page. Use style colors consistently across sections and keep text readable with strong contrast.",
+    "Limit the patch to 4 pages and 10 sections per page. When the user asks for a new site, default to the complete multi-page build described above; only make a single-page site if the user explicitly asks for one.",
     "Do not claim a change was applied. The user must review and click Apply design before it is saved.",
     "Keep contextSummary useful for another model to continue: site goal, decisions, completed work, pending work and next action. Keep it concise.",
     `Current website: ${safeText(active.name, 120)} (store id ${active.id}).`,
