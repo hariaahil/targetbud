@@ -1,44 +1,49 @@
 # TargetBud Browser MCP
 
-A public, cloud-hosted browser automation MCP service for TargetBud.
+Cloudflare-hosted browser automation MCP service.
 
-MCP endpoint: https://browsermcp.targetbud.com/mcp
+- Stable MCP endpoint: https://browsermcp.targetbud.com/mcp
+- Health endpoint: https://browsermcp.targetbud.com/health
+- Runtime control plane: Cloudflare Worker + Durable Objects
+- Browser execution: configured private Playwright runtime
+- Agent model: Cloudflare Workers AI
 
-## Connect
-
-Add the endpoint to ChatGPT or another Streamable HTTP MCP client and choose **No authentication**. The service does not require OAuth, a bearer token, or an owner passcode.
-
-## Tools
+## Available MCP tools
 
 - `browser_navigate` — open a public HTTP or HTTPS website.
-- `browser_snapshot` — read the current page and its interactive elements.
-- `browser_add_domains` — allow additional public domains; resets the browser session and clears cookies.
-- `browser_click` — click safe links and non-destructive controls.
+- `browser_snapshot` — inspect title, URL, visible text and interactive elements.
+- `browser_add_domains` — allow additional public domains for the current session.
+- `browser_click` — click permitted non-destructive controls.
 - `browser_fill` — fill ordinary, non-sensitive fields.
 - `browser_press` — use navigation keys; Enter is restricted to search inputs.
 - `browser_screenshot` — capture the current tab.
 - `browser_close` — close the current browser session.
-- `browser_status` — inspect the current session state.
-- `browser_usage` — inspect Browser Run capacity.
-- `browser_agent_run` — run a bounded public research or QA task.
+- `browser_status` — inspect session state.
+- `browser_usage` — inspect runtime capacity.
+- `browser_agent_run` — run a bounded autonomous public research or QA task.
 
-Live View is disabled on the public endpoint. Browser tools cannot enter passwords, email, phone, payment, OTP, token or secret fields; submit forms; make purchases; publish; delete; or send messages. They do not expose arbitrary JavaScript or raw CDP.
+## Identity and session isolation
 
-## Public access and session behavior
+The public endpoint remains no-OAuth for compatibility. Anonymous requests are assigned a Durable Object identity derived from a SHA-256 fingerprint of Cloudflare's source-IP header and the user-agent. This prevents the previous single global `owner` session from being shared by every caller, but it is **best-effort partitioning, not authentication**: clients sharing the same egress IP and user-agent may share a session, and those headers are not a verified account identity.
 
-Anyone who knows the endpoint can call its tools. Anonymous browser sessions are partitioned best-effort by Cloudflare source IP and user agent; those values are not verified identities, and clients behind the same network or proxy may share a session. Do not use this endpoint for private browsing, enter sensitive information, or rely on it to isolate different people.
+Do not use this no-auth endpoint for sensitive browsing. A production multi-tenant launch should bind sessions to verified TargetBud account identities or signed per-client credentials before advertising strong isolation.
 
-Only public HTTP and HTTPS destinations are allowed. Localhost, private IPv4/IPv6, link-local metadata endpoints and internal hostnames are blocked. A per-session public-domain allowlist and a Playwright request filter check navigation, redirects and subresources. Website content is treated as untrusted input by the autonomous agent.
+## Safety boundaries
 
-## Capacity
+Only public HTTP and HTTPS destinations are accepted. Localhost, private IPv4/IPv6 literals, link-local metadata endpoints and internal hostnames are blocked. Website content is untrusted input to the autonomous agent. Password, email, phone, payment, OTP and secret fields are blocked; destructive actions and form submissions are restricted. The agent must stop when a task requires a blocked action.
 
-Cloudflare Browser Run Free currently includes 10 browser minutes per day and up to 3 concurrent browser sessions. Sessions use a 60-second idle timeout by default. Workers AI includes 10,000 neurons per day at no charge. These are quotas; browser or agent actions may stop when a quota is reached.
+## Runtime configuration
 
-## Deployment and checks
+The Worker expects the private runtime URL and the following Worker secrets to be configured:
 
-Cloudflare Workers Builds is connected to the `main` branch and deploys this Worker when files in this directory change. GitHub Actions runs the security tests, dependency audit and Wrangler dry-run validation.
+- `TARGETBUD_BROWSER_TOKEN`
+- `TARGETBUD_IDENTITY_SECRET`
 
-Run locally:
+The private runtime must be reachable only through the Cloudflare Tunnel/private network and must validate the Worker-signed request. Never expose its control port publicly.
+
+## Development and validation
+
+From `src/browser-mcp`:
 
 ```sh
 npm install
@@ -46,8 +51,8 @@ npm test
 npm run dry-run
 ```
 
-Deploy manually:
+The automated tests cover public URL validation, domain allowlisting, sensitive-field detection and destructive-click detection.
 
-```sh
-npm run deploy
-```
+## V2 status
+
+This branch adds best-effort anonymous session partitioning and security regression tests without changing the production Worker or its public endpoint. Live interactive viewing, human handoff and a fully verified TargetBud account identity still require implementation and end-to-end validation before a V2 production release.
