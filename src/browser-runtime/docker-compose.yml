@@ -10,6 +10,7 @@ services:
       TARGETBUD_IDENTITY_SECRET: ${TARGETBUD_IDENTITY_SECRET:?Set the same HMAC secret as the Worker}
       MAX_SESSIONS: ${MAX_SESSIONS:-3}
       SESSION_IDLE_MS: ${SESSION_IDLE_MS:-60000}
+      PUBLIC_RUNTIME_URL: ${PUBLIC_RUNTIME_URL:?Set the public Cloudflare Tunnel URL for the runtime}
     ports:
       - "127.0.0.1:8787:8787"
     healthcheck:
