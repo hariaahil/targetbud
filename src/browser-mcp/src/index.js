@@ -7,8 +7,8 @@ import { BrowserSession } from "./browser-session.js";
 export { BrowserSession };
 
 function authenticatedUserId(fallbackUserId = "owner") {
-  // Temporary single-operator mode: every unauthenticated MCP request shares
-  // one Durable Object and one local Playwright session.
+  // A trusted MCP identity can be supplied by a future account-auth layer.
+  // Public no-OAuth requests use the best-effort client fingerprint below.
   return String(fallbackUserId || "owner");
 }
 
@@ -207,8 +207,8 @@ function registerPublicTool(server, name, options, handler) {
   server.registerTool(name, options, handler);
 }
 
-function createServer(anonymousUserId = "owner") {
-  const call = (action, args = {}) => callBrowser(action, args, authenticatedUserId(anonymousUserId));
+function createServer(clientUserId = "owner") {
+  const call = (action, args = {}) => callBrowser(action, args, authenticatedUserId(clientUserId));
   const server = new McpServer({
     name: "TargetBud Browser MCP",
     version: "0.1.0"
@@ -290,11 +290,23 @@ function createServer(anonymousUserId = "owner") {
       task,
       startUrl: start_url,
       maxSteps: max_steps || 6
-    }, authenticatedUserId(anonymousUserId));
+    }, authenticatedUserId(clientUserId));
     return textResult(result);
   });
 
   return server;
+}
+
+async function anonymousUserId(request) {
+  // Keep the public no-OAuth endpoint, but avoid one global shared browser.
+  // This fingerprint is best-effort isolation, not authentication.
+  const identity = [
+    request.headers.get("CF-Connecting-IP") || "unknown",
+    request.headers.get("User-Agent") || "unknown"
+  ].join("\n");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity));
+  const fingerprint = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return "anonymous_" + fingerprint;
 }
 
 export default {
@@ -305,7 +317,8 @@ export default {
     }
 
     if (url.pathname === "/mcp") {
-      const handler = createMcpHandler(() => createServer("owner"), {
+      const clientUserId = await anonymousUserId(request);
+      const handler = createMcpHandler(() => createServer(clientUserId), {
         allowedHostnames: ["browsermcp.targetbud.com"],
         allowedOriginHostnames: ["chatgpt.com"]
       });
@@ -318,7 +331,7 @@ export default {
         service: "TargetBud Browser MCP",
         transport: "streamable-http",
         authenticationRequired: false,
-        sessionMode: "single-shared-owner",
+        sessionMode: "best-effort-client-isolated",
         browser: "Local Playwright via Cloudflare Tunnel",
         agentModel: "@cf/zai-org/glm-4.7-flash"
       }, {
