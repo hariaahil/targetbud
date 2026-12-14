@@ -3,7 +3,7 @@ name: SiteForge Cloudflare Preview
 on:
   push:
     branches:
-      - feature/site
+      - main
     paths:
       - "src/**"
       - ".github/workflows/siteforge-preview.yml"
@@ -26,7 +26,7 @@ jobs:
       run:
         working-directory: src
     steps:
-      - name: Checkout feature branch
+      - name: Checkout main
         uses: actions/checkout@v4
 
       - name: Set up Node.js
@@ -37,11 +37,11 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Run tests
+      - name: Run SiteForge tests
         run: npm run test:siteforge
 
       - name: Build SiteForge static assets
-        run: npm run build
+        run: npm run build:siteforge
 
       - name: Deploy isolated SiteForge preview
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
