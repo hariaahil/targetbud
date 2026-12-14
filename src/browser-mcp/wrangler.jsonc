@@ -30,7 +30,7 @@
     }
   ],
   "vars": {
-    "MCP_RESOURCE": "https://browsermcp.targetbud.com/mcp"
+    "MCP_RESOURCE": "https://browsermcp.targetbud.com/mcp",\n    "LOCAL_BROWSER_URL": "https://browser-runtime.targetbud.com"
   },
   "observability": {
     "enabled": true
