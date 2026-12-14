@@ -67,6 +67,6 @@ test("homepage returns a valid HTML Response", async () => {
   const response = renderHome();
   assert.ok(response instanceof Response);
   assert.equal(response.status, 200);
-  assert.match(response.headers.get("content-type") || "", /text\\/html/i);
+  assert.ok((response.headers.get("content-type") || "").includes("text/html"));
   assert.match(await response.text(), /Generate Test API Key/);
 });
