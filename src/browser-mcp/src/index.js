@@ -1,12 +1,8 @@
 import { env } from "cloudflare:workers";
 import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler, getMcpAuthContext } from "agents/mcp/server";
-import { OAuthProvider } from "@cloudflare/workers-oauth-provider";
 import { z } from "zod";
 import { BrowserSession } from "./browser-session.js";
-import { AuthHandler } from "./auth.js";
-import { handleTestTokenRequest, renderHome, resolveTestToken } from "./test-token.js";
-import { BROWSER_MCP_SCOPES, buildProtectedResourceMetadata, isProtectedResourceMetadataPath } from "./oauth-metadata.js";
 
 export { BrowserSession };
 
@@ -300,8 +296,6 @@ function createServer(anonymousUserId = "owner") {
   return server;
 }
 
-const mcpHandler = createMcpHandler(createServer);
-
 async function anonymousUserId(request) {
   // No-auth clients have no verified user identity. Partition best-effort by
   // Cloudflare's source IP and user agent, and keep authenticated owner sessions separate.
@@ -323,55 +317,15 @@ async function handleAnonymousMcp(request, runtimeEnv, ctx) {
   return handler(request, runtimeEnv, ctx);
 }
 
-const oauthProvider = new OAuthProvider({
-  authorizeEndpoint: "/authorize",
-  tokenEndpoint: "/oauth/token",
-  clientRegistrationEndpoint: "/oauth/register",
-  apiRoute: "/mcp",
-  apiHandler: {
-    fetch(request, runtimeEnv, ctx) {
-      return mcpHandler(request, runtimeEnv, ctx);
-    }
-  },
-  defaultHandler: {
-    fetch(request, runtimeEnv, ctx) {
-      return AuthHandler.fetch(request, runtimeEnv, ctx);
-    }
-  },
-  resourceMetadata: {
-    resource: env.MCP_RESOURCE,
-    authorization_servers: [new URL(env.MCP_RESOURCE).origin]
-  },
-  scopesSupported: [...BROWSER_MCP_SCOPES, "offline_access"],
-  requiredScopes: BROWSER_MCP_SCOPES,
-  clientIdMetadataDocumentEnabled: true,
-  onError({ code, description, status, internal }) {
-    // Never log authorization codes, tokens, client assertions, passcodes, or request bodies.
-    console.error("[TargetBud Browser MCP OAuth]", JSON.stringify({
-      code,
-      description,
-      status,
-      category: internal?.category || "unknown",
-      reason: internal?.reason || "unknown",
-      detail: internal?.detail instanceof Error
-        ? { name: internal.detail.name, message: internal.detail.message }
-        : internal?.detail
-    }));
-  },
-  resolveExternalToken: resolveTestToken
-});
-
 export default {
-  fetch(request, runtimeEnv, ctx) {
+  async fetch(request, runtimeEnv, ctx) {
     const url = new URL(request.url);
+    if (url.origin !== new URL(runtimeEnv.MCP_RESOURCE).origin) {
+      return new Response("MCP_RESOURCE does not match this Worker origin.", { status: 500 });
+    }
+
     if (url.pathname === "/mcp") {
       return handleAnonymousMcp(request, runtimeEnv, ctx);
-    }
-
-    if (request.method === "GET" && isProtectedResourceMetadataPath(url.pathname, runtimeEnv.MCP_RESOURCE)) {
-      return Response.json(buildProtectedResourceMetadata(runtimeEnv.MCP_RESOURCE), {
-        headers: { "Cache-Control": "public, max-age=300" }
-      });
     }
 
     if (url.pathname === "/health" && request.method === "GET") {
@@ -379,7 +333,7 @@ export default {
         ok: true,
         service: "TargetBud Browser MCP",
         transport: "streamable-http",
-        testTokenEnabled: Boolean(runtimeEnv.OAUTH_KV),
+        authenticationRequired: false,
         browser: "Cloudflare Browser Run",
         agentModel: "@cf/zai-org/glm-4.7-flash"
       }, {
@@ -388,17 +342,12 @@ export default {
     }
 
     if (url.pathname === "/" && request.method === "GET") {
-      return renderHome();
+      return new Response(
+        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>TargetBud Browser MCP</title></head><body><h1>TargetBud Browser MCP</h1><p>Public MCP endpoint: <a href=\"/mcp\">/mcp</a></p><p>Authentication: none. Browser sessions are anonymous and partitioned best-effort by source IP and user agent. Do not use this public service for private browsing or enter sensitive information.</p></body></html>",
+        { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }
+      );
     }
 
-    if (url.pathname === "/test-token") {
-      return handleTestTokenRequest(request, runtimeEnv);
-    }
-
-    const origin = url.origin;
-    if (origin !== new URL(runtimeEnv.MCP_RESOURCE).origin) {
-      return new Response("MCP_RESOURCE does not match this Worker origin.", { status: 500 });
-    }
-    return oauthProvider.fetch(request, runtimeEnv, ctx);
+    return new Response("Not found", { status: 404 });
   }
 };
