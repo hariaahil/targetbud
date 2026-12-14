@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "targetbud-site",
+  "name": "targetbud-siteforge",
   "main": "worker/siteforge.js",
   "compatibility_date": "2026-12-14",
   "compatibility_flags": ["nodejs_compat"],
