@@ -211,7 +211,7 @@ function createServer(clientUserId = "owner") {
   const call = (action, args = {}) => callBrowser(action, args, authenticatedUserId(clientUserId));
   const server = new McpServer({
     name: "TargetBud Browser MCP",
-    version: "0.1.0"
+    version: "0.2.0"
   });
 
   registerPublicTool(server, "browser_navigate", {
@@ -262,6 +262,16 @@ function createServer(clientUserId = "owner") {
     description: "Explicitly allow additional public domains. This resets the browser session and reopens its last page; cookies and login state are lost, so add needed domains before manual login when possible.",
     inputSchema: { domains: z.array(z.string().min(3).max(253)).min(1).max(10) }
   }, async ({ domains }) => textResult(await call("allow_domains", { domains })));
+
+  registerPublicTool(server, "browser_handoff", {
+    description: "Pause AI browser actions and open a temporary live viewer so a human can control the same local Playwright browser session. The viewer link expires after five minutes.",
+    inputSchema: {}
+  }, async () => textResult(await call("handoff")));
+
+  registerPublicTool(server, "browser_resume", {
+    description: "Return control of the same local Playwright browser session from the human to the AI agent.",
+    inputSchema: {}
+  }, async () => textResult(await call("resume")));
 
   registerPublicTool(server, "browser_close", {
     description: "Close your local Playwright browser session and release its browser slot.",
