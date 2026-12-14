@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "src/browser-mcp/**"
+      - "src/browser-runtime/**"
       - ".github/workflows/targetbud-browser-mcp.yml"
   push:
     branches:
@@ -29,3 +30,15 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm test
       - run: npm run dry-run
+  local-runtime:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/browser-runtime
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node --check server.js
