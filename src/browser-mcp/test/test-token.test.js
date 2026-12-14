@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleTestTokenRequest, resolveTestToken } from "../src/test-token.js";
+import { handleTestTokenRequest, renderHome, resolveTestToken } from "../src/test-token.js";
 
 function createKv() {
   const values = new Map();
@@ -61,4 +61,12 @@ test("test-key generation is capped at three per IP per hour", async () => {
   assert.equal((await handleTestTokenRequest(makeRequest(), env)).status, 200);
   assert.equal((await handleTestTokenRequest(makeRequest(), env)).status, 200);
   assert.equal((await handleTestTokenRequest(makeRequest(), env)).status, 429);
+});
+
+test("homepage returns a valid HTML Response", async () => {
+  const response = renderHome();
+  assert.ok(response instanceof Response);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") || "", /text\\/html/i);
+  assert.match(await response.text(), /Generate Test API Key/);
 });
