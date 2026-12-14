@@ -12,7 +12,7 @@ test("homepage communicates TargetBud's digital marketing purpose", () => {
   assert.match(component, /DIGITAL MARKETING, MADE PRACTICAL/);
   assert.match(component, /Make your next/);
   assert.match(component, /growth move/);
-  assert.match(html, /Practical Digital Marketing Tools/);
+  assert.match(html, /Build a website, improve search visibility and explore practical digital marketing tools with TargetBud/);
 });
 
 test("homepage links to the live SEO Analyzer and tools directory", () => {
@@ -23,7 +23,10 @@ test("homepage links to the live SEO Analyzer and tools directory", () => {
 
 test("homepage labels upcoming tools honestly", () => {
   assert.match(component, /Coming soon/);
-  assert.match(component, /no placeholder tools pretending to be live/);
+  assert.match(component, /Coming soon/);
+  assert.match(component, /In the roadmap/);
+  assert.match(component, /status-soon/);
+  assert.match(component, /url \? <a className="card-link"/);
 });
 
 test("homepage navigation and interactive tool filters have accessible controls", () => {
