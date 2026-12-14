@@ -6,7 +6,15 @@ import {
   sha256Hex
 } from "./security.js";
 
-const CSRF_COOKIE = "TB_BROWSER_MCP_CSRF";
+const CSRF_COOKIE_PREFIX = "TB_BROWSER_MCP_CSRF_";
+
+function csrfCookieName(state) {
+  return CSRF_COOKIE_PREFIX + state;
+}
+
+function csrfCookieHeader(state, maxAge = 600) {
+  return csrfCookieName(state) + "=" + state + "; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=" + maxAge;
+}
 const ATTEMPT_LIMIT = 5;
 const ATTEMPT_TTL_SECONDS = 900;
 
@@ -87,7 +95,7 @@ export const AuthHandler = {
           }),
           200,
           {
-            "Set-Cookie": CSRF_COOKIE + "=" + state + "; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=600"
+            "Set-Cookie": csrfCookieHeader(state)
           }
         );
       } catch {
@@ -98,7 +106,7 @@ export const AuthHandler = {
     if (request.method === "POST") {
       const form = await request.formData();
       const state = String(form.get("state") || "");
-      const cookieState = getCookie(request.headers.get("Cookie"), CSRF_COOKIE);
+      const cookieState = getCookie(request.headers.get("Cookie"), csrfCookieName(state));
       if (!state || !constantTimeEqual(state, cookieState)) {
         return new Response("Authorization request failed CSRF validation.", { status: 403 });
       }
@@ -166,7 +174,7 @@ export const AuthHandler = {
         headers: {
           Location: redirectTo,
           "Cache-Control": "no-store",
-          "Set-Cookie": CSRF_COOKIE + "=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0"
+          "Set-Cookie": csrfCookieHeader(state, 0)
         }
       });
     }
