@@ -63,9 +63,10 @@ jobs:
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
           set -euo pipefail
-          for name in CF_TOKEN CF_ACCOUNT SUPABASE_SERVICE_ROLE_KEY CRON_SECRET; do
+          for name in CF_TOKEN CF_ACCOUNT SUPABASE_SERVICE_ROLE_KEY CRON_SECRET OPENROUTER_API_KEY; do
             if [ -z "${!name}" ]; then
               echo "::error::Required GitHub production secret is missing: $name"
               exit 1
@@ -79,10 +80,12 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
           set -euo pipefail
           printf '%s' "$SUPABASE_SERVICE_ROLE_KEY" | npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY --config wrangler.jsonc
           printf '%s' "$CRON_SECRET" | npx wrangler secret put CRON_SECRET --config wrangler.jsonc
+          printf '%s' "$OPENROUTER_API_KEY" | npx wrangler secret put OPENROUTER_API_KEY --config wrangler.jsonc
 
       - name: Deploy the existing TargetBud1 Worker
         run: npm run deploy
