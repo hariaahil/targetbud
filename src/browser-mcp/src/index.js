@@ -123,6 +123,15 @@ async function runBrowserAgent({ task, startUrl, maxSteps }, userId) {
       return { summary: lastText || "The agent finished without a text summary.", steps };
     }
 
+    const openAiToolCalls = Array.isArray(message.tool_calls);
+    if (openAiToolCalls) {
+      messages.push({
+        role: "assistant",
+        content: message.content ?? null,
+        tool_calls: message.tool_calls
+      });
+    }
+
     for (const call of toolCalls) {
       if (steps >= maxSteps) break;
       const name = call.name || call.function?.name || "";
@@ -154,11 +163,19 @@ async function runBrowserAgent({ task, startUrl, maxSteps }, userId) {
         }
       }
 
-      messages.push({ role: "assistant", content: JSON.stringify(call) });
-      messages.push({
-        role: "tool",
-        content: JSON.stringify(output).slice(0, 12000)
-      });
+      if (openAiToolCalls) {
+        messages.push({
+          role: "tool",
+          tool_call_id: call.id,
+          content: JSON.stringify(output).slice(0, 12000)
+        });
+      } else {
+        messages.push({ role: "assistant", content: JSON.stringify(call) });
+        messages.push({
+          role: "tool",
+          content: JSON.stringify(output).slice(0, 12000)
+        });
+      }
       steps += 1;
     }
   }
