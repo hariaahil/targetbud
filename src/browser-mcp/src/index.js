@@ -297,12 +297,18 @@ function createServer(anonymousUserId = "owner") {
 }
 
 async function anonymousUserId(request) {
-  // No-auth clients have no verified user identity. Partition best-effort by
-  // Cloudflare's source IP and user agent, and keep authenticated owner sessions separate.
-  const identity = [
-    request.headers.get("CF-Connecting-IP") || "unknown",
-    request.headers.get("User-Agent") || "unknown"
-  ].join("\n");
+  // Prefer the MCP Streamable HTTP session ID so separate tool calls from the
+  // same ChatGPT MCP session resolve to the same Durable Object. The initial
+  // initialize request has no session ID and cannot invoke browser tools.
+  // Fall back to the edge client fingerprint for stateless MCP clients.
+  const mcpSessionId = request.headers.get("mcp-session-id");
+  const identity = mcpSessionId
+    ? "mcp-session:" + mcpSessionId
+    : [
+        "anonymous-client",
+        request.headers.get("CF-Connecting-IP") || "unknown",
+        request.headers.get("User-Agent") || "unknown"
+      ].join("\n");
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity));
   const fingerprint = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   return "anonymous_" + fingerprint;
