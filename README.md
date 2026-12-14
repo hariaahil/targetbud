@@ -846,3 +846,153 @@ This handoff records the owner's explicit reactivation of SiteForge. It supersed
 3. Sign in with a test account and test: create a second website, create/load a chat, send a prompt, force a model-level failure to verify free-model fallback, start a continuation chat, apply a generated patch, and confirm the page remains draft.
 4. Test tenant isolation using two separate test users/tenants. Verify one tenant cannot read or write another tenant's sessions/messages.
 5. Only after these pass, add and test another genuinely free provider as an independent fallback. Update this handoff after every meaningful change.
+
+
+---
+
+# SITEFORGE — CLOUDFLARE MIGRATION PLAN & CURRENT HANDOFF (2026-12-14)
+
+> **Scope:** This section is the latest authoritative SiteForge handoff and supersedes the older December 13 SiteForge deployment notes below wherever they conflict. It does not change the operating rules for TargetBud's main website or SEO Analyzer.
+
+## 1. Product and domain scope
+
+- Product: **SiteForge**, the chat-first AI website builder.
+- The only domain in scope for this migration is **`site.targetbud.com`**.
+- Do not change, detach, redirect, deploy to, or edit DNS/configuration for any other domain. In particular, preserve `targetbud.com`, `www.targetbud.com`, `seo.targetbud.com`, and the legacy `siteforge.targetbud.com` unless the owner separately authorizes a specific change.
+- Repository: `hariaahil/targetbud`.
+- SiteForge migration/development branch: `feature/site`.
+- Production branch remains `main`; do not merge or deploy to production without the owner's separate approval.
+- Hosting target: a **dedicated Cloudflare Worker with Static Assets** for SiteForge. Do not modify the existing shared TargetBud Worker.
+
+## 2. Hosting and application architecture
+
+| Layer | Target |
+|---|---|
+| SiteForge frontend | Cloudflare Workers Static Assets |
+| SiteForge API | Dedicated Cloudflare Worker handlers |
+| Database | Existing Supabase project |
+| Authentication | Existing Supabase Auth |
+| Sessions and conversation history | Existing SiteForge Supabase tables |
+| AI inference | Eligible free cloud-inference providers only |
+| Preview | Separate Cloudflare preview URL; no production custom-domain mapping |
+| Production hostname | `site.targetbud.com` |
+
+Preserve existing Supabase authentication, tenant/store isolation, RLS policies, website data, saved projects, conversations, context summaries and context state. Prefer additive, backward-compatible changes. Do not reset, replace or recreate the existing database or auth configuration.
+
+## 3. Free-cloud-AI requirements
+
+The AI engine must follow the owner's selected free-only architecture:
+
+1. Discover and integrate eligible cloud inference providers automatically where technically and legally supported.
+2. Prefer genuinely free, unauthenticated public inference endpoints where reliable.
+3. TargetBud-managed server-side credentials may be used only for providers whose inference path can be kept free without a credit card, paid billing or paid credits.
+4. Never ask end users for API keys. Never expose provider credentials in browser code, `VITE_*` variables, logs, README or client responses.
+5. Never silently call paid models, paid fallbacks or usage-billed endpoints. Free model weights do not mean free hosted inference.
+6. Select providers/models by task type (website generation, frontend design, coding, debugging and content).
+7. On provider/model rate limits or transient failures, retry other eligible free providers with bounded backoff. Preserve the user's full relevant context across provider switches.
+8. If all eligible providers are exhausted, queue/retry only where a durable, bounded mechanism is available; otherwise return a clear recoverable status. Do not promise unlimited inference or silently discard prompts.
+9. Verify provider eligibility and availability regularly and before use. Disable providers if card/payment requirements, paid billing, unexpected charges or incompatible terms are detected.
+10. Apply reasonable abuse controls without inventing arbitrary tiny daily quotas. Clearly communicate provider limits and temporary unavailability.
+
+**No-cost guardrail:** if a provider cannot be safely restricted to a genuinely free inference path, it must not be used. If all eligible providers are unavailable, fail gracefully rather than switching to a paid service.
+
+## 4. SiteForge product acceptance scope
+
+The migration must preserve and verify the existing builder experience, then improve it without replacing working behavior:
+
+- Chat-first website creation and editing.
+- Multi-page website support and multiple projects/sites.
+- Live website preview.
+- Chat-based design/content changes.
+- Review-before-apply workflow for generated changes.
+- SEO title and description generation where supported.
+- Saved projects, chats and conversation history.
+- Context recovery after refresh, continuation in a new chat, and model/provider fallback.
+- Generated changes remain drafts until the user explicitly reviews/applies them; never auto-publish.
+- Preserve the existing visual builder and structured page/section patch safety. Do not execute model-generated arbitrary HTML or JavaScript.
+
+Do not advertise any capability as available until it has been implemented and verified. Clearly label provider-dependent or unfinished features.
+
+## 5. Migration execution plan
+
+### Phase A — Inspect and prepare
+- Inspect the latest `feature/site` branch, repository tree, package scripts, Vite configuration, current API routing, SiteForge components, tests and Worker entrypoints.
+- Inspect the current Cloudflare account and existing Worker bindings without modifying the shared Worker.
+- Read current Cloudflare documentation for Workers Static Assets and the recommended Vite deployment approach.
+- Record compatibility gaps before changing code.
+
+### Phase B — Implement isolated Cloudflare hosting
+- Add a dedicated SiteForge Worker entrypoint and Static Assets configuration on `feature/site`.
+- Port/adapt the SiteForge API route(s), including `/api/siteforge-ai`, to the Workers runtime.
+- Preserve Supabase bearer-token verification, RLS, tenant/store scoping, persistence and context behavior.
+- Do not import Node-only APIs or weaken existing authorization/security checks.
+- Keep the SiteForge Worker separate from the shared TargetBud Worker and all other domains.
+
+### Phase C — Complete the free-only AI routing
+- Refactor the current single-provider implementation into a provider registry/eligibility layer.
+- Implement task-aware selection, provider health checks, safe retries, context continuity and recoverable queue/unavailable states.
+- Ensure all providers are demonstrably free for the actual inference path; do not rely solely on model catalogue labels.
+- Add tests proving paid models/endpoints cannot be selected and secrets cannot reach client responses.
+
+### Phase D — Test and deploy an isolated preview
+- Deploy a preview using a Cloudflare preview/`workers.dev` URL.
+- Do not attach `site.targetbud.com` to the preview.
+- Do not use production Supabase credentials/bindings for a preview that can write production data unless the owner explicitly approves that risk. Prefer isolated preview resources; if unavailable, disable write paths and clearly mark backend tests as pending.
+- Test page load, navigation, authentication, API routing, project persistence, chat history, context recovery, provider fallback, draft/apply flow, error handling, mobile responsiveness, accessibility and browser console/network failures.
+- Run the repository's supported unit/integration tests, lint/type checks, dependency/security audit and production build.
+- Report exactly what passed, failed or remains unverified. A successful build is not proof of a working preview.
+
+### Phase E — Production cutover (approval required)
+- Only after preview acceptance and explicit owner approval, configure the dedicated Cloudflare Worker for `site.targetbud.com`.
+- Add only the DNS mapping required for this exact hostname and verify HTTPS, routing and application behavior.
+- Detach `site.targetbud.com` from the Vercel project only after Cloudflare production is working and the owner approves the final cutover.
+- Do not delete the Vercel project or affect its other domain associations/deployments.
+- Do not merge `feature/site` into `main` or deploy production without separate approval.
+
+## 6. Current migration status — 2026-12-14
+
+### Completed
+- The development branch `feature/site` exists in `hariaahil/targetbud`.
+- The existing SiteForge implementation and Supabase context schema have been inspected in prior work; preserve them.
+- In Cloudflare zone `targetbud.com`, the exact DNS record `CNAME site.targetbud.com -> cname.vercel-dns.com` was deleted.
+- A follow-up DNS record query confirmed that no DNS records currently exist for `site.targetbud.com`.
+- No other DNS records or domains were changed.
+
+### Not completed / do not claim complete
+- No SiteForge code changes or commits have yet been made on `feature/site` for this Cloudflare migration.
+- No dedicated SiteForge Cloudflare Worker or Static Assets deployment has been created.
+- No Cloudflare preview has been deployed or browser-tested.
+- No replacement DNS record or production custom-domain mapping has been created.
+- The Vercel project still exists. Its project-domain association for `site.targetbud.com` was previously verified as attached; only the Cloudflare DNS record was removed. The Vercel association has **not** been detached.
+- The existing SiteForge AI implementation uses OpenRouter free-model selection; multi-provider routing, durable queue/retry behavior and the full free-only provider policy are not yet implemented.
+- Do not claim SiteForge is production-ready or that AI generation works on the future Cloudflare deployment until the relevant preview tests pass.
+
+### DNS and domain safety state
+- `site.targetbud.com` currently has no DNS record and therefore will not resolve through the zone until a replacement mapping is deliberately configured.
+- Do not add a DNS record pointing back to Vercel.
+- Do not touch any other hostname, zone, Worker, deployment, project or DNS record.
+- Do not remove the Vercel project. The only eventual Vercel cleanup in scope is detaching the exact `site.targetbud.com` project-domain association after successful Cloudflare cutover and owner approval.
+
+## 7. Known implementation facts to re-check before coding
+
+- Existing AI API module: `src/server/api/siteforge-ai.js`.
+- Existing API tests: `src/api/siteforge-ai.test.js`.
+- Existing AI builder UI: `src/src/SiteForgeAIBuilder.jsx`.
+- Existing Supabase context schema: `src/supabase/siteforge-ai-context.sql` (previously reported applied; verify status before any schema change).
+- Existing AI route currently uses Supabase authentication/RLS and OpenRouter's live model catalogue, selecting only `:free` model IDs with zero prompt/completion prices. It is a single-provider implementation, not the agreed multi-provider architecture.
+- The existing shared Worker serves other TargetBud domains and must not be edited for this migration.
+- Re-fetch the current `src/package.json`, Vite config, Worker entrypoints and route adapter from `feature/site` before implementation. Do not assume earlier snippets are current.
+
+## 8. Required handoff format after every work session
+
+Update this section (or add a dated SiteForge checkpoint beneath it) with:
+- Current branch and exact latest commit SHA.
+- Files changed and why.
+- Tests/build/security checks actually run and their exact outcomes.
+- Preview URL and browser verification results, or explicit reason none exists.
+- Cloudflare Worker/deployment/binding status.
+- DNS status for `site.targetbud.com` only.
+- AI providers implemented, verified free eligibility, quotas and limitations (never secret values).
+- Outstanding blockers and the single next action.
+
+**Next action:** inspect the current `feature/site` repository files and Cloudflare documentation/resources, then implement the isolated SiteForge Worker/Static Assets preview path. Do not change DNS or production resources during this step.
