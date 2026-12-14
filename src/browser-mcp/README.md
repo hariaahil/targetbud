@@ -51,3 +51,28 @@ Deploy manually:
 ```sh
 npm run deploy
 ```
+
+
+## Self-hosted browser runtime (migration in progress)
+
+The repository now includes a standalone Playwright + Chromium runtime in `../browser-runtime`.
+It is intended to replace Cloudflare Browser Run as the browser execution provider while preserving the existing TargetBud Browser MCP tools and endpoint.
+
+### Runtime deployment
+
+1. Provision a Linux VPS or dedicated Docker host with enough RAM/CPU for the desired concurrent Chromium sessions.
+2. Copy `src/browser-runtime/.env.example` to `.env` and set a randomly generated `BROWSER_RUNTIME_TOKEN` of at least 32 characters.
+3. From `src/browser-runtime`, run `docker compose up -d --build`.
+4. Keep port 8787 private; expose it only through a private network or authenticated tunnel between the MCP Worker and runtime.
+5. Verify `GET /health` locally before switching the MCP Worker.
+
+### Important migration boundary
+
+The current production MCP Worker still uses Cloudflare Browser Run. The self-hosted runtime is an additional deployable component and is not active until a VPS is provisioned, the runtime is deployed, and the MCP Worker is explicitly configured to use it. Do not remove the existing Browser Run binding before the replacement is verified.
+
+### Operational controls
+
+- `MAX_SESSIONS` controls the runtime's concurrent browser cap.
+- `SESSION_IDLE_MS` controls automatic cleanup of idle sessions.
+- The runtime requires a private bearer token and should not be exposed directly to the public internet.
+- Browser execution is limited by the VPS's CPU, memory, storage and network capacity; there are no per-browser-minute vendor quotas in this self-hosted component.
