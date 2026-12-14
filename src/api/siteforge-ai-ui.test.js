@@ -17,3 +17,13 @@ test("users can create another website without losing their existing website lis
   assert.match(source, /Create another website/);
   assert.match(source, /setStores\(prev=>\[store,\.\.\.prev\.filter/);
 });
+
+test("the AI builder leads with one-go website creation and removes setup friction", async () => {
+  const source = await readFile(resolve(here, "../src/SiteForgeAIBuilder.jsx"), "utf8");
+  const app = await readFile(resolve(here, "../src/main.jsx"), "utf8");
+  assert.match(source, /Build my website/);
+  assert.match(source, /What are we building today\?/);
+  assert.match(source, /sf-ai-suggestions/);
+  assert.doesNotMatch(source, /Continue in new chat/);
+  assert.doesNotMatch(app, /Optional starting template/);
+});
