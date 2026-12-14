@@ -27,3 +27,13 @@ test("the AI builder leads with one-go website creation and removes setup fricti
   assert.doesNotMatch(source, /Continue in new chat/);
   assert.doesNotMatch(app, /Optional starting template/);
 });
+
+
+test("published AI-generated pages have individual public routes and navigation", async () => {
+  const app = await readFile(resolve(here, "../src/main.jsx"), "utf8");
+  assert.match(app, /pageSlug="home"/);
+  assert.match(app, /parts\[1\]\|\|"home"/);
+  assert.match(app, /data\.pages\.map\(p=><a key=\{p\.id\}/);
+  assert.match(app, /data\.sections\.filter\(s=>s\.page_id===activePage\.id\)/);
+  assert.match(app, /Page not found/);
+});
