@@ -299,7 +299,7 @@ function createServer(anonymousUserId = "owner") {
 async function accessCodeUserId(request, runtimeEnv) {
   const configured = String(runtimeEnv.BROWSER_MCP_ACCESS_CODE || "");
   const authorization = String(request.headers.get("Authorization") || "");
-  const supplied = authorization.match(/^Bearer\\s+(.+)$/i)?.[1] || "";
+  const supplied = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
   if (!configured || !supplied) return null;
 
   const [expectedHash, suppliedHash] = await Promise.all([
