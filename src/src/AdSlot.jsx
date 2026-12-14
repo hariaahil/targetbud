@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import "./targetbud-ads.css";
 
 const enabled = import.meta.env.VITE_ADSENSE_ENABLED === "true";
 const client = import.meta.env.VITE_ADSENSE_CLIENT || "";
