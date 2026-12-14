@@ -11,12 +11,12 @@ const tools = [
   ["Keyword Research", "SEO", "Explore keyword ideas and understand what people are searching for.", "⌕", "Inside SEO Analyzer", SEO],
   ["Competitor Analysis", "SEO", "Compare search visibility and uncover opportunities to improve.", "◉", "Inside SEO Analyzer", SEO],
   ["Backlink Explorer", "SEO", "Review backlink and referring-domain insights where data is available.", "↗", "Inside SEO Analyzer", SEO],
-  ["Rank Tracking", "SEO", "Monitor tracked keywords and review search-result history where enabled.", "âŒ", "Inside SEO Analyzer", SEO],
+  ["Rank Tracking", "SEO", "Monitor tracked keywords and review search-result history where enabled.", "↗", "Inside SEO Analyzer", SEO],
   ["Caption & Hashtag Generator", "Social", "Create editable social captions and topic-based hashtags for popular platforms.", "✳", "Available now", "/tools/social-caption-generator"],
   ["Marketing ROI Calculator", "Analytics", "Calculate CTR, CPC, conversion rate, ROAS and campaign ROI instantly.", "↗", "Available now", "/tools/marketing-roi-calculator"],
   ["AI Content Tools", "Content", "Plan useful content and turn research into a practical content workflow.", "✳", "Coming soon", null],
   ["Social Media Management", "Social", "Organize publishing workflows and manage social channels.", "◉", "Coming soon", null],
-  ["Email Marketing", "Marketing", "Plan campaigns and improve the way you communicate with customers.", "âœ‰", "Coming soon", null]
+  ["Email Marketing", "Marketing", "Plan campaigns and improve the way you communicate with customers.", "✉", "Coming soon", null]
 ];
 const posts = [
   ["SEO BASICS", "A practical website SEO audit checklist", "The key things to review before you publish or improve a page.", "6 min read"],
@@ -49,8 +49,8 @@ function Header() {
 function Footer() {
   return <footer className="footer">
     <div className="footer-main">
-      <div className="footer-brand"><Brand /><p>Practical digital marketing tools to help you build visibility and grow online.</p></div>
-      <div><b>Explore</b><a href="/tools">All tools</a><a href="/blog">Guides & insights</a><a href="/about">About TargetBud</a></div>
+      <div className="footer-brand"><Brand /><p>Practical tools to build your website, improve visibility and grow online.</p></div>
+      <div><b>Explore</b><a href="/tools">All tools</a><a href="https://site.targetbud.com/" target="_blank" rel="noreferrer">SiteForge website builder</a><a href="/browser-mcp">Browser MCP preview</a><a href="/blog">Guides & insights</a><a href="/about">About TargetBud</a></div>
       <div><b>Get in touch</b><a href="/contact">Contact</a><a href="mailto:hello@targetbud.com">hello@targetbud.com</a></div>
       <div><b>Legal</b><a href="/privacy-policy">Privacy policy</a><a href="/terms">Terms of service</a><a href="/disclaimer">Disclaimer</a><a href="/cookie-policy">Cookie policy</a></div>
     </div>
@@ -110,7 +110,7 @@ function Home() {
       <section className="section tools-section" id="tools">
         <div className="section-heading"><div><div className="section-kicker">THE TARGETBUD TOOLKIT</div><h2>Start with a tool<br />built for <em>your task.</em></h2></div><a className="inline-link" href="/tools">Explore all tools <span aria-hidden="true">↗</span></a></div>
         <div className="tools-grid">{tools.slice(0, 7).map(tool => <ToolCard key={tool[0]} tool={tool} />)}</div>
-        <div className="tools-note"><span className="note-check" aria-hidden="true">i</span><p>Available tools are labelled clearly. Some SEO research and tracking features depend on workspace access or configured data providers; unavailable features are identified in the tool. no placeholder tools pretending to be live.</p></div>
+        <div className="tools-note"><span className="note-check" aria-hidden="true">i</span><p>Available tools are labelled clearly. Some SEO research and tracking features depend on workspace access or configured data providers; availability is labelled honestly, so visitors can tell what is ready and what is still being developed.</p></div>
       </section>
 
       <section className="section platform-section" aria-labelledby="platform-title">
@@ -200,13 +200,23 @@ function Home() {
   </>;
 }
 function BrowserMcpPage() {
+  const [copied, setCopied] = useState(false);
+  const copyEndpoint = async () => {
+    try {
+      await navigator.clipboard.writeText(BROWSER_MCP);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
   return <main className="inner-page browser-mcp-page">
     <div className="section-kicker">TARGETBUD BROWSER MCP · PUBLIC PREVIEW</div>
     <h1>Give your AI assistant<br /><em>a browser to work with.</em></h1>
     <p className="inner-lead">TargetBud Browser MCP connects compatible AI clients to a controlled browser session, so they can open public websites, inspect page content and perform supported interactions.</p>
     <section className="mcp-endpoint-card">
       <div><span className="mcp-label">REMOTE MCP ENDPOINT</span><code>{BROWSER_MCP}</code></div>
-      <a className="button button-primary" href={BROWSER_MCP} target="_blank" rel="noreferrer">Open endpoint <span>↗</span></a>
+      <button className="button button-primary mcp-copy-button" type="button" onClick={copyEndpoint}>{copied ? "Endpoint copied" : "Copy endpoint"} <span aria-hidden="true">{copied ? "✓" : "↗"}</span></button>
     </section>
     <div className="mcp-feature-grid">
       <article><span>01</span><h2>Browse public pages</h2><p>Navigate to public HTTP and HTTPS websites and inspect their visible content.</p></article>
