@@ -11,7 +11,7 @@ const CONTENT_KEYS = [
   "brand", "phone", "address", "hours", "mapUrl", "imageAlt", "items"
 ];
 
-export function selectFreeModelCandidates(models, limit = 3) {
+export function selectFreeModelCandidates(models, limit = 10) {
   if (!Array.isArray(models)) return [];
   const eligible = models.filter((model) => {
     const id = String(model?.id || "");
@@ -22,14 +22,21 @@ export function selectFreeModelCandidates(models, limit = 3) {
       && completionPrice === 0
       && !/(embed|embedding|rerank|transcrib|audio|tts|image|video|toolcall)/i.test(id);
   });
-  const rank = (id) => {
-    if (/(coder|coding|flint|qwen)/i.test(id)) return 0;
-    if (/nemotron/i.test(id)) return 1;
-    if (/gemma|llama|muse/i.test(id)) return 2;
-    return 3;
+  const rank = (model) => {
+    const id = String(model?.id || "").toLowerCase();
+    const context = Number(model?.context_length || 0);
+    let score = 0;
+    if (/(qwen.*coder|coder.*qwen|deepseek.*(v3|r1|coder)|codestral|devstral)/i.test(id)) score += 100;
+    else if (/(qwen|deepseek|kimi|glm|mistral|nemotron)/i.test(id)) score += 80;
+    else if (/(llama|gemma|phi)/i.test(id)) score += 65;
+    else score += 40;
+    if (context >= 64000) score += 12;
+    else if (context >= 32000) score += 7;
+    if (model?.top_provider?.is_moderated === false) score += 1;
+    return score;
   };
   return eligible
-    .sort((a, b) => rank(a.id) - rank(b.id) || String(a.id).localeCompare(String(b.id)))
+    .sort((a, b) => rank(b) - rank(a) || String(a.id).localeCompare(String(b.id)))
     .slice(0, limit)
     .map((model) => model.id);
 }
@@ -138,7 +145,7 @@ async function discoverFreeModels() {
   try {
     const { response, data } = await fetchJson("https://openrouter.ai/api/v1/models", { method: "GET" }, 10000);
     if (!response.ok) return [];
-    return selectFreeModelCandidates(data?.data, 4);
+    return selectFreeModelCandidates(data?.data, 10);
   } catch {
     return [];
   }
@@ -272,7 +279,7 @@ export default async function handler(req, res, runtimeEnv = process.env) {
 
   const attempts = [];
   const discoveredModels = await discoverFreeModels();
-  const modelQueue = [...discoveredModels, "openrouter/free"];
+  const modelQueue = [...new Set([...discoveredModels, "openrouter/free"])];
   let result = null;
   let lastError = null;
   for (const model of modelQueue) {
