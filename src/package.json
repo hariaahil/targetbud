@@ -11,7 +11,8 @@
     "preview": "wrangler dev --config wrangler.jsonc",
     "deploy:siteforge": "wrangler deploy --config wrangler.siteforge.jsonc",
     "preview:siteforge": "wrangler dev --config wrangler.siteforge.jsonc",
-    "build:siteforge": "vite build"
+    "build:siteforge": "vite build",
+    "test:siteforge": "node --test api/siteforge-ai.test.js api/siteforge-ai-ui.test.js api/siteforge-host-routing.test.js worker/siteforge.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",
