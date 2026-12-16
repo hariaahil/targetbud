@@ -142,6 +142,7 @@ async function callback(req, res, url) {
     body: JSON.stringify({
       user_id: payload.uid, service, account_email: String(profile.email || "").slice(0, 254),
       refresh_token_encrypted: seal(token.refresh_token), scope: String(token.scope || services[service].scope),
+      selected_account: null, selected_property: null,
       updated_at: new Date().toISOString()
     })
   });
