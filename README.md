@@ -1133,3 +1133,11 @@ After both are set, push a new commit to `feature/site` or manually run the **Si
 - Scheduled report creation now checks mail-delivery configuration before accepting a subscription and exposes availability to the UI. Do not claim report delivery works until a configured sender and a successful production delivery are verified.
 - The current production Worker is missing `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET`, so server-backed agency and scheduled workflows remain unavailable until those secrets are provisioned through the authorized secret store. Google OAuth remains untested without explicit permission.
 - Semrush is a third-party service; TargetBud cannot change Semrush's own dashboard overlays.
+
+
+### Independent Google Analytics and Search Console connections — 2026-12-16
+- Dashboard Google authorization now has separate server-side OAuth flows for Analytics and Search Console. Each service can be connected to a different Google account; connecting or changing one does not overwrite the other.
+- Refresh tokens are encrypted with AES-256-GCM and stored in the seo_google_connections table. The additive migration was applied to the siteforge Supabase project on 2026-12-16. Tokens never enter browser storage or page messages.
+- Property discovery and dashboard time-series data use Google’s Analytics Admin/Data APIs and Search Console APIs. Values are returned only from the selected real Google property.
+- The production OAuth flow is not yet verified. Configure Cloudflare Worker secrets GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, GOOGLE_OAUTH_REDIRECT_URI (https://insights.targetbud.com/api/seo-google-callback), GOOGLE_TOKEN_ENCRYPTION_KEY (32 random bytes encoded as 64 hex characters), and the existing server-only SUPABASE_SERVICE_ROLE_KEY. Add the callback URI to the Google OAuth client and enable Analytics Admin API, Analytics Data API and Search Console API.
+- Supabase manual identity linking is not needed for this feature; Google data-source connections are separate OAuth grants and do not link a Google identity to the TargetBud login.
