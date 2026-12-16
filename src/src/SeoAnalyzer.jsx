@@ -115,16 +115,16 @@ export default function SeoAnalyzer(){
 <button type="button" className={activeView==="position"?"active":""} onClick={()=>{setActiveView("position");document.getElementById("seo-rankings")?.scrollIntoView({behavior:"smooth"})}}>↗ &nbsp; Position Tracking</button>
 <div className="seo-side-label">COMPETITIVE ANALYSIS</div>
 <button type="button" onClick={()=>setComingSoonTool("Domain Overview")}>◎ &nbsp; Domain Overview</button>
-<button type="button" onClick={()=>setComingSoonTool("Organic Research")}>⌕ &nbsp; Organic Research</button>
-<button type="button" onClick={()=>setComingSoonTool("Compare Domains")}>⇄ &nbsp; Compare Domains</button>
-<button type="button" onClick={()=>setComingSoonTool("Keyword Gap")}>⊞ &nbsp; Keyword Gap</button>
+<button type="button" onClick={()=>{setActiveView("audit");setTimeout(()=>document.getElementById("seo-suite-competitors")?.scrollIntoView({behavior:"smooth",block:"center"}),0)}}>⌕ &nbsp; Organic Research</button>
+<button type="button" onClick={()=>{setActiveView("audit");setTimeout(()=>document.getElementById("seo-suite-competitors")?.scrollIntoView({behavior:"smooth",block:"center"}),0)}}>⇄ &nbsp; Compare Domains</button>
+<button type="button" onClick={()=>{setActiveView("audit");setTimeout(()=>document.getElementById("seo-suite-content-gap")?.scrollIntoView({behavior:"smooth",block:"center"}),0)}}>⊞ &nbsp; Keyword Gap</button>
 <div className="seo-side-label">KEYWORD RESEARCH</div>
-<button type="button" onClick={()=>setComingSoonTool("Keyword Overview")}>⌕ &nbsp; Keyword Overview</button>
-<button type="button" onClick={()=>setComingSoonTool("Keyword Magic Tool")}>✧ &nbsp; Keyword Magic Tool</button>
-<button type="button" onClick={()=>setComingSoonTool("Content tools")}>▣ &nbsp; Content tools</button>
+<button type="button" onClick={()=>{setActiveView("audit");setTimeout(()=>document.getElementById("seo-suite-keywords")?.scrollIntoView({behavior:"smooth",block:"center"}),0)}}>⌕ &nbsp; Keyword Overview</button>
+<button type="button" onClick={()=>{setActiveView("audit");setTimeout(()=>document.getElementById("seo-suite-keywords")?.scrollIntoView({behavior:"smooth",block:"center"}),0)}}>✧ &nbsp; Keyword Magic Tool</button>
+<button type="button" onClick={()=>{setActiveView("audit");setTimeout(()=>document.getElementById("seo-suite-optimizer")?.scrollIntoView({behavior:"smooth",block:"center"}),0)}}>▣ &nbsp; Content tools</button>
 <div className="seo-side-label">OFF-PAGE OPTIMIZATION</div>
-<button type="button" onClick={()=>setComingSoonTool("Backlinks")}>↗ &nbsp; Backlinks</button>
-<button type="button" onClick={()=>setComingSoonTool("Referring Domains")}>◎ &nbsp; Referring Domains</button>
+<button type="button" onClick={()=>{setActiveView("audit");setTimeout(()=>document.getElementById("seo-suite-backlinks")?.scrollIntoView({behavior:"smooth",block:"center"}),0)}}>↗ &nbsp; Backlinks</button>
+<button type="button" onClick={()=>{setActiveView("audit");setTimeout(()=>document.getElementById("seo-suite-backlinks")?.scrollIntoView({behavior:"smooth",block:"center"}),0)}}>◎ &nbsp; Referring Domains</button>
 <div className="seo-sidebar-foot">FREE PLAN<br/><small>Free data sources · no fabricated metrics</small></div></aside><div className="seo-workspace-main"><section className={"seo-project-dashboard seo-semrush-dashboard seo-project-empty-state"+(projects.length?" seo-projects-populated":"")} id="seo-projects" hidden={activeView!=="projects"}>
 {projects.length ? <div className="seo-projects-view">
 <div className="seo-projects-heading"><h1>Projects</h1><div><button type="button" className="seo-share-button" onClick={()=>{if(navigator.share)navigator.share({title:"TargetBud Insights projects",url:location.href}).catch(()=>{});else navigator.clipboard?.writeText(location.href)}}>Share</button><button type="button" className="seo-create-project-button" onClick={()=>setShowProjectForm(v=>!v)}>＋ Create Project</button></div></div>
