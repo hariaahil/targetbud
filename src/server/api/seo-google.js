@@ -251,7 +251,7 @@ export default async function handler(req, res) {
     }
     const user = await authUser(req);
     if (!user?.id) return res.status(401).json({ error: "Sign in to TargetBud to manage Google connections." });
-    const service = serviceName(url.searchParams.get("service") || req.body?.service || "");
+    const service = serviceName(url.searchParams.get("service") || req.body?.service || "analytics");
     if (req.method === "POST" && req.body?.action === "start") {
       encryptionKey();
       const state = Buffer.from(JSON.stringify({ uid: user.id, service, nonce: randomBytes(18).toString("hex") })).toString("base64url");
