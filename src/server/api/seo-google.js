@@ -38,10 +38,10 @@ function signed(value) {
   return createHmac("sha256", encryptionKey()).update(value).digest("hex");
 }
 function setStateCookie(res, value) {
-  res.setHeader("Set-Cookie", cookie + "=" + encodeURIComponent(value + "." + signed(value)) + "; HttpOnly; Secure; SameSite=Lax; Path=/api/seo-google; Max-Age=600");
+  res.setHeader("Set-Cookie", cookie + "=" + encodeURIComponent(value + "." + signed(value)) + "; HttpOnly; Secure; SameSite=Lax; Path=/api/; Max-Age=600");
 }
 function clearStateCookie(res) {
-  res.setHeader("Set-Cookie", cookie + "=; HttpOnly; Secure; SameSite=Lax; Path=/api/seo-google; Max-Age=0");
+  res.setHeader("Set-Cookie", cookie + "=; HttpOnly; Secure; SameSite=Lax; Path=/api/; Max-Age=0");
 }
 function validSignature(value, signature) {
   const expected = Buffer.from(signed(value), "hex"), actual = Buffer.from(signature || "", "hex");
@@ -231,7 +231,7 @@ export default async function handler(req, res) {
   const url = new URL(req.url, "https://insights.targetbud.com");
   try {
     if (!configReady()) return res.status(503).json({ error: "Google account connections are not configured yet." });
-    if (req.method === "GET" && (url.searchParams.has("code") || url.searchParams.has("error") || url.searchParams.get("action") === "callback")) return await callback(req, res, url);
+    if (req.method === "GET" && (url.pathname.endsWith("/seo-google-callback") || url.searchParams.has("code") || url.searchParams.has("error"))) return await callback(req, res, url);
     if (req.method === "GET" && url.searchParams.get("action") === "callback") {
       return res.status(400).send("Google authorization response is missing its code.");
     }
