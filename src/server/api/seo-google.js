@@ -13,7 +13,7 @@ const services = {
   }
 };
 const cookie = "tb_google_oauth";
-const base = () => String(process.env.SUPABASE_URL || "").replace(/\\/$/, "");
+const base = () => String(process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const clientId = () => process.env.GOOGLE_OAUTH_CLIENT_ID || "";
 const clientSecret = () => process.env.GOOGLE_OAUTH_CLIENT_SECRET || "";
 const redirectUri = () => process.env.GOOGLE_OAUTH_REDIRECT_URI || "";
@@ -52,7 +52,7 @@ function configReady() {
     clientId() && clientSecret() && redirectUri());
 }
 async function authUser(req) {
-  const access = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const access = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!access || !base() || !process.env.SUPABASE_ANON_KEY) return null;
   const response = await fetch(base() + "/auth/v1/user", {
     headers: { apikey: process.env.SUPABASE_ANON_KEY, Authorization: "Bearer " + access },
@@ -78,9 +78,11 @@ function serviceName(value) {
   if (!Object.hasOwn(services, value)) throw new Error("Choose Analytics or Search Console.");
   return value;
 }
-async function tokenFor(userId, service) {
-  const rows = await db("seo_google_connections?user_id=eq." + encodeURIComponent(userId) +
-    "&service=eq." + encodeURIComponent(service) + "&select=refresh_token_encrypted&limit=1");
+async function tokenFor(userId, service, connectionId) {
+  const rows = await db("seo_google_connections_v2?user_id=eq." + encodeURIComponent(userId) +
+    "&service=eq." + encodeURIComponent(service) +
+    (connectionId ? "&id=eq." + encodeURIComponent(connectionId) : "") +
+    "&select=id,refresh_token_encrypted&order=updated_at.desc&limit=1");
   if (!rows.length) throw new Error("Connect " + services[service].label + " first.");
   const response = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -136,13 +138,12 @@ async function callback(req, res, url) {
     return res.status(200).send(callbackPage(service, false, "Google did not provide offline access. Remove TargetBud access in Google and reconnect."));
   }
   const profile = await google("https://www.googleapis.com/oauth2/v2/userinfo", token.access_token);
-  await db("seo_google_connections?on_conflict=user_id,service", {
+  await db("seo_google_connections_v2?on_conflict=user_id,service,account_email", {
     method: "POST",
     headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
     body: JSON.stringify({
       user_id: payload.uid, service, account_email: String(profile.email || "").slice(0, 254),
       refresh_token_encrypted: seal(token.refresh_token), scope: String(token.scope || services[service].scope),
-      selected_account: null, selected_property: null,
       updated_at: new Date().toISOString()
     })
   });
@@ -158,8 +159,8 @@ function callbackPage(service, success, message) {
     JSON.stringify(service) + ",success:" + JSON.stringify(success) + ",message:" + JSON.stringify(safe) +
     "},location.origin)}if(" + JSON.stringify(success) + ")setTimeout(()=>window.close(),500)</script>";
 }
-async function resourceList(userId, service) {
-  const token = await tokenFor(userId, service);
+async function resourceList(userId, service, connectionId) {
+  const token = await tokenFor(userId, service, connectionId);
   if (service === "searchConsole") {
     const data = await google("https://www.googleapis.com/webmasters/v3/sites", token);
     return { properties: data.siteEntry || [] };
@@ -178,22 +179,34 @@ async function saveSelection(userId, service, body) {
     ? { property_id: String(body.propertyId || "").slice(0, 80), account_id: String(body.accountId || "").slice(0, 80) }
     : { property_id: String(body.propertyId || "").slice(0, 2048), account_id: null };
   if (!selection.property_id) throw new Error("Choose a property first.");
-  const rows = await db("seo_google_connections?user_id=eq." + encodeURIComponent(userId) +
-    "&service=eq." + encodeURIComponent(service), {
-      method: "PATCH", body: JSON.stringify({
-        selected_property: selection.property_id, selected_account: selection.account_id,
-        updated_at: new Date().toISOString()
-      })
-    });
-  if (!rows.length) throw new Error("Connect " + services[service].label + " first.");
-  return rows[0];
+  const connectionId = String(body.connectionId || "");
+  const projectKey = String(body.projectKey || "").toLowerCase().replace(/^www\./, "").slice(0, 253);
+  if (!connectionId || !projectKey || !/^[a-z0-9.-]+$/.test(projectKey)) throw new Error("Choose a project and Google account.");
+  const connections = await db("seo_google_connections_v2?user_id=eq." + encodeURIComponent(userId) +
+    "&service=eq." + encodeURIComponent(service) + "&id=eq." + encodeURIComponent(connectionId) + "&select=id");
+  if (!connections.length) throw new Error("That Google account is not connected to your user.");
+  const rows = await db("seo_google_project_properties?on_conflict=user_id,project_key,service", {
+    method: "POST",
+    headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+    body: JSON.stringify({
+      user_id: userId, project_key: projectKey, service, connection_id: connectionId,
+      selected_account: selection.account_id, selected_property: selection.property_id,
+      updated_at: new Date().toISOString()
+    })
+  });
+  return rows[0] || { selected_property: selection.property_id };
 }
-async function dashboardMetrics(userId, service, domain) {
-  const rows = await db("seo_google_connections?user_id=eq." + encodeURIComponent(userId) +
-    "&service=eq." + encodeURIComponent(service) +
-    "&select=selected_property,account_email&limit=1");
+async function dashboardMetrics(userId, service, projectKey) {
+  const key = String(projectKey || "").toLowerCase().replace(/^www\./, "").slice(0, 253);
+  if (!key || !/^[a-z0-9.-]+$/.test(key)) return { connected: false, configured: false, message: "Choose a project to view its Google data." };
+  const rows = await db("seo_google_project_properties?user_id=eq." + encodeURIComponent(userId) +
+    "&project_key=eq." + encodeURIComponent(key) + "&service=eq." + encodeURIComponent(service) +
+    "&select=selected_property,selected_account,connection_id&limit=1");
   if (!rows.length || !rows[0].selected_property) return { connected: !!rows.length, configured: false, message: "Choose a " + services[service].label + " property to view its data." };
-  const token = await tokenFor(userId, service), property = rows[0].selected_property;
+  const connectionRows = await db("seo_google_connections_v2?user_id=eq." + encodeURIComponent(userId) +
+    "&id=eq." + encodeURIComponent(rows[0].connection_id) + "&select=account_email&limit=1");
+  if (!connectionRows.length) return { connected: false, configured: false, message: "Reconnect the Google account mapped to this project." };
+  const token = await tokenFor(userId, service, rows[0].connection_id), property = rows[0].selected_property;
   const end = new Date(Date.now() - 3 * 86400000), start = new Date(Date.now() - 31 * 86400000);
   const fmt = d => d.toISOString().slice(0, 10);
   if (service === "analytics") {
@@ -206,7 +219,7 @@ async function dashboardMetrics(userId, service, domain) {
           dimensions: [{ name: "date" }], orderBys: [{ dimension: { dimensionName: "date" } }]
         })
       });
-    return { connected: true, configured: true, service, property, accountEmail: rows[0].account_email,
+    return { connected: true, configured: true, service, property, accountEmail: connectionRows[0].account_email,
       startDate: fmt(start), endDate: fmt(end), rows: (data.rows || []).map(r => ({
         date: r.dimensionValues?.[0]?.value || "",
         sessions: Number(r.metricValues?.[0]?.value || 0),
@@ -219,7 +232,7 @@ async function dashboardMetrics(userId, service, domain) {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ startDate: fmt(start), endDate: fmt(end), dimensions: ["date"], rowLimit: 100, dataState: "final" })
     });
-  return { connected: true, configured: true, service, property, accountEmail: rows[0].account_email,
+  return { connected: true, configured: true, service, property, accountEmail: connectionRows[0].account_email,
     startDate: fmt(start), endDate: fmt(end), rows: (data.rows || []).map(r => ({
       date: r.keys?.[0] || "", clicks: Number(r.clicks || 0), impressions: Number(r.impressions || 0),
       ctr: Number(r.ctr || 0), position: Number(r.position || 0)
@@ -238,7 +251,7 @@ export default async function handler(req, res) {
     }
     const user = await authUser(req);
     if (!user?.id) return res.status(401).json({ error: "Sign in to TargetBud to manage Google connections." });
-    const service = serviceName(url.searchParams.get("service") || req.body?.service || "");
+    const service = serviceName(url.searchParams.get("service") || req.body?.service || "analytics");
     if (req.method === "POST" && req.body?.action === "start") {
       encryptionKey();
       const state = Buffer.from(JSON.stringify({ uid: user.id, service, nonce: randomBytes(18).toString("hex") })).toString("base64url");
@@ -252,24 +265,33 @@ export default async function handler(req, res) {
       return res.status(200).json({ authorizationUrl: target.toString() });
     }
     if (req.method === "GET" && url.searchParams.get("action") === "status") {
-      const rows = await db("seo_google_connections?user_id=eq." + encodeURIComponent(user.id) +
-        "&select=service,account_email,selected_property,updated_at");
-      return res.status(200).json({ connections: rows });
+      const rows = await db("seo_google_connections_v2?user_id=eq." + encodeURIComponent(user.id) +
+        "&select=id,service,account_email,updated_at&order=updated_at.desc");
+      const projectKey = String(url.searchParams.get("projectKey") || "").toLowerCase().replace(/^www\./, "").slice(0, 253);
+      const mappings = projectKey && /^[a-z0-9.-]+$/.test(projectKey)
+        ? await db("seo_google_project_properties?user_id=eq." + encodeURIComponent(user.id) +
+            "&project_key=eq." + encodeURIComponent(projectKey) + "&select=service,connection_id,selected_account,selected_property")
+        : [];
+      return res.status(200).json({ connections: rows, mappings });
     }
     if (req.method === "GET" && url.searchParams.get("action") === "resources") {
-      return res.status(200).json(await resourceList(user.id, service));
+      return res.status(200).json(await resourceList(user.id, service, url.searchParams.get("connectionId")));
     }
     if (req.method === "GET" && url.searchParams.get("action") === "metrics") {
-      return res.status(200).json(await dashboardMetrics(user.id, service, ""));
+      return res.status(200).json(await dashboardMetrics(user.id, service, url.searchParams.get("projectKey")));
     }
     if (req.method === "POST" && req.body?.action === "save") {
       const row = await saveSelection(user.id, service, req.body);
       return res.status(200).json({ saved: true, service, selectedProperty: row.selected_property });
     }
     if (req.method === "DELETE") {
-      await db("seo_google_connections?user_id=eq." + encodeURIComponent(user.id) +
-        "&service=eq." + encodeURIComponent(service), { method: "DELETE" });
-      return res.status(200).json({ disconnected: true, service });
+      const connectionId = String(url.searchParams.get("connectionId") || "");
+      if (!connectionId) return res.status(400).json({ error: "Choose the Google account to disconnect." });
+      await db("seo_google_project_properties?user_id=eq." + encodeURIComponent(user.id) +
+        "&connection_id=eq." + encodeURIComponent(connectionId), { method: "DELETE" });
+      await db("seo_google_connections_v2?user_id=eq." + encodeURIComponent(user.id) +
+        "&service=eq." + encodeURIComponent(service) + "&id=eq." + encodeURIComponent(connectionId), { method: "DELETE" });
+      return res.status(200).json({ disconnected: true, service, connectionId });
     }
     return res.status(400).json({ error: "Unknown Google connection action." });
   } catch (error) {
