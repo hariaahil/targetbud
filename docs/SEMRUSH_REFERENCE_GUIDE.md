@@ -101,3 +101,12 @@ Implementation status:
 - Dialog, Add new authorization launcher, advanced selectors, API list loaders, project-scoped browser persistence and close/cancel/save interactions have been added.
 - OAuth has not been initiated in testing, by user instruction.
 - Browser-local settings are not a secure shared connection. Before showing actual GA/GSC results across Echo and system Chrome, implement a secure server-side OAuth handoff/token store and test callback, refresh and revocation. Do not claim data sync works until that is implemented.
+
+
+## Full SEO suite navigation checkpoint (16 December 2026)
+
+- The live Semrush comparison confirmed the SEO dashboard has the expected project context, setup checklist, summary metrics, source tabs, and lower Site Performance modules. Semrush account metrics are visual reference only and must not be copied.
+- The shared TargetBud SEO workspace includes real local audit and SEO suite modules for keyword research, competitor discovery, content gaps, backlink samples, content optimization, local SEO checks, scheduled ranking and reporting. Provider-dependent results must show actual connection/configuration states; do not use sample values as live metrics.
+- Navigation items for Organic Research, Compare Domains, Keyword Gap, Keyword Overview, Keyword Magic, Content tools, Backlinks and Referring Domains now route to relevant suite panels. Domain Overview has no distinct implementation yet and remains explicitly marked Coming soon.
+- The project-first shell hides suite content until the selected project is initialized. Commit `69f40859e1690e90aa9ce18ccfe40d6377e3412a` sets the project context on navigation to make the panel visible. Production build and browser verification for this commit are pending.
+- DataForSEO-backed keyword, competitor and backlink lookups may incur provider charges. Keep them disabled unless credentials are configured and approved for use. Google OAuth was not tested.
