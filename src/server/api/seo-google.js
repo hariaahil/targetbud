@@ -180,7 +180,7 @@ async function saveSelection(userId, service, body) {
     : { property_id: String(body.propertyId || "").slice(0, 2048), account_id: null };
   if (!selection.property_id) throw new Error("Choose a property first.");
   const connectionId = String(body.connectionId || "");
-  const projectKey = String(body.projectKey || "").toLowerCase().replace(/^www\\./, "").slice(0, 253);
+  const projectKey = String(body.projectKey || "").toLowerCase().replace(/^www\./, "").slice(0, 253);
   if (!connectionId || !projectKey || !/^[a-z0-9.-]+$/.test(projectKey)) throw new Error("Choose a project and Google account.");
   const connections = await db("seo_google_connections_v2?user_id=eq." + encodeURIComponent(userId) +
     "&service=eq." + encodeURIComponent(service) + "&id=eq." + encodeURIComponent(connectionId) + "&select=id");
@@ -197,7 +197,7 @@ async function saveSelection(userId, service, body) {
   return rows[0] || { selected_property: selection.property_id };
 }
 async function dashboardMetrics(userId, service, projectKey) {
-  const key = String(projectKey || "").toLowerCase().replace(/^www\\./, "").slice(0, 253);
+  const key = String(projectKey || "").toLowerCase().replace(/^www\./, "").slice(0, 253);
   if (!key || !/^[a-z0-9.-]+$/.test(key)) return { connected: false, configured: false, message: "Choose a project to view its Google data." };
   const rows = await db("seo_google_project_properties?user_id=eq." + encodeURIComponent(userId) +
     "&project_key=eq." + encodeURIComponent(key) + "&service=eq." + encodeURIComponent(service) +
@@ -232,7 +232,7 @@ async function dashboardMetrics(userId, service, projectKey) {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ startDate: fmt(start), endDate: fmt(end), dimensions: ["date"], rowLimit: 100, dataState: "final" })
     });
-  return { connected: true, configured: true, service, property, accountEmail: rows[0].account_email,
+  return { connected: true, configured: true, service, property, accountEmail: connectionRows[0].account_email,
     startDate: fmt(start), endDate: fmt(end), rows: (data.rows || []).map(r => ({
       date: r.keys?.[0] || "", clicks: Number(r.clicks || 0), impressions: Number(r.impressions || 0),
       ctr: Number(r.ctr || 0), position: Number(r.position || 0)
@@ -267,7 +267,7 @@ export default async function handler(req, res) {
     if (req.method === "GET" && url.searchParams.get("action") === "status") {
       const rows = await db("seo_google_connections_v2?user_id=eq." + encodeURIComponent(user.id) +
         "&select=id,service,account_email,updated_at&order=updated_at.desc");
-      const projectKey = String(url.searchParams.get("projectKey") || "").toLowerCase().replace(/^www\\./, "").slice(0, 253);
+      const projectKey = String(url.searchParams.get("projectKey") || "").toLowerCase().replace(/^www\./, "").slice(0, 253);
       const mappings = projectKey && /^[a-z0-9.-]+$/.test(projectKey)
         ? await db("seo_google_project_properties?user_id=eq." + encodeURIComponent(user.id) +
             "&project_key=eq." + encodeURIComponent(projectKey) + "&select=service,connection_id,selected_account,selected_property")
