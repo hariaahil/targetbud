@@ -157,3 +157,83 @@
 .tb-auth-loading{padding:18px 0;color:#64748b}
 .tb-auth-text-button{font-size:13px;justify-self:start;margin-top:8px}
 @media(max-width:520px){.tb-auth-page{padding:20px}.tb-auth-brand{top:20px;left:20px}.tb-auth-card{margin-top:40px}}
+
+
+/* Clean, light Insights workspace — compact navigation and generous content */
+.seo-app{background:#fff;color:#202124}
+.seo-nav.seo-insights-topbar{position:sticky;top:0;z-index:20;width:100%;max-width:none;height:66px;box-sizing:border-box;padding:0 24px;display:grid;grid-template-columns:220px minmax(260px,620px) 1fr;gap:24px;align-items:center;border-bottom:1px solid #e5e7eb;background:#fff}
+.seo-insights-topbar .seo-brand{font-size:14px;white-space:nowrap}
+.seo-top-search{display:flex;min-width:0;height:40px;border:1px solid #d7dbe2;border-radius:7px;overflow:hidden;background:#fff}
+.seo-top-search input{flex:1;min-width:0;border:0!important;outline:0!important;box-shadow:none!important;padding:0 13px!important;font:13px inherit;color:#202124}
+.seo-top-search input::placeholder{color:#737b87}
+.seo-top-search button{border:0;border-radius:0;background:#202124;color:#fff;padding:0 18px;font-size:12px;font-weight:700;cursor:pointer}
+.seo-top-search button:disabled{opacity:.6;cursor:wait}
+.seo-top-actions{justify-self:end;gap:14px}
+.seo-top-actions .seo-free-pill{white-space:nowrap}
+.seo-workspace{width:100%;max-width:none!important;box-sizing:border-box;display:grid;grid-template-columns:220px minmax(0,1fr);gap:0;padding:0;align-items:stretch}
+.seo-sidebar{position:sticky;top:66px;height:calc(100vh - 66px);min-height:0;overflow-y:auto;box-sizing:border-box;padding:18px 12px;background:#fff;color:#344054;border-radius:0;border-right:1px solid #e5e7eb;display:flex;flex-direction:column;gap:3px}
+.seo-side-brand{color:#202124;font-size:15px;padding:5px 10px 20px}
+.seo-side-brand span{color:#667085}
+.seo-side-label{font-size:10px;letter-spacing:.08em;color:#8992a1;padding:14px 10px 6px}
+.seo-sidebar>a:not(.seo-side-brand){color:#475467;font-size:12px;padding:9px 10px;border-radius:6px}
+.seo-sidebar>a.active,.seo-sidebar>a:not(.seo-side-brand):hover{background:#f0f2f5;color:#202124}
+.seo-sidebar>a.active{font-weight:700}
+.seo-sidebar-foot{margin-top:18px;border-top:1px solid #edf0f2;color:#667085}
+.seo-sidebar-foot small{color:#98a2b3}
+.seo-workspace-main{min-width:0;padding:26px 30px 60px;background:#fff}
+.seo-project-dashboard.seo-semrush-dashboard{max-width:1500px;margin:0 auto 28px;padding:0;background:#fff;border:0;border-radius:0;box-shadow:none}
+.seo-dashboard-heading{align-items:center;padding:2px 0 18px;border-bottom:1px solid #eaecf0}
+.seo-dashboard-heading h1{font-size:25px;letter-spacing:-.5px;font-weight:650;color:#202124}
+.seo-dashboard-heading p{font-size:12px;color:#667085}
+.seo-kicker{font-size:9px;letter-spacing:.1em;color:#667085}
+.seo-free-pill{font-size:10px;font-weight:650;color:#176b50;background:#eaf6f0;padding:7px 10px}
+.seo-global-search{display:none}
+.seo-dashboard-welcome{margin:22px 0 14px}
+.seo-dashboard-welcome b,.seo-section-title h2{font-size:15px;font-weight:650;color:#202124}
+.seo-dashboard-welcome span,.seo-section-title p{font-size:11px;color:#667085}
+.seo-project-add-compact{max-width:420px}
+.seo-project-add-compact input{height:38px;padding:8px 11px;font-size:12px;border-radius:6px;border-color:#d7dbe2}
+.seo-project-add-compact button{padding:9px 14px;border-radius:6px;font-size:11px;background:#176b50}
+.seo-overview-metrics{gap:0;margin:18px 0 28px;border:1px solid #eaecf0;border-radius:8px;overflow:hidden}
+.seo-overview-metrics article{min-height:94px;gap:6px;padding:16px;background:#fff;border:0;border-right:1px solid #eaecf0;border-radius:0}
+.seo-overview-metrics article:last-child{border-right:0}
+.seo-overview-metrics small{font-size:10px;color:#667085}
+.seo-overview-metrics strong{font-size:23px;font-weight:650;color:#202124}
+.seo-overview-metrics span{font-size:10px;color:#98a2b3}
+.seo-section-title{margin:25px 0 12px}
+.seo-project-grid{gap:12px}
+.seo-project-card,.seo-project-empty{border:1px solid #eaecf0;border-radius:8px;box-shadow:none;padding:15px}
+.seo-project-card h3{font-size:14px;font-weight:650;color:#202124}
+.seo-project-favicon{width:30px;height:30px;border-radius:7px;background:#f0f2f5;color:#475467}
+.seo-project-metrics{padding:12px 0}
+.seo-project-metrics b{font-size:16px;color:#202124}
+.seo-project-open{background:#176b50;border-radius:6px}
+.seo-project-share{border-radius:6px}
+.seo-tool-categories-rich{gap:10px}
+.seo-tool-categories-rich a{min-height:88px;padding:13px;border-radius:8px;box-shadow:none}
+.seo-tool-categories-rich b{font-size:12px}
+.seo-tool-categories-rich span{font-size:10px;color:#667085}
+.seo-tool-categories-rich em{background:#edf7f1;color:#176b50}
+.seo-plan-note{max-width:1000px;color:#8992a1!important}
+.seo-hero,.seo-results,.seo-crawl-jobs{max-width:1100px;margin-left:auto;margin-right:auto}
+@media(max-width:900px){
+ .seo-nav.seo-insights-topbar{grid-template-columns:1fr minmax(180px,2fr);gap:12px;padding:0 16px}
+ .seo-insights-topbar .seo-top-actions{display:none}
+ .seo-workspace{display:block!important}
+ .seo-sidebar{position:relative;top:auto;height:auto;min-height:0;display:flex;flex-direction:row;overflow-x:auto;overflow-y:hidden;white-space:nowrap;padding:8px 12px;margin:0;border-right:0;border-bottom:1px solid #e5e7eb}
+ .seo-side-brand{display:none}
+ .seo-sidebar .seo-side-label,.seo-sidebar-foot{display:none}
+ .seo-sidebar>a:not(.seo-side-brand){font-size:11px;padding:8px 10px}
+ .seo-workspace-main{padding:20px 18px 44px}
+}
+@media(max-width:560px){
+ .seo-nav.seo-insights-topbar{height:auto;min-height:62px;grid-template-columns:1fr;gap:8px;padding:10px 14px}
+ .seo-insights-topbar .seo-brand{display:none}
+ .seo-top-search{height:38px}
+ .seo-workspace-main{padding:16px 12px 36px}
+ .seo-dashboard-heading{align-items:flex-start}
+ .seo-dashboard-heading .seo-free-pill{display:none}
+ .seo-overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .seo-overview-metrics article{border-bottom:1px solid #eaecf0}
+ .seo-project-grid,.seo-tool-categories-rich{grid-template-columns:1fr}
+}
