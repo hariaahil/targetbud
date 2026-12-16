@@ -368,3 +368,10 @@
 .seo-insights .seo-dashboard-lower article>p{border-bottom:1px solid #eaecf0;padding:8px 0}
 @media(max-width:1050px){.seo-insights .seo-dashboard-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.seo-insights .seo-dashboard-metrics article:nth-child(3){border-right:0}.seo-insights .seo-dashboard-metrics article:nth-child(n+4){border-top:1px solid #eaecf0}}
 @media(max-width:700px){.seo-insights .seo-insights-dashboard{padding:14px 10px}.seo-insights .seo-dashboard-heading{flex-direction:column}.seo-insights .seo-setup-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.seo-insights .seo-dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.seo-insights .seo-dashboard-metrics article{border-top:1px solid #eaecf0}.seo-insights .seo-dashboard-metrics article:nth-child(odd){border-right:1px solid #eaecf0}.seo-insights .seo-dashboard-metrics article:nth-child(even){border-right:0}.seo-insights .seo-dashboard-lower{grid-template-columns:1fr}.seo-insights .seo-setup-heading{align-items:flex-start;flex-direction:column}}
+
+/* Navigation is a true workspace switcher: the selected item owns the main panel. */
+.seo-insights .seo-sidebar>button{appearance:none;width:100%;display:block;text-align:left;border:0;background:transparent;color:#475467;font:inherit;font-size:12px;padding:9px 10px;border-radius:6px;cursor:pointer}
+.seo-insights .seo-sidebar>button:hover,.seo-insights .seo-sidebar>button.active{background:#f0f2f5;color:#202124}
+.seo-insights .seo-sidebar>button.active{font-weight:700}
+.seo-insights .seo-project-dashboard[hidden]{display:none!important}
+.seo-insights .seo-insights-dashboard{width:100%;max-width:1500px;margin:0 auto}
