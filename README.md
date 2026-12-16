@@ -52,6 +52,16 @@ This is the current source of truth for the active SEO workspace work. It supers
 - Deployment and live verification for this latest commit are pending. Earlier blank-state testing was against the previous build. Do not claim all tools are complete until each visible workflow and its data/error states are verified.
 - Google sign-in remains untested by instruction. Do not initiate it without explicit permission.
 
+
+### Google Analytics and Search Console — multi-account, project-scoped integration (branch work)
+- Backend now stores multiple Google Analytics and Search Console OAuth grants per TargetBud user in `seo_google_connections_v2`. OAuth refresh tokens remain AES-256-GCM encrypted and are never returned to the browser.
+- Each SEO project maps independently to one GA4 property and one Search Console property through `seo_google_project_properties`, keyed by the normalized project hostname. The same Google account can be reused across projects, and different Google accounts can be selected for different projects.
+- The Google settings modal lists connected accounts, lets the user add additional accounts, and loads properties from the selected account. Google metrics requests resolve the property mapping for the active project's hostname.
+- **Supabase migration required before enabling this branch:** run `src/supabase/seo-google-connections.sql` in the Supabase SQL Editor. The migration retains the legacy table and copies existing OAuth grants; because old GA4 selections did not store a project hostname, reselect the GA4 property for each project after migration. Existing Search Console URL-prefix properties may be inferred where their URL contains a hostname; domain properties should be mapped again manually.
+- **Cloudflare Worker secrets required:** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`, and `GOOGLE_TOKEN_ENCRYPTION_KEY` (exactly 64 hexadecimal characters). Keep secrets in Cloudflare, never in Vite variables or committed files. Register the exact callback URI `https://insights.targetbud.com/api/seo-google-callback` in the Google OAuth client, and confirm the deployed hostname/route before production activation.
+- Google OAuth was not clicked or tested in production. Do not claim the live connection works until the migration and Worker secrets are configured and the complete OAuth/property/metrics flow is tested with the user's approval.
+- This branch has not been deployed. Review and merge only after build and regression checks pass.
+
 ## 1. Our product strategy: free-first, competitor-quality
 
 Our goal is to build a broad, genuinely useful digital-marketing toolkit that can compete with established products.
