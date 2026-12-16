@@ -69,3 +69,18 @@ Observed structure and behavior:
 - The screenshot shows a sample Visibility percentage and backlink count, but TargetBud must not copy those values. Only display values from a real connected provider; otherwise show n/a / Connect source.
 - Keep generous whitespace below the project list and the compact Semrush-like hierarchy, but use TargetBud branding and original styling.
 - Create Project opens the domain-entry flow; selecting a project opens its dashboard. The overflow menu must provide a real remove action with appropriate confirmation, not a decorative icon.
+
+
+## Reference E — SEO Dashboard overview (16 December 2026)
+Source image: `image(20261216-115205.webp` (uploaded in the current project conversation).
+
+Dashboard layout and workflow:
+- Retain the shared product icon rail, SEO tool navigation, and single global website/keyword Analyze search.
+- Header shows breadcrumb, selected domain, market/location selector, date, and actions for creating a project, connecting Google, sharing, and overflow actions.
+- A four-step dashboard setup panel: Domain, Brand profile, Focus areas, Competitors. Each step must have an actionable setup state; domain is complete once a project exists.
+- Five summary columns: Organic Traffic, Authority Score, AI Visibility, Mentions, Site Health. Secondary details include Organic Keywords, Referring Domains, Backlinks, AI citations/platform coverage, and a Site Health setup action.
+- Trend panel has data-source tabs (first-party TargetBud data, Google Analytics, Google Search Console), selectable series, and a time axis.
+- Below the visible screenshot fold, continue with useful site-performance, position tracking, site-audit and recent activity modules.
+- Values shown in the reference (Authority Score 2, Referring Domains 67, Backlinks 325) are Semrush account data and MUST NOT be copied. Use only real TargetBud audit/provider data. Otherwise render n/a and clearly explain which integration is needed.
+- Google integration actions must initiate a real OAuth/connection flow only when configured; if not configured, explain the connection is unavailable without pretending it is connected.
+- TargetBud dashboard score from the site's own audit must be clearly labelled as an on-page/technical checklist score, not a proprietary Authority Score.
