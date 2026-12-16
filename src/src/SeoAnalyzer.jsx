@@ -110,9 +110,9 @@ export default function SeoAnalyzer(){
    setGoogleBusy(true);
    if(googleConnections.some(x=>x.service==="analytics")&&googlePropertyId)await googleRequest("service=analytics",{action:"save",service:"analytics",connectionId:googleAnalyticsConnectionId,projectKey:new URL(url).hostname.replace(/^www\\./,"").toLowerCase(),accountId:googleAccountId,propertyId:googlePropertyId});
    if(googleConnections.some(x=>x.service==="searchConsole")&&googleSearchProperty)await googleRequest("service=searchConsole",{action:"save",service:"searchConsole",connectionId:googleSearchConnectionId,projectKey:new URL(url).hostname.replace(/^www\\./,"").toLowerCase(),propertyId:googleSearchProperty});
-   const rows=await loadGoogleConnectionStatus();
-   if(googlePropertyId&&!rows.some(x=>x.service==="analytics"&&x.selected_property===googlePropertyId))throw new Error("Analytics property selection was not saved.");
-   if(googleSearchProperty&&!rows.some(x=>x.service==="searchConsole"&&x.selected_property===googleSearchProperty))throw new Error("Search Console property selection was not saved.");
+   const refreshed=await loadGoogleConnectionStatus();
+   if(googlePropertyId&&!(refreshed.mappings||[]).some(x=>x.service==="analytics"&&x.selected_property===googlePropertyId))throw new Error("Analytics property selection was not saved.");
+   if(googleSearchProperty&&!(refreshed.mappings||[]).some(x=>x.service==="searchConsole"&&x.selected_property===googleSearchProperty))throw new Error("Search Console property selection was not saved.");
    setGoogleMessage("Google properties saved securely for this account.");setGoogleAdvanced(false);
    if(googlePropertyId)setDashboardSource("analytics");else if(googleSearchProperty)setDashboardSource("searchConsole");
    setShowGoogleSettings(false);
