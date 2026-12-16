@@ -273,3 +273,16 @@
 .seo-insights .seo-project-start-form{max-width:640px}
 .seo-insights .seo-project-start-form input{height:48px}
 .seo-insights .seo-project-start-form button{height:48px}
+
+
+/* Keep Insights dashboard focused: remove duplicate search and promotional clutter */
+.seo-insights .seo-top-search{display:none}
+.seo-insights .seo-hero .seo-kicker,
+.seo-insights .seo-hero>h1,
+.seo-insights .seo-hero>p,
+.seo-insights .seo-hero .seo-crawl-options,
+.seo-insights .seo-hero>.seo-note{display:none}
+.seo-insights .seo-hero{max-width:760px;margin:0 auto 24px;text-align:left}
+.seo-insights .seo-hero .seo-form{margin:8px 0 12px;max-width:100%;box-shadow:none}
+.seo-insights .seo-history-compare{margin-top:14px}
+.seo-insights .seo-history-compare select{max-width:100%}
