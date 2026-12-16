@@ -44,6 +44,14 @@ This is the current source of truth for the active SEO workspace work. It supers
 - User preference: independently make routine implementation decisions; ask only for missing product/reference information or an unavoidable user-controlled permission. Do not ask the user to choose technical implementation details.
 
 
+
+### Full SEO suite navigation checkpoint — 2026-12-16
+- Compared the live dashboard with the open Semrush SEO Dashboard and confirmed the principal dashboard hierarchy already exists. This is not evidence that every Semrush tool is feature-complete.
+- The shared SEO suite already contains panels for keyword research/clustering, competitor discovery/history, content gap, backlink explorer/history, content optimization, local visibility/checklist, rank tracking, Google Business Profile and scheduled reporting. Their external data sources and account requirements remain feature-specific; DataForSEO usage may incur charges and must not be triggered without approval.
+- Fixed the Insights navigation path to open the suite from the selected project instead of leaving the workspace blank. The project-first CSS requires setting project-started state when a tool route is selected; commit `69f40859e1690e90aa9ce18ccfe40d6377e3412a` contains that fix.
+- Deployment and live verification for this latest commit are pending. Earlier blank-state testing was against the previous build. Do not claim all tools are complete until each visible workflow and its data/error states are verified.
+- Google sign-in remains untested by instruction. Do not initiate it without explicit permission.
+
 ## 1. Our product strategy: free-first, competitor-quality
 
 Our goal is to build a broad, genuinely useful digital-marketing toolkit that can compete with established products.
