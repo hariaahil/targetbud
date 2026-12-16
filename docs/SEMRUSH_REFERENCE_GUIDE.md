@@ -84,3 +84,20 @@ Dashboard layout and workflow:
 - Values shown in the reference (Authority Score 2, Referring Domains 67, Backlinks 325) are Semrush account data and MUST NOT be copied. Use only real TargetBud audit/provider data. Otherwise render n/a and clearly explain which integration is needed.
 - Google integration actions must initiate a real OAuth/connection flow only when configured; if not configured, explain the connection is unavailable without pretending it is connected.
 - TargetBud dashboard score from the site's own audit must be clearly labelled as an on-page/technical checklist score, not a proprietary Authority Score.
+
+
+## Reference F — Google Analytics / Search Console settings dialogs (16 December 2026)
+Sources: `image(20261216-122334).webp`, `image(20261216-122338).webp`, `image(20261216-122345).webp`.
+
+Interaction model:
+1. The first settings dialog is project-scoped and shows Google account, an **Add new** action, and a summary card for the current project's Analytics and Search Console properties.
+2. **Add new** launches Google account authorization in a separate browser context. Request only the minimum Analytics read and Search Console read scopes required for reporting. Do not embed Google's sign-in page in an iframe or attempt to weaken Google's embedded-browser restrictions.
+3. **More settings** expands a second configuration form in the same dialog, with Google Analytics Account, Property and Data stream selectors, followed by a Google Search Console Property selector.
+4. Save applies the selected resources to the currently selected project. Cancel/close returns to the dashboard without changing settings.
+5. Empty states must say no account/property is connected; never show the signed-in TargetBud email as if it were the connected Google account.
+6. The reference's account/property labels and sample data are visual examples only; populate selectors from the authenticated Google APIs, not hard-coded values.
+
+Implementation status:
+- Dialog, Add new authorization launcher, advanced selectors, API list loaders, project-scoped browser persistence and close/cancel/save interactions have been added.
+- OAuth has not been initiated in testing, by user instruction.
+- Browser-local settings are not a secure shared connection. Before showing actual GA/GSC results across Echo and system Chrome, implement a secure server-side OAuth handoff/token store and test callback, refresh and revocation. Do not claim data sync works until that is implemented.
