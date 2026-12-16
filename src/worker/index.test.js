@@ -28,7 +28,19 @@ test("SEO host maps only its root to the clean SEO Analyzer URL", async () => {
   assert.equal(await response.text(), "/seo-analyzer");
 });
 
-test("Insights host maps its root to the clean SEO Analyzer URL", async () => {\n  const response = await worker.fetch(request("insights.targetbud.com"), { ASSETS: assetsStub() });\n  assert.equal(response.status, 200);\n  assert.equal(await response.text(), "/seo-analyzer");\n});\n\ntest("Insights host serves the SEO Analyzer clean URL without rewriting it", async () => {\n  const response = await worker.fetch(request("insights.targetbud.com", "/seo-analyzer"), { ASSETS: assetsStub() });\n  assert.equal(response.status, 200);\n  assert.equal(await response.text(), "/seo-analyzer");\n});\n\ntest("SEO Analyzer clean URL is not rewritten back to an HTML filename", async () => {
+test("Insights host maps its root to the clean SEO Analyzer URL", async () => {
+  const response = await worker.fetch(request("insights.targetbud.com"), { ASSETS: assetsStub() });
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "/seo-analyzer");
+});
+
+test("Insights host serves the SEO Analyzer clean URL without rewriting it", async () => {
+  const response = await worker.fetch(request("insights.targetbud.com", "/seo-analyzer"), { ASSETS: assetsStub() });
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "/seo-analyzer");
+});
+
+test("SEO Analyzer clean URL is not rewritten back to an HTML filename", async () => {
   const response = await worker.fetch(request("seo.targetbud.com", "/seo-analyzer"), { ASSETS: assetsStub() });
   assert.equal(response.status, 200);
   assert.equal(await response.text(), "/seo-analyzer");
