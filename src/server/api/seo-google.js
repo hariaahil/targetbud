@@ -231,7 +231,7 @@ export default async function handler(req, res) {
   const url = new URL(req.url, "https://insights.targetbud.com");
   try {
     if (!configReady()) return res.status(503).json({ error: "Google account connections are not configured yet." });
-    if (req.method === "GET" && url.searchParams.has("code")) return await callback(req, res, url);
+    if (req.method === "GET" && (url.searchParams.has("code") || url.searchParams.has("error") || url.searchParams.get("action") === "callback")) return await callback(req, res, url);
     if (req.method === "GET" && url.searchParams.get("action") === "callback") {
       return res.status(400).send("Google authorization response is missing its code.");
     }
