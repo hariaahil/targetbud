@@ -1080,3 +1080,12 @@ After both are set, push a new commit to `feature/site` or manually run the **Si
 - Selected values currently persist in browser local storage per project domain. This is a UI/configuration persistence step only; it is not yet a secure cross-browser/server-side connection store and does not yet make dashboard metrics populate.
 - Cross-browser OAuth handoff remains unverified. A popup callback can message its opener only when the authorization browser shares the opener context. Echo-to-system-Chrome handoff requires a secure server-side one-time callback/token exchange to make the Google connection available back in Echo; do not claim this is complete.
 - Do not click **Connect Google** or **Add new** for testing unless explicitly requested. Verify modal opening and More settings UI without initiating OAuth.
+
+
+### Dashboard Google data-source panels
+- Dashboard chart tabs are separate: **TargetBud checks**, **Google Analytics**, and **Google Search Console**.
+- The top-level **Connect Google** action starts the Analytics-only authorization flow.
+- The Google Analytics tab has its own Connect action and settings gear. It requests Analytics read-only access and discovers GA accounts, GA4 properties and data streams.
+- The Google Search Console tab has its own Connect action and requests Search Console read-only access, then discovers Search Console properties only.
+- Analytics and Search Console have independent tab state and resource-loading handlers; connecting one must not require the other.
+- These changes establish the dashboard's separate connection UX. Real metric reporting, durable server-side token storage, refresh/revocation, and a production OAuth callback still require completion before claiming the integrations are end-to-end operational.
