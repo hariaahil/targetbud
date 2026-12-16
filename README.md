@@ -1112,3 +1112,11 @@ After both are set, push a new commit to `feature/site` or manually run the **Si
 - Production verification: Chrome confirmed the new Domain Overview route renders for digisgrow.com, and the Site Audit workflow returned real page metadata, link checks, and a 94/100 TargetBud checklist score. The deep crawl returned “Daily crawl limits are temporarily unavailable” because server quota storage is not configured. No Google sign-in or paid provider call was made.
 - Current code commit: `e21a9e271f62ba3cd3fc9f167f47e0ea124f3746`. Cloudflare's latest deployment observed during verification was version `0ece2701-da50-4635-8c0b-ac427d724a21`; subsequent Navigation/Domain Overview persistence updates require production verification.
 - The panel remains a set of existing SEO tools, not a full Semrush replacement. External keyword, competitor and backlink metrics are provider-dependent and may incur charges; do not call them without the owner's explicit approval.
+
+
+### Saved audit status in project dashboard — 2026-12-16
+- Fixed the dashboard to derive its latest audit status from the selected domain's saved audit history when the detailed audit is not loaded in the current page session.
+- Site Health now shows the saved TargetBud checklist score, last audit date and recorded check count, and the audit action opens Domain Overview. It does not relabel this score as Semrush Authority Score.
+- Deployed and verified in Chrome on `https://insights.targetbud.com/` for `digisgrow.com`: saved audit 94/100, updated 12/16/2026, 18 recorded checks; recent activity and project list also show the same saved score.
+- The SEO tools route contains working forms and report panels for keyword research, competitor discovery, content gap, backlink exploration, content optimization, local SEO, rank tracking, monitoring, reports and agency settings. Keyword/competitor/backlink data require configured DataForSEO credentials (usage may incur charges); Google Business Profile requires approved Google API access; scheduled reports require mail delivery configuration. Those integrations have not been represented as connected or tested with Google sign-in.
+- Production build: Cloudflare Worker `targetbud1`, version `a7a52ec5-ada3-4476-b860-b0e50c281fb1`, built from commit `11a626e06488efb07b5446d35f8cead9395fcc87`.
