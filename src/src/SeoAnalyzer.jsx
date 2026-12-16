@@ -28,7 +28,7 @@ function scoreAudit(a){return Math.round((a.checks.filter(x=>x.status==="good").
 export default function SeoAnalyzer(){
  const[url,setUrl]=useState(""),[crawlLimit,setCrawlLimit]=useState("8"),[crawlDepth,setCrawlDepth]=useState("1"),[loading,setLoading]=useState(false),[error,setError]=useState(""),[audit,setAudit]=useState(null),[technical,setTechnical]=useState(null),[deep,setDeep]=useState(null),[enhanced,setEnhanced]=useState(null),[session,setSession]=useState(null),[authLoading,setAuthLoading]=useState(true),[authEmail,setAuthEmail]=useState(""),[authPassword,setAuthPassword]=useState(""),[authMessage,setAuthMessage]=useState(""), [authMode,setAuthMode]=useState("login"),[showAuthPassword,setShowAuthPassword]=useState(false),[authBusy,setAuthBusy]=useState(false),[history,setHistory]=useState(()=>{try{return JSON.parse(localStorage.getItem("targetbud-seo-history")||"[]")}catch{return []}}),[serpQuery,setSerpQuery]=useState(""),[serpCountry,setSerpCountry]=useState("in"),[serpDevice,setSerpDevice]=useState("desktop"),[serpResult,setSerpResult]=useState(null),[serpLoading,setSerpLoading]=useState(false),[serpError,setSerpError]=useState(""),[compareOlder,setCompareOlder]=useState(""),[compareNewer,setCompareNewer]=useState("");
  const [dashboardSource,setDashboardSource]=useState("targetbud");
- const [projectStartDomain,setProjectStartDomain]=useState(""),[projectStartMessage,setProjectStartMessage]=useState(""),[projectStarted,setProjectStarted]=useState(false),[activeView,setActiveView]=useState("projects"),[comingSoonTool,setComingSoonTool]=useState(""),[projects,setProjects]=useState(()=>{try{return JSON.parse(localStorage.getItem("targetbud-seo-projects")||"[]")}catch{return []}}),[showProjectForm,setShowProjectForm]=useState(false),[showGoogleSettings,setShowGoogleSettings]=useState(false),[googleAdvanced,setGoogleAdvanced]=useState(false),[googleBusy,setGoogleBusy]=useState(false),[googleMessage,setGoogleMessage]=useState(""),[googleAccessToken,setGoogleAccessToken]=useState(""),[googleAccountEmail,setGoogleAccountEmail]=useState(""),[googleAnalyticsAccounts,setGoogleAnalyticsAccounts]=useState([]),[googleAnalyticsProperties,setGoogleAnalyticsProperties]=useState([]),[googleStreams,setGoogleStreams]=useState([]),[googleSearchProperties,setGoogleSearchProperties]=useState([]),[googleAccountId,setGoogleAccountId]=useState(""),[googlePropertyId,setGooglePropertyId]=useState(""),[googleStreamId,setGoogleStreamId]=useState(""),[googleSearchProperty,setGoogleSearchProperty]=useState(""),[googleSaved,setGoogleSaved]=useState(()=>{try{return JSON.parse(localStorage.getItem("targetbud-google-settings")||"{}")}catch{return {}}});
+ const [projectStartDomain,setProjectStartDomain]=useState(""),[projectStartMessage,setProjectStartMessage]=useState(""),[projectStarted,setProjectStarted]=useState(false),[activeView,setActiveView]=useState("projects"),[comingSoonTool,setComingSoonTool]=useState(""),[projects,setProjects]=useState(()=>{try{return JSON.parse(localStorage.getItem("targetbud-seo-projects")||"[]")}catch{return []}}),[showProjectForm,setShowProjectForm]=useState(false),[showGoogleSettings,setShowGoogleSettings]=useState(false),[googleAdvanced,setGoogleAdvanced]=useState(false),[googleBusy,setGoogleBusy]=useState(false),[googleMessage,setGoogleMessage]=useState(""),[googleConnections,setGoogleConnections]=useState([]),[googleAccountEmail,setGoogleAccountEmail]=useState(""),[googleAnalyticsAccounts,setGoogleAnalyticsAccounts]=useState([]),[googleAnalyticsProperties,setGoogleAnalyticsProperties]=useState([]),[googleStreams,setGoogleStreams]=useState([]),[googleSearchProperties,setGoogleSearchProperties]=useState([]),[googleAccountId,setGoogleAccountId]=useState(""),[googlePropertyId,setGooglePropertyId]=useState(""),[googleStreamId,setGoogleStreamId]=useState(""),[googleSearchProperty,setGoogleSearchProperty]=useState(""),[googleSaved,setGoogleSaved]=useState(()=>{try{return JSON.parse(localStorage.getItem("targetbud-google-settings")||"{}")}catch{return {}}});
 
  useEffect(()=>{if(!audit)return;const entry={url:audit.url,checkedAt:audit.checkedAt,score:Math.round((audit.checks.filter(x=>x.status==="good").length/audit.checks.length)*100),summary:audit.checks.map(c=>c.name+": "+c.detail).join("\n")};setHistory(prev=>{const next=[entry,...prev.filter(x=>x.url!==entry.url)].slice(0,10);try{localStorage.setItem("targetbud-seo-history",JSON.stringify(next))}catch{}if(session?.access_token){fetch("/api/seo-history",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({...entry,summary:audit.checks.map(c=>c.name+": "+c.detail).join("\n")})}).then(r=>{if(!r.ok)r.json().then(x=>setAuthMessage(x.error||"Cloud history could not be saved."))}).catch(()=>setAuthMessage("Cloud history could not be saved."))}return next})},[audit]);
  useEffect(()=>{if(!supabase){setAuthLoading(false);return}let active=true;supabase.auth.getSession().then(({data})=>{if(active){setSession(data.session);setAuthLoading(false)}}).catch(()=>{if(active)setAuthLoading(false)});const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{setSession(next);setAuthLoading(false)});return()=>{active=false;subscription.unsubscribe()}},[]);
@@ -49,69 +49,72 @@ export default function SeoAnalyzer(){
  const dashboardAuditIssues=dashboardAuditChecks?.filter(x=>x.status!=="good").length;
  const isInsightsHost=location.hostname==="insights.targetbud.com";
  async function signInWithGoogle(){if(!supabase){setAuthMessage("Authentication is not configured. Please contact support.");return}setAuthMessage("");const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+"/"}});if(error)setAuthMessage(error.message)}
+ async function googleRequest(query, body) {
+  if(!session?.access_token)throw new Error("Sign in to TargetBud before connecting Google.");
+  const response=await fetch("/api/seo-google?"+query,{method:body?"POST":"GET",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},...(body?{body:JSON.stringify(body)}:{})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"Google connection request failed.");
+  return data;
+ }
+ async function loadGoogleConnectionStatus(){
+  try{const data=await googleRequest("action=status");setGoogleConnections(data.connections||[]);return data.connections||[]}
+  catch(error){setGoogleMessage(error.message);return []}
+ }
  function openGoogleSettings(advanced=false){
-  const saved=googleSaved[new URL(url).hostname]||{};
-  setGoogleAccountId(saved.accountId||"");setGooglePropertyId(saved.propertyId||"");setGoogleStreamId(saved.streamId||"");setGoogleSearchProperty(saved.searchProperty||"");setGoogleAccountEmail(saved.accountEmail||"");setGoogleAdvanced(advanced);setGoogleMessage("");setShowGoogleSettings(true);
+  setGoogleAdvanced(advanced);setGoogleMessage("");setShowGoogleSettings(true);
+  if(!session?.access_token){setGoogleMessage("Sign in to connect Google Analytics or Search Console.");return}
+  setGoogleBusy(true);
+  loadGoogleConnectionStatus().then(rows=>{
+   const ga=rows.find(x=>x.service==="analytics"),gsc=rows.find(x=>x.service==="searchConsole");
+   if(ga?.selected_property)setGooglePropertyId(ga.selected_property);
+   if(ga?.selected_account)setGoogleAccountId(ga.selected_account);
+   if(gsc?.selected_property)setGoogleSearchProperty(gsc.selected_property);
+   if(ga)loadGoogleAnalyticsResources();if(gsc)loadGoogleSearchConsoleResources();
+  }).finally(()=>setGoogleBusy(false));
  }
  async function startGoogleProviderLink(service){
-  if(!supabase){setGoogleMessage("Google connection is not configured.");return}
+  if(!session?.access_token){setGoogleMessage("Sign in to TargetBud before connecting Google.");return}
   setGoogleBusy(true);setGoogleMessage("");
-  const popup=window.open("about:blank","targetbud-"+service+"-connect","popup=yes,width=620,height=760");
+  const popup=window.open("about:blank","targetbud-"+service+"-oauth","popup=yes,width=620,height=760");
   try{
-   const scopes=service==="analytics"?"openid email profile https://www.googleapis.com/auth/analytics.readonly":"openid email profile https://www.googleapis.com/auth/webmasters.readonly";
-   const {data,error}=await supabase.auth.linkIdentity({provider:"google",options:{redirectTo:location.origin+"/?google_connect="+service,scopes,queryParams:{access_type:"offline",prompt:"consent",include_granted_scopes:"true"}}});
-   if(error)throw error;
-   if(!data?.url)throw new Error("Google authorization URL was not returned.");
-   if(popup)popup.location.href=data.url;else location.assign(data.url);
-   setGoogleMessage("Complete Google authorization in the browser window.");
-  }catch(error){if(popup&&!popup.closed)popup.close();setGoogleMessage(error.message||"Could not start Google authorization.");}
+   const data=await googleRequest("service="+encodeURIComponent(service),{action:"start",service});
+   if(!data.authorizationUrl)throw new Error("Google authorization URL was not returned.");
+   if(popup)popup.location.href=data.authorizationUrl;else location.assign(data.authorizationUrl);
+   setGoogleMessage("Choose the Google account for "+(service==="analytics"?"Analytics":"Search Console")+" in the new window.");
+  }catch(error){if(popup&&!popup.closed)popup.close();setGoogleMessage(error.message||"Could not start Google authorization.")}
   finally{setGoogleBusy(false)}
  }
  function connectGoogleAnalytics(){startGoogleProviderLink("analytics")}
  function connectGoogleSearchConsole(){startGoogleProviderLink("searchConsole")}
- async function connectGoogleAccount(){
-  if(!supabase){setGoogleMessage("Google connection is not configured.");return}
-  setGoogleBusy(true);setGoogleMessage("");
-  const popup=window.open("about:blank","targetbud-google-connect","popup=yes,width=620,height=760");
+ async function loadGoogleAnalyticsResources(){
+  setGoogleBusy(true);try{const data=await googleRequest("action=resources&service=analytics");setGoogleAnalyticsAccounts(data.accounts||[]);setGoogleAnalyticsProperties(data.properties||[]);setGoogleMessage(data.properties?.length?"Analytics properties loaded from the connected Google account.":"No Analytics properties are available to this account.")}
+  catch(error){setGoogleMessage(error.message||"Analytics properties could not be loaded.")}finally{setGoogleBusy(false)}
+ }
+ async function loadGoogleSearchConsoleResources(){
+  setGoogleBusy(true);try{const data=await googleRequest("action=resources&service=searchConsole");setGoogleSearchProperties(data.properties||[]);setGoogleMessage(data.properties?.length?"Search Console properties loaded from its connected Google account.":"No Search Console properties are available to this account.")}
+  catch(error){setGoogleMessage(error.message||"Search Console properties could not be loaded.")}finally{setGoogleBusy(false)}
+ }
+ async function chooseGoogleAccount(id){setGoogleAccountId(id);const account=googleAnalyticsAccounts.find(x=>x.name.endsWith("/"+id));setGoogleAnalyticsProperties(account?googleAnalyticsProperties.filter(x=>x.parent===account.name):googleAnalyticsProperties);setGooglePropertyId("")}
+ async function chooseGoogleProperty(id){setGooglePropertyId(id)}
+ async function saveGoogleSettings(){
   try{
-   const {data,error}=await supabase.auth.linkIdentity({provider:"google",options:{redirectTo:location.origin+"/?google_connect=1",scopes:"openid email profile https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly",queryParams:{access_type:"offline",prompt:"consent",include_granted_scopes:"true"}}});
-   if(error)throw error;
-   if(!data?.url)throw new Error("Google authorization URL was not returned.");
-   if(popup)popup.location.href=data.url;else window.location.assign(data.url);
-   setGoogleMessage("Complete Google sign-in in the browser window that opened. Return here after approval.");
-  }catch(error){if(popup&&!popup.closed)popup.close();setGoogleMessage(error.message||"Could not start Google authorization.");}
-  finally{setGoogleBusy(false)}
+   setGoogleBusy(true);
+   if(googleConnections.some(x=>x.service==="analytics")&&googlePropertyId)await googleRequest("service=analytics",{action:"save",service:"analytics",accountId:googleAccountId,propertyId:googlePropertyId});
+   if(googleConnections.some(x=>x.service==="searchConsole")&&googleSearchProperty)await googleRequest("service=searchConsole",{action:"save",service:"searchConsole",propertyId:googleSearchProperty});
+   const rows=await loadGoogleConnectionStatus();
+   if(googlePropertyId&&!rows.some(x=>x.service==="analytics"&&x.selected_property===googlePropertyId))throw new Error("Analytics property selection was not saved.");
+   if(googleSearchProperty&&!rows.some(x=>x.service==="searchConsole"&&x.selected_property===googleSearchProperty))throw new Error("Search Console property selection was not saved.");
+   setGoogleMessage("Google properties saved securely for this account.");setGoogleAdvanced(false);
+   if(googlePropertyId)setDashboardSource("analytics");else if(googleSearchProperty)setDashboardSource("searchConsole");
+   setShowGoogleSettings(false);
+  }catch(error){setGoogleMessage(error.message||"Google properties could not be saved.")}finally{setGoogleBusy(false)}
  }
- async function loadGoogleAnalyticsResources(token){
-  if(!token)return;setGoogleBusy(true);setGoogleMessage("Loading Google Analytics accounts and properties…");const headers={Authorization:"Bearer "+token};
-  try{
-   const r=await fetch("https://analyticsadmin.googleapis.com/v1beta/accounts?pageSize=200",{headers});if(!r.ok)throw new Error("Google Analytics account access failed ("+r.status+").");
-   const d=await r.json(),accounts=d.accounts||[];setGoogleAnalyticsAccounts(accounts);
-   if(accounts[0]){const account=accounts[0],accountId=account.name.split("/").pop();setGoogleAccountId(accountId);const pr=await fetch("https://analyticsadmin.googleapis.com/v1beta/properties?filter=parent:"+encodeURIComponent(account.name)+"&pageSize=200",{headers});if(!pr.ok)throw new Error("Could not retrieve GA4 properties ("+pr.status+").");const pd=await pr.json(),properties=pd.properties||[];setGoogleAnalyticsProperties(properties);if(properties[0]){const propertyId=properties[0].name.split("/").pop();setGooglePropertyId(propertyId);const sr=await fetch("https://analyticsadmin.googleapis.com/v1beta/properties/"+propertyId+"/dataStreams",{headers});if(!sr.ok)throw new Error("Could not retrieve GA4 data streams ("+sr.status+").");const sd=await sr.json();setGoogleStreams(sd.dataStreams||[]);if(sd.dataStreams?.[0])setGoogleStreamId(sd.dataStreams[0].name.split("/").pop())}}
-   setGoogleMessage(accounts.length?"Google Analytics connected. Select the GA4 account, property and data stream in settings.":"No Google Analytics accounts are available to this Google account.");
-  }catch(e){setGoogleMessage(e.message||"Google Analytics resources could not be loaded.");}finally{setGoogleBusy(false)}
- }
- async function loadGoogleSearchConsoleResources(token){
-  if(!token)return;setGoogleBusy(true);setGoogleMessage("Loading Search Console properties…");
-  try{const r=await fetch("https://www.googleapis.com/webmasters/v3/sites",{headers:{Authorization:"Bearer "+token}});if(!r.ok)throw new Error("Google Search Console access failed ("+r.status+").");const d=await r.json(),sites=d.siteEntry||[];setGoogleSearchProperties(sites);if(sites[0])setGoogleSearchProperty(sites[0].siteUrl);setGoogleMessage(sites.length?"Search Console connected. Choose a verified property.":"No Search Console properties are available to this Google account.");}
-  catch(e){setGoogleMessage(e.message||"Search Console properties could not be loaded.");}finally{setGoogleBusy(false)}
- }
- async function loadGoogleResources(token){
-  if(!token)return;setGoogleBusy(true);setGoogleMessage("Loading Analytics and Search Console properties…");const headers={Authorization:"Bearer "+token};
-  try{
-   const [accounts,sites]=await Promise.all([fetch("https://analyticsadmin.googleapis.com/v1beta/accounts?pageSize=200",{headers}),fetch("https://www.googleapis.com/webmasters/v3/sites",{headers})]);
-   if(!accounts.ok)throw new Error("Could not read Google Analytics accounts ("+accounts.status+"). Confirm Analytics access.");
-   if(!sites.ok)throw new Error("Could not read Search Console properties ("+sites.status+"). Confirm Search Console access.");
-   const ad=await accounts.json(),sd=await sites.json(),list=ad.accounts||[];setGoogleAnalyticsAccounts(list);setGoogleSearchProperties(sd.siteEntry||[]);
-   if(list[0]){const aid=list[0].name.split("/").pop();setGoogleAccountId(aid);const p=await fetch("https://analyticsadmin.googleapis.com/v1beta/properties?filter=parent:"+encodeURIComponent(list[0].name)+"&pageSize=200",{headers});if(p.ok){const pd=await p.json();setGoogleAnalyticsProperties(pd.properties||[]);if(pd.properties?.[0]){const pid=pd.properties[0].name.split("/").pop();setGooglePropertyId(pid);const sr=await fetch("https://analyticsadmin.googleapis.com/v1beta/properties/"+pid+"/dataStreams",{headers});if(sr.ok){const st=await sr.json();setGoogleStreams(st.dataStreams||[]);if(st.dataStreams?.[0])setGoogleStreamId(st.dataStreams[0].name.split("/").pop())}}}}
-   setGoogleMessage("Google resources loaded. Select the Analytics and Search Console properties for this project.");
-  }catch(error){setGoogleMessage(error.message||"Google resources could not be loaded.");}finally{setGoogleBusy(false)}
- }
- async function chooseGoogleAccount(id){setGoogleAccountId(id);setGooglePropertyId("");setGoogleStreamId("");setGoogleAnalyticsProperties([]);setGoogleStreams([]);const a=googleAnalyticsAccounts.find(x=>x.name.endsWith("/"+id));if(!googleAccessToken||!a)return;const r=await fetch("https://analyticsadmin.googleapis.com/v1beta/properties?filter=parent:"+encodeURIComponent(a.name)+"&pageSize=200",{headers:{Authorization:"Bearer "+googleAccessToken}});if(r.ok){const d=await r.json();setGoogleAnalyticsProperties(d.properties||[]);if(d.properties?.[0])chooseGoogleProperty(d.properties[0].name.split("/").pop())}}
- async function chooseGoogleProperty(id){setGooglePropertyId(id);setGoogleStreamId("");setGoogleStreams([]);if(!googleAccessToken||!id)return;const r=await fetch("https://analyticsadmin.googleapis.com/v1beta/properties/"+id+"/dataStreams",{headers:{Authorization:"Bearer "+googleAccessToken}});if(r.ok){const d=await r.json();setGoogleStreams(d.dataStreams||[]);if(d.dataStreams?.[0])setGoogleStreamId(d.dataStreams[0].name.split("/").pop())}}
- function saveGoogleSettings(){const domain=new URL(url).hostname,next={...googleSaved,[domain]:{accountId:googleAccountId,propertyId:googlePropertyId,streamId:googleStreamId,searchProperty:googleSearchProperty,accountEmail:googleAccountEmail,updatedAt:new Date().toISOString()}};setGoogleSaved(next);localStorage.setItem("targetbud-google-settings",JSON.stringify(next));setGoogleMessage("Selections saved in this browser for "+domain+". Google data will appear after a secure account connection is completed.");setShowGoogleSettings(false);setGoogleAdvanced(false)}
- useEffect(()=>{const listener=e=>{if(e.origin!==location.origin||e.data?.type!=="targetbud-google-connected")return;const token=e.data.providerToken;if(token){setGoogleAccessToken(token);setGoogleAccountEmail(e.data.email||"");if(e.data.service==="analytics"){setDashboardSource("analytics");loadGoogleAnalyticsResources(token)}else if(e.data.service==="searchConsole"){setDashboardSource("searchConsole");loadGoogleSearchConsoleResources(token)}}};window.addEventListener("message",listener);return()=>window.removeEventListener("message",listener)},[]);
- useEffect(()=>{const service=new URLSearchParams(location.search).get("google_connect");if(!["analytics","searchConsole"].includes(service)||!window.opener||!session)return;try{window.opener.postMessage({type:"targetbud-google-connected",service,providerToken:session.provider_token||"",email:session.user?.email||""},location.origin);window.close()}catch{}},[session]);
+ useEffect(()=>{const listener=e=>{if(e.origin!==location.origin||e.data?.type!=="targetbud-google-oauth")return;
+  if(!e.data.success){setGoogleMessage(e.data.message||"Google authorization was cancelled.");return}
+  const service=e.data.service;setGoogleMessage("Google connection saved securely.");loadGoogleConnectionStatus();
+  if(service==="analytics"){setDashboardSource("analytics");loadGoogleAnalyticsResources()}
+  if(service==="searchConsole"){setDashboardSource("searchConsole");loadGoogleSearchConsoleResources()}
+ };window.addEventListener("message",listener);return()=>window.removeEventListener("message",listener)},[session?.access_token]);
  async function handleEmailAuth(e){e.preventDefault();if(!supabase){setAuthMessage("Authentication is not configured. Please contact support.");return}if(!authEmail.trim()||!authPassword){setAuthMessage("Enter your email and password.");return}setAuthBusy(true);setAuthMessage("");try{if(authMode==="signup"){const {data,error}=await supabase.auth.signUp({email:authEmail.trim(),password:authPassword,options:{emailRedirectTo:location.origin+"/"}});if(error)throw error;if(data.session){setSession(data.session);setAuthMessage("Account created successfully.")}else{setAuthMessage("Account created. Check your email to confirm your address, then log in.")}}else{const {data,error}=await supabase.auth.signInWithPassword({email:authEmail.trim(),password:authPassword});if(error)throw error;setSession(data.session)}}catch(error){setAuthMessage(error.message||"Could not complete authentication.")}finally{setAuthBusy(false)}}
  async function sendPasswordReset(e){e.preventDefault();if(!supabase){setAuthMessage("Authentication is not configured. Please contact support.");return}if(!authEmail.trim()){setAuthMessage("Enter your account email address first.");return}setAuthBusy(true);setAuthMessage("");try{const {error}=await supabase.auth.resetPasswordForEmail(authEmail.trim(),{redirectTo:location.origin+"/"});if(error)throw error;setAuthMessage("Password reset link sent. Check your inbox.")}catch(error){setAuthMessage(error.message||"Could not send password reset email.")}finally{setAuthBusy(false)}}
  function copySummary(){const text="TargetBud SEO Audit\n"+audit.url+"\nScore: "+score+"/100\n"+audit.checks.map(c=>c.status.toUpperCase()+" — "+c.name+": "+c.detail).join("\n");if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>setError("Audit summary copied.")).catch(()=>setError("Copy failed. Use Download report instead."));else setError("Copy is not supported in this browser.")}
