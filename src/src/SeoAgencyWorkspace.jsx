@@ -43,7 +43,7 @@ export default function SeoAgencyWorkspace({session}){
    <label>Default report color<input type="color" value={primaryColor} onChange={e=>setPrimaryColor(e.target.value)}/></label>
    <button disabled={!!busy||storageUnavailable}>{busy==="save-agency"?"Saving…":"Save agency branding"}</button>
   </form>
-  {!agency&&!storageUnavailable?<p>Create your agency profile to start adding clients.</p>:agency?<><h5>Add client website</h5><form className="seo-agency-brand-form" onSubmit={addClient}>
+  {!agency?(storageUnavailable?null:<p>Create your agency profile to start adding clients.</p>):<><h5>Add client website</h5><form className="seo-agency-brand-form" onSubmit={addClient}>
    <label>Client / business name<input required minLength="2" maxLength="120" value={clientName} onChange={e=>setClientName(e.target.value)} placeholder="Client name"/></label>
    <label>Website domain<input required value={domain} onChange={e=>setDomain(e.target.value)} placeholder="client.com"/></label>
    <label>Report recipient email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="client@example.com"/></label>
