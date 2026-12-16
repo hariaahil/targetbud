@@ -261,3 +261,15 @@
 .seo-project-start-form button:hover{filter:brightness(.96)}
 .seo-project-start-message{font-size:12px;color:#667085;margin:12px 0 0}
 @media(max-width:600px){.seo-project-empty-state{min-height:65vh}.seo-project-empty-content{margin-top:110px}.seo-project-start-form{flex-direction:column}.seo-project-start-form button{width:100%}}
+
+
+/* Insights project-first landing state */
+.seo-insights:not(.seo-project-started) .seo-workspace-main>:not(#seo-projects){display:none!important}
+.seo-insights:not(.seo-project-started) .seo-project-empty-state{min-height:calc(100vh - 72px)}
+.seo-insights.seo-project-started .seo-project-empty-state{min-height:0;padding:28px 0!important}
+.seo-insights.seo-project-started .seo-project-empty-content{margin:10px auto 18px}
+.seo-insights.seo-project-started .seo-project-empty-content h1{font-size:22px;margin-bottom:14px}
+.seo-insights.seo-project-started .seo-project-empty-state:before{display:none}
+.seo-insights .seo-project-start-form{max-width:640px}
+.seo-insights .seo-project-start-form input{height:48px}
+.seo-insights .seo-project-start-form button{height:48px}
