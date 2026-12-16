@@ -57,16 +57,17 @@ export default function SeoAnalyzer(){
   return data;
  }
  async function loadGoogleConnectionStatus(){
-  try{const projectKey=(()=>{try{return new URL(url).hostname.replace(/^www\\./,"").toLowerCase()}catch{return ""}})();const data=await googleRequest("action=status"+(projectKey?"&projectKey="+encodeURIComponent(projectKey):""));setGoogleConnections(data.connections||[]);setGoogleMappings(data.mappings||[]);return data.connections||[]}
+  try{const projectKey=(()=>{try{return new URL(url).hostname.replace(/^www\\./,"").toLowerCase()}catch{return ""}})();const data=await googleRequest("action=status"+(projectKey?"&projectKey="+encodeURIComponent(projectKey):""));setGoogleConnections(data.connections||[]);setGoogleMappings(data.mappings||[]);return data}
   catch(error){setGoogleMessage(error.message);return []}
  }
  function openGoogleSettings(advanced=false){
   setGoogleAdvanced(advanced);setGoogleMessage("");setShowGoogleSettings(true);
   if(!session?.access_token){setGoogleMessage("Sign in to connect Google Analytics or Search Console.");return}
   setGoogleBusy(true);
-  loadGoogleConnectionStatus().then(rows=>{
+  loadGoogleConnectionStatus().then(data=>{
+   const rows=data.connections||[],mappings=data.mappings||[];
    const ga=rows.find(x=>x.service==="analytics"),gsc=rows.find(x=>x.service==="searchConsole");
-   const gaMap=googleMappings.find(x=>x.service==="analytics"),gscMap=googleMappings.find(x=>x.service==="searchConsole");
+   const gaMap=mappings.find(x=>x.service==="analytics"),gscMap=mappings.find(x=>x.service==="searchConsole");
    if(ga){setGoogleAnalyticsConnectionId(gaMap?.connection_id||ga.id);loadGoogleAnalyticsResources(gaMap?.connection_id||ga.id)}
    if(gsc){setGoogleSearchConnectionId(gscMap?.connection_id||gsc.id);loadGoogleSearchConsoleResources(gscMap?.connection_id||gsc.id)}
    if(gaMap?.selected_property)setGooglePropertyId(gaMap.selected_property);
@@ -120,8 +121,8 @@ export default function SeoAnalyzer(){
  useEffect(()=>{const listener=e=>{if(e.origin!==location.origin||e.data?.type!=="targetbud-google-oauth")return;
   if(!e.data.success){setGoogleMessage(e.data.message||"Google authorization was cancelled.");return}
   const service=e.data.service;setGoogleMessage("Google connection saved securely.");loadGoogleConnectionStatus();
-  if(service==="analytics"){setDashboardSource("analytics");loadGoogleConnectionStatus().then(rows=>{const c=rows.find(x=>x.service==="analytics");if(c)loadGoogleAnalyticsResources(c.id)})}
-  if(service==="searchConsole"){setDashboardSource("searchConsole");loadGoogleConnectionStatus().then(rows=>{const c=rows.find(x=>x.service==="searchConsole");if(c)loadGoogleSearchConsoleResources(c.id)})}
+  if(service==="analytics"){setDashboardSource("analytics");loadGoogleConnectionStatus().then(data=>{const c=(data.connections||[]).find(x=>x.service==="analytics");if(c)loadGoogleAnalyticsResources(c.id)})}
+  if(service==="searchConsole"){setDashboardSource("searchConsole");loadGoogleConnectionStatus().then(data=>{const c=(data.connections||[]).find(x=>x.service==="searchConsole");if(c)loadGoogleSearchConsoleResources(c.id)})}
  };window.addEventListener("message",listener);return()=>window.removeEventListener("message",listener)},[session?.access_token]);
  async function handleEmailAuth(e){e.preventDefault();if(!supabase){setAuthMessage("Authentication is not configured. Please contact support.");return}if(!authEmail.trim()||!authPassword){setAuthMessage("Enter your email and password.");return}setAuthBusy(true);setAuthMessage("");try{if(authMode==="signup"){const {data,error}=await supabase.auth.signUp({email:authEmail.trim(),password:authPassword,options:{emailRedirectTo:location.origin+"/"}});if(error)throw error;if(data.session){setSession(data.session);setAuthMessage("Account created successfully.")}else{setAuthMessage("Account created. Check your email to confirm your address, then log in.")}}else{const {data,error}=await supabase.auth.signInWithPassword({email:authEmail.trim(),password:authPassword});if(error)throw error;setSession(data.session)}}catch(error){setAuthMessage(error.message||"Could not complete authentication.")}finally{setAuthBusy(false)}}
  async function sendPasswordReset(e){e.preventDefault();if(!supabase){setAuthMessage("Authentication is not configured. Please contact support.");return}if(!authEmail.trim()){setAuthMessage("Enter your account email address first.");return}setAuthBusy(true);setAuthMessage("");try{const {error}=await supabase.auth.resetPasswordForEmail(authEmail.trim(),{redirectTo:location.origin+"/"});if(error)throw error;setAuthMessage("Password reset link sent. Check your inbox.")}catch(error){setAuthMessage(error.message||"Could not send password reset email.")}finally{setAuthBusy(false)}}
