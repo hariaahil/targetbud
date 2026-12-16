@@ -438,3 +438,10 @@
 .seo-google-source-panel p{font-size:13px;line-height:1.5;color:#777e87;max-width:390px;margin:0 0 16px}
 .seo-google-source-panel>button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:94px;border:1px solid #d0d5dd;border-radius:6px;background:#fff;color:#344054;padding:6px 13px;font-size:13px;cursor:pointer}
 .seo-google-source-panel>button:hover,.seo-dashboard-chart .seo-chart-tabs button:hover{background:#f7f8fa}
+
+/* TargetBud Insights account actions */
+.seo-insights-topbar .seo-account-email{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#475467}
+.seo-insights-topbar .seo-logout-button{border:1px solid #d0d5dd;background:#fff;color:#344054;border-radius:7px;padding:8px 12px;font-size:12px;font-weight:650;cursor:pointer}
+.seo-insights-topbar .seo-logout-button:hover{border-color:#98a2b3;background:#f9fafb}
+.seo-insights-topbar .seo-logout-button:disabled{opacity:.6;cursor:wait}
+@media(max-width:720px){.seo-insights-topbar .seo-top-actions{display:flex;gap:8px}.seo-insights-topbar .seo-account-email,.seo-insights-topbar .seo-free-pill{display:none}.seo-insights-topbar .seo-logout-button{padding:7px 9px}}
