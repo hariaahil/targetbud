@@ -267,7 +267,12 @@ export default async function handler(req, res) {
     if (req.method === "GET" && url.searchParams.get("action") === "status") {
       const rows = await db("seo_google_connections_v2?user_id=eq." + encodeURIComponent(user.id) +
         "&select=id,service,account_email,updated_at&order=updated_at.desc");
-      return res.status(200).json({ connections: rows });
+      const projectKey = String(url.searchParams.get("projectKey") || "").toLowerCase().replace(/^www\\./, "").slice(0, 253);
+      const mappings = projectKey && /^[a-z0-9.-]+$/.test(projectKey)
+        ? await db("seo_google_project_properties?user_id=eq." + encodeURIComponent(user.id) +
+            "&project_key=eq." + encodeURIComponent(projectKey) + "&select=service,connection_id,selected_account,selected_property")
+        : [];
+      return res.status(200).json({ connections: rows, mappings });
     }
     if (req.method === "GET" && url.searchParams.get("action") === "resources") {
       return res.status(200).json(await resourceList(user.id, service, url.searchParams.get("connectionId")));
