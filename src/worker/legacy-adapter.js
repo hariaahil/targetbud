@@ -7,6 +7,7 @@ const handlers = {
   "seo-crawl-worker": () => import("../server/api/seo-crawl-worker.js"),
   "seo-enhancements": () => import("../server/api/seo-enhancements.js"),
   "seo-gbp": () => import("../server/api/seo-gbp.js"),
+  "seo-google": () => import("../server/api/seo-google.js"),
   "seo-history": () => import("../server/api/seo-history.js"),
   "seo-report-delivery": () => import("../server/api/seo-report-delivery.js"),
   "seo-suite": () => import("../server/api/seo-suite.js"),
