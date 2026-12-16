@@ -1,9 +1,48 @@
 # TARGETBUD — CURRENT OPERATING WORKFLOW (AUTHORITATIVE)
 
-**Last updated:** 2026-12-12  
-**Product:** TargetBud is a digital-marketing tools platform. The public homepage is `https://targetbud.com`; the SEO Analyzer is `https://seo.targetbud.com`. Do not revive the old personal command-center concept or treat SiteForge as TargetBud's current product direction.
+**Last updated:** 2026-12-16  
+**Product:** TargetBud is a digital-marketing tools platform. The public homepage is `https://targetbud.com`; TargetBud Insights (SEO workspace) is `https://insights.targetbud.com/`. Do not revive the old personal command-center concept or treat SiteForge as TargetBud's current product direction.
 
 This section takes priority over older or conflicting planning notes elsewhere in this README. Every new ChatGPT conversation, AI coding tool or developer must read this section and the latest handoff/status below before making changes.
+
+
+## TargetBud Insights — current implementation handoff (2026-12-16)
+
+This is the current source of truth for the active SEO workspace work. It supersedes older references in this README that name `seo.targetbud.com` as the SEO Analyzer URL.
+
+### Product and deployment
+- Repository: `hariaahil/targetbud`
+- Production URL: `https://insights.targetbud.com/`
+- Hosting: Cloudflare Workers Builds; Worker/script: `targetbud1`
+- Production branch: `main`; build root: `/src`
+- Build command: `npm run build`
+- Do not deploy this application through Vercel.
+
+### Semrush-reference workflow implemented
+- **Projects workspace:** persistent project list in browser local storage; create/add project, open selected project, remove project, and share action.
+- **Dashboard workspace:** selected project domain header, setup checklist, five metric areas (Organic Traffic, Authority Score, AI Visibility, Mentions, Site Health), trend/data-source panel, Site Performance modules and recent activity.
+- **Navigation:** Projects and Dashboard are separate views under the shared SEO navigation. Site Audit and Position Tracking navigation entries route to their existing work areas/sections. Do not combine the Projects listing and SEO Dashboard into one page.
+- **Dashboard cleanup:** duplicate audit form/history content is hidden in Dashboard/Projects views so the dashboard does not repeat the standalone Site Audit workspace.
+- **Data integrity:** Semrush screenshot values are visual references only. Never copy sample metrics or fabricate traffic, Authority Score, AI visibility, mentions, backlinks, keyword or ranking data. Use `n/a` / a clear connection state until a real provider is connected. Label the TargetBud site-audit checklist score as an audit score, not a proprietary Authority Score.
+- **Reference documentation:** see `docs/SEMRUSH_REFERENCE_GUIDE.md` for the Projects and Dashboard screenshots, expected hierarchy and data rules.
+
+### Latest implementation and production verification
+- Latest relevant production code commit: `1c320d21dd7b5f8db3c35f83d7ef148123a7108e` — removed duplicated audit content from the Dashboard workspace.
+- Related implementation commits include `6ae81bea` (dashboard screen), `703ee706` (separate Projects/Dashboard workspaces), `a19eb0eb` (preserve selected project when switching), and `f33c8110` (active workspace class).
+- Cloudflare build for the latest dashboard cleanup was reported successful; production browser verification was performed at `https://insights.targetbud.com/`.
+- Verified in the live browser: Dashboard opens for the selected `digisgrow.com` project; desktop metric cards render in five columns; the page was scrolled through the lower dashboard to the footer; the duplicate standalone audit section no longer appears below the dashboard; no failed network requests were observed in that verification.
+- Google OAuth was **not** clicked or tested, per the user's instruction. Do not test the Connect Google action unless the user explicitly asks.
+- The user supplied a Google error screenshot showing “This browser or app may not be secure.” The current code uses Supabase Google OAuth. Treat the embedded-browser rejection as an unresolved OAuth handoff issue; do not claim Google connection works. Investigate a supported system-browser OAuth handoff and callback flow only when authorized, without weakening Google's security checks.
+
+### Known limitations / next work
+- The dashboard layout and navigation are still being refined against the supplied Semrush screenshots; do not describe the entire SEO suite as feature-complete.
+- Several navigation entries outside Projects, Dashboard, Site Audit and Position Tracking may still be placeholders or partial routes. Verify each workspace before claiming it is implemented.
+- Projects are currently stored in browser local storage, not synchronized across devices/users. Do not imply cloud persistence.
+- Organic traffic, third-party authority, backlink, keyword, AI visibility and brand-mention data remain unavailable until their respective real data sources are implemented/connected.
+- Dashboard setup steps (Brand profile, Focus areas, Competitors), country/date filters, chart series controls and Google data-source connections require complete interaction/backend verification before being called fully functional.
+- Continue screenshot-led work: compare each supplied reference with the live TargetBud screen, implement the correct separate workspace and interactions, deploy through Cloudflare, then click through and scroll the full page in TargetBud Browser. Capture screenshots and inspect console/network errors. Do not stop at a successful build.
+- User preference: independently make routine implementation decisions; ask only for missing product/reference information or an unavoidable user-controlled permission. Do not ask the user to choose technical implementation details.
+
 
 ## 1. Our product strategy: free-first, competitor-quality
 
