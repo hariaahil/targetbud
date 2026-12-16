@@ -318,3 +318,53 @@
 /* Projects reference includes one global domain/keyword Analyze control */
 .seo-insights .seo-top-search{display:flex;grid-column:2;max-width:620px}
 .seo-insights .seo-nav.seo-insights-topbar{grid-template-columns:220px minmax(260px,620px) 1fr}
+
+/* SEO project dashboard, based on the supplied dashboard reference */
+.seo-insights .seo-insights-dashboard,.seo-insights .seo-dashboard-heading,.seo-insights .seo-dashboard-setup,.seo-insights .seo-dashboard-metrics,.seo-insights .seo-dashboard-chart,.seo-insights .seo-dashboard-lower{box-sizing:border-box}
+.seo-insights .seo-insights-dashboard{background:#f5f6f8;padding:18px 22px 36px;display:grid;gap:16px}
+.seo-insights .seo-dashboard-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:0 0 14px;border-bottom:1px solid #e4e7ec}
+.seo-insights .seo-breadcrumb{font-size:12px;color:#667085;margin-bottom:9px}
+.seo-insights .seo-dashboard-heading h1{font-size:19px;font-weight:650;color:#20242b;margin:0 0 7px}
+.seo-insights .seo-dashboard-heading h1 span{color:#2868b2}
+.seo-insights .seo-dashboard-heading p{font-size:12px;color:#667085;margin:0}
+.seo-insights .seo-dashboard-actions{display:flex;gap:8px;flex-wrap:wrap}
+.seo-insights .seo-dashboard-actions button,.seo-insights .seo-setup-heading>button,.seo-insights .seo-dashboard-lower button,.seo-insights .seo-dashboard-metrics button,.seo-insights .seo-chart-empty button{border:1px solid #d0d5dd;border-radius:6px;background:#fff;padding:8px 12px;font-size:12px;color:#344054;font-weight:600;cursor:pointer}
+.seo-insights .seo-dashboard-setup,.seo-insights .seo-dashboard-chart,.seo-insights .seo-dashboard-lower>article{background:#fff;border:1px solid #e4e7ec;border-radius:9px}
+.seo-insights .seo-dashboard-setup{padding:18px}
+.seo-insights .seo-setup-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}
+.seo-insights .seo-setup-heading strong{font-size:14px;color:#242a32}
+.seo-insights .seo-setup-heading span{font-size:12px;color:#667085}
+.seo-insights .seo-setup-heading p{font-size:12px;color:#667085;margin:6px 0 0}
+.seo-insights .seo-setup-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.seo-insights .seo-setup-steps>div{position:relative;border:1px dashed #d5dae2;border-radius:7px;padding:12px;min-height:58px}
+.seo-insights .seo-setup-steps b{font-size:12px;color:#344054}
+.seo-insights .seo-setup-steps span{float:right;background:#f2f4f7;border-radius:12px;padding:2px 8px;font-size:10px;color:#667085}
+.seo-insights .seo-setup-steps .seo-setup-done{background:#d1fae5;color:#047857}
+.seo-insights .seo-setup-steps p{font-size:11px;color:#667085;margin:7px 0 0}
+.seo-insights .seo-dashboard-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#fff;border:1px solid #e4e7ec;border-radius:9px;overflow:hidden}
+.seo-insights .seo-dashboard-metrics article{min-width:0;padding:18px;border-right:1px solid #eaecf0}
+.seo-insights .seo-dashboard-metrics article:last-child{border:0}
+.seo-insights .seo-dashboard-metrics label{display:block;font-size:12px;color:#344054;margin-bottom:9px}
+.seo-insights .seo-dashboard-metrics strong{display:block;font-size:23px;font-weight:650;color:#8a9099}
+.seo-insights .seo-dashboard-metrics small{display:block;min-height:32px;font-size:10px;line-height:1.45;color:#858c98;margin:7px 0}
+.seo-insights .seo-dashboard-metrics p{display:flex;justify-content:space-between;gap:6px;font-size:10px;color:#667085;margin:8px 0 0}
+.seo-insights .seo-dashboard-metrics p b{font-weight:500}
+.seo-insights .seo-dashboard-chart{min-height:285px}
+.seo-insights .seo-chart-tabs{display:flex;gap:0;padding:10px 16px;border-bottom:1px solid #eaecf0}
+.seo-insights .seo-chart-tabs button{background:#fff;border:1px solid #d0d5dd;padding:7px 12px;color:#475467;font-size:11px;cursor:pointer}
+.seo-insights .seo-chart-tabs button:first-child{border-radius:5px 0 0 5px}
+.seo-insights .seo-chart-tabs button:last-child{border-radius:0 5px 5px 0}
+.seo-insights .seo-chart-tabs button.active{background:#f4f6ff;border-color:#98a2e3;color:#34439b}
+.seo-insights .seo-chart-legend{display:flex;gap:18px;flex-wrap:wrap;padding:14px 18px;font-size:11px;color:#475467}
+.seo-insights .seo-chart-empty{height:185px;margin:0 18px 18px;border-bottom:1px solid #e4e7ec;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:repeating-linear-gradient(to bottom,transparent 0,transparent 48px,#f0f1f3 49px,#f0f1f3 50px)}
+.seo-insights .seo-chart-empty div{max-width:440px;background:#fff;padding:8px 12px;color:#667085;font-size:12px}
+.seo-insights .seo-dashboard-lower{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+.seo-insights .seo-dashboard-lower>article{padding:18px}
+.seo-insights .seo-dashboard-lower h2{font-size:14px;color:#242a32;margin:0 0 14px}
+.seo-insights .seo-dashboard-lower article>div{border-top:1px solid #eaecf0;padding:12px 0}
+.seo-insights .seo-dashboard-lower article>div b{font-size:12px;color:#344054}
+.seo-insights .seo-dashboard-lower article>div span{float:right;font-size:11px;color:#667085}
+.seo-insights .seo-dashboard-lower article>div p,.seo-insights .seo-dashboard-lower article>p{font-size:11px;color:#667085;line-height:1.5}
+.seo-insights .seo-dashboard-lower article>p{border-bottom:1px solid #eaecf0;padding:8px 0}
+@media(max-width:1050px){.seo-insights .seo-dashboard-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.seo-insights .seo-dashboard-metrics article:nth-child(3){border-right:0}.seo-insights .seo-dashboard-metrics article:nth-child(n+4){border-top:1px solid #eaecf0}}
+@media(max-width:700px){.seo-insights .seo-insights-dashboard{padding:14px 10px}.seo-insights .seo-dashboard-heading{flex-direction:column}.seo-insights .seo-setup-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.seo-insights .seo-dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.seo-insights .seo-dashboard-metrics article{border-top:1px solid #eaecf0}.seo-insights .seo-dashboard-metrics article:nth-child(odd){border-right:1px solid #eaecf0}.seo-insights .seo-dashboard-metrics article:nth-child(even){border-right:0}.seo-insights .seo-dashboard-lower{grid-template-columns:1fr}.seo-insights .seo-setup-heading{align-items:flex-start;flex-direction:column}}
