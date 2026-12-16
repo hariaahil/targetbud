@@ -53,3 +53,19 @@ Observed structure:
 - Do not copy Semrush branding, logos, proprietary text, or imply affiliation. Use TargetBud branding and original UI implementation.
 - Do not fabricate Organic Traffic, Authority Score, AI Visibility, Mentions, Site Health, keyword, backlink, or ranking metrics. Clearly identify connected sources, sample sizes, and unavailable metrics.
 - Reference screenshots are design guidance, not permission to copy proprietary assets.
+
+
+## Reference D — Populated Projects dashboard (16 December 2026)
+Source image: `image(20261216-114448).webp` (uploaded in the current project conversation).
+
+Observed structure and behavior:
+- Full workspace with a slim product-icon rail at far left and a wider SEO navigation column beside it.
+- A single global website/keyword search with Analyze action in the top bar.
+- Compact horizontal product/category cards across the top of the workspace.
+- A Projects panel beneath the cards, with Share and Create Project actions aligned to the right.
+- Each project appears as a wide card/row: domain identity at top, overflow menu, then a horizontal metrics strip.
+- Metric categories shown in the reference: AI Visibility, Mentions, Site Health, Visibility, Organic Traffic, Organic Keywords, Backlinks.
+- Unavailable values are explicitly shown as n/a; Site Health has a setup action; Search Console connection is an explicit action.
+- The screenshot shows a sample Visibility percentage and backlink count, but TargetBud must not copy those values. Only display values from a real connected provider; otherwise show n/a / Connect source.
+- Keep generous whitespace below the project list and the compact Semrush-like hierarchy, but use TargetBud branding and original styling.
+- Create Project opens the domain-entry flow; selecting a project opens its dashboard. The overflow menu must provide a real remove action with appropriate confirmation, not a decorative icon.
