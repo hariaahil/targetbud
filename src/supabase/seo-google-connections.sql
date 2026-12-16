@@ -45,7 +45,7 @@ on conflict (user_id, service, account_email) do nothing;
 
 insert into public.seo_google_project_properties
   (user_id, project_key, service, connection_id, selected_account, selected_property, updated_at)
-select legacy.user_id, lower(regexp_replace(split_part(coalesce(legacy.selected_property,''), '/', 3), '^www\\.', '')),
+select legacy.user_id, lower(regexp_replace(split_part(coalesce(legacy.selected_property,''), '/', 3), '^www\.', '')),
        legacy.service, modern.id, legacy.selected_account, legacy.selected_property, legacy.updated_at
 from public.seo_google_connections legacy
 join public.seo_google_connections_v2 modern
