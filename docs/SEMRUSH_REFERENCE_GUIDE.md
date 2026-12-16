@@ -132,3 +132,7 @@ The SEO suite is available as a set of working workflow panels. External keyword
 
 ### Dashboard audit summary — 16 December 2026
 The formerly empty TargetBud checks panel now shows the selected project's latest saved audit score, recorded check count and date, with a direct Domain Overview action. This is a saved audit summary, not a traffic trend or third-party authority metric. Verified in Chrome on production for `digisgrow.com` after Cloudflare deployment version `af37f4a0-3ca0-408b-b8b3-0b2fff6e697c`.
+
+
+### Agency workspace configuration requirement
+The agency panel now explains that saving agency/client profiles requires secure server-side database access. The live deployment does not currently have that server credential configured, so these write workflows remain unavailable. Keep the limitation visible and do not claim white-label client management is operational until the backend is configured and verified.
