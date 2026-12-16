@@ -1122,3 +1122,5 @@ After both are set, push a new commit to `feature/site` or manually run the **Si
 - Production build: Cloudflare Worker `targetbud1`, version `a7a52ec5-ada3-4476-b860-b0e50c281fb1`, built from commit `11a626e06488efb07b5446d35f8cead9395fcc87`.
 
 - Follow-up dashboard refinement (commit `17391e7a6177a324d9f866767df288286165ca22`): replaced the empty TargetBud checks area with the selected project's latest saved audit score, recorded check count, date, and a direct Domain Overview action. Production was verified in Chrome on `digisgrow.com` after Cloudflare deployment (version `af37f4a0-3ca0-408b-b8b3-0b2fff6e697c`).
+
+- Agency workspace error handling (commit `0838e4fd71af97e34fa8a338f989e6532f038367`): replaced the raw Supabase server-credential error with a clear explanation that secure server-side database access is required to save agency/client workspaces. The related flow remains unavailable until that server credential is configured; no credential was added or exposed.
