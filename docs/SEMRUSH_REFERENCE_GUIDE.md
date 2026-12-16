@@ -148,3 +148,12 @@ The latest production UI also disables agency write actions while server storage
 - Scheduled report setup now checks email delivery configuration before creating a subscription. The dashboard must show delivery unavailable when the sender is not configured.
 - Production inspection found the Worker lacks `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET`; agency writes and scheduled server work cannot operate until those secure bindings are provisioned. Keep user-facing errors clear and do not reveal environment setup details.
 - Semrush's dashboard modal is outside TargetBud's control; record it as a competitor-site observation, not a TargetBud defect.
+
+
+## Independent Google connections — 16 December 2026
+
+- Analytics and Search Console use separate Google OAuth authorizations. A user can select different Google accounts for the two services. Reconnecting one service replaces only that service’s grant.
+- Google refresh tokens are encrypted server-side with AES-256-GCM; they are not passed to the browser or written to local storage. The seo_google_connections table uses (user_id, service) as its key and has no client data access policies.
+- The settings dialog shows separate account emails and property selectors for GA4 and Search Console. The dashboard reads actual daily GA4 sessions/users/page views or Search Console clicks/impressions/CTR/position from the selected property. No sample metrics are used.
+- The database migration has been applied to the production Supabase project. OAuth is not production-verified until Cloudflare secrets GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, GOOGLE_OAUTH_REDIRECT_URI, GOOGLE_TOKEN_ENCRYPTION_KEY, and SUPABASE_SERVICE_ROLE_KEY are provisioned. The redirect URI is https://insights.targetbud.com/api/seo-google-callback; it must also be authorized in the Google OAuth client. Enable Analytics Admin API, Analytics Data API, and Search Console API.
+- Supabase manual identity linking is not required and should remain disabled for these independent data-source connections. OAuth consent, property discovery and metric queries remain unverified until those production settings are ready.
