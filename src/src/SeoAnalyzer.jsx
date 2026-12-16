@@ -44,7 +44,7 @@ export default function SeoAnalyzer(){
  const dashboardAuditScore=currentProjectAudit?scoreAudit(currentProjectAudit):selectedAuditHistory?.score;
  const dashboardAuditDate=currentProjectAudit?.checkedAt||selectedAuditHistory?.checkedAt;
  const dashboardAuditChecks=currentProjectAudit?.checks||null;
- const dashboardAuditCheckCount=dashboardAuditChecks?.length||(selectedAuditHistory?.summary||"").split("\\n").filter(Boolean).length||0;
+ const dashboardAuditCheckCount=dashboardAuditChecks?.length||(selectedAuditHistory?.summary||"").split("\n").filter(Boolean).length||0;
  const dashboardAuditPassed=dashboardAuditChecks?.filter(x=>x.status==="good").length;
  const dashboardAuditIssues=dashboardAuditChecks?.filter(x=>x.status!=="good").length;
  const isInsightsHost=location.hostname==="insights.targetbud.com";
