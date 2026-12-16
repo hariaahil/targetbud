@@ -1089,3 +1089,10 @@ After both are set, push a new commit to `feature/site` or manually run the **Si
 - The Google Search Console tab has its own Connect action and requests Search Console read-only access, then discovers Search Console properties only.
 - Analytics and Search Console have independent tab state and resource-loading handlers; connecting one must not require the other.
 - These changes establish the dashboard's separate connection UX. Real metric reporting, durable server-side token storage, refresh/revocation, and a production OAuth callback still require completion before claiming the integrations are end-to-end operational.
+
+
+### Build fix and deployment verification — 16 December 2026
+- Cloudflare build `81128404-c461-4b02-b7ae-276feb64b864`, for commit `851b6507a20a3d37db54579b5d20f3b054e8b13f`, completed with `build_outcome: success`.
+- This build includes the fix for the invalid escaped newline in `src/SeoAnalyzer.jsx` that caused Vite's `Invalid Unicode escape sequence` error in the preceding build log.
+- The log previously shared by the user belongs to the earlier failed build and should not be treated as the result of commit `851b6507`.
+- Build success confirms compilation and deployment pipeline completion; it does not by itself verify Google OAuth, secure token persistence, or live GA4/Search Console metric retrieval.
