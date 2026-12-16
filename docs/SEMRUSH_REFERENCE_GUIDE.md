@@ -128,3 +128,7 @@ The project dashboard now reads the latest saved audit for the selected domain i
 Verified in Chrome on production for `digisgrow.com`: **94/100 audit score**, updated 12/16/2026, with **18 recorded checks**. The Projects row and Recent activity show the same saved score. Build commit `11a626e06488efb07b5446d35f8cead9395fcc87` deployed to Cloudflare Worker `targetbud1` (version `a7a52ec5-ada3-4476-b860-b0e50c281fb1`).
 
 The SEO suite is available as a set of working workflow panels. External keyword, competitor and backlink datasets require DataForSEO configuration and may incur provider charges. Google Business Profile requires approved API access; scheduled email reports need delivery configuration. Do not report these integrations as connected until configured and verified. Google OAuth remains untested; do not start sign-in without the owner's explicit authorization. Continue implementing and verifying each tool against this guide; this checkpoint does not claim full Semrush feature parity.
+
+
+### Dashboard audit summary — 16 December 2026
+The formerly empty TargetBud checks panel now shows the selected project's latest saved audit score, recorded check count and date, with a direct Domain Overview action. This is a saved audit summary, not a traffic trend or third-party authority metric. Verified in Chrome on production for `digisgrow.com` after Cloudflare deployment version `af37f4a0-3ca0-408b-b8b3-0b2fff6e697c`.
