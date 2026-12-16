@@ -57,7 +57,7 @@ export default function SeoAnalyzer(){
   return data;
  }
  async function loadGoogleConnectionStatus(){
-  try{const projectKey=(()=>{try{return new URL(url).hostname.replace(/^www\\./,"").toLowerCase()}catch{return ""}})();const data=await googleRequest("action=status"+(projectKey?"&projectKey="+encodeURIComponent(projectKey):""));setGoogleConnections(data.connections||[]);setGoogleMappings(data.mappings||[]);return data}
+  try{const projectKey=(()=>{try{return new URL(url).hostname.replace(/^www\./,"").toLowerCase()}catch{return ""}})();const data=await googleRequest("action=status"+(projectKey?"&projectKey="+encodeURIComponent(projectKey):""));setGoogleConnections(data.connections||[]);setGoogleMappings(data.mappings||[]);return data}
   catch(error){setGoogleMessage(error.message);return []}
  }
  function openGoogleSettings(advanced=false){
@@ -98,7 +98,7 @@ export default function SeoAnalyzer(){
   catch(error){setGoogleMessage(error.message||"Search Console properties could not be loaded.")}finally{setGoogleBusy(false)}
  }
  async function loadGoogleMetrics(service){
-  const projectKey=(()=>{try{return new URL(url).hostname.replace(/^www\\./,"").toLowerCase()}catch{return ""}})();setGoogleMetrics({service,loading:true});try{const data=await googleRequest("action=metrics&service="+encodeURIComponent(service)+"&projectKey="+encodeURIComponent(projectKey));setGoogleMetrics(data)}
+  const projectKey=(()=>{try{return new URL(url).hostname.replace(/^www\./,"").toLowerCase()}catch{return ""}})();setGoogleMetrics({service,loading:true});try{const data=await googleRequest("action=metrics&service="+encodeURIComponent(service)+"&projectKey="+encodeURIComponent(projectKey));setGoogleMetrics(data)}
   catch(error){setGoogleMetrics({service,error:error.message||"Google metrics could not be loaded."})}
  }
  useEffect(()=>{if(session?.access_token)loadGoogleConnectionStatus()},[session?.access_token]);
@@ -108,8 +108,8 @@ export default function SeoAnalyzer(){
  async function saveGoogleSettings(){
   try{
    setGoogleBusy(true);
-   if(googleConnections.some(x=>x.service==="analytics")&&googlePropertyId)await googleRequest("service=analytics",{action:"save",service:"analytics",connectionId:googleAnalyticsConnectionId,projectKey:new URL(url).hostname.replace(/^www\\./,"").toLowerCase(),accountId:googleAccountId,propertyId:googlePropertyId});
-   if(googleConnections.some(x=>x.service==="searchConsole")&&googleSearchProperty)await googleRequest("service=searchConsole",{action:"save",service:"searchConsole",connectionId:googleSearchConnectionId,projectKey:new URL(url).hostname.replace(/^www\\./,"").toLowerCase(),propertyId:googleSearchProperty});
+   if(googleConnections.some(x=>x.service==="analytics")&&googlePropertyId)await googleRequest("service=analytics",{action:"save",service:"analytics",connectionId:googleAnalyticsConnectionId,projectKey:new URL(url).hostname.replace(/^www\./,"").toLowerCase(),accountId:googleAccountId,propertyId:googlePropertyId});
+   if(googleConnections.some(x=>x.service==="searchConsole")&&googleSearchProperty)await googleRequest("service=searchConsole",{action:"save",service:"searchConsole",connectionId:googleSearchConnectionId,projectKey:new URL(url).hostname.replace(/^www\./,"").toLowerCase(),propertyId:googleSearchProperty});
    const refreshed=await loadGoogleConnectionStatus();
    if(googlePropertyId&&!(refreshed.mappings||[]).some(x=>x.service==="analytics"&&x.selected_property===googlePropertyId))throw new Error("Analytics property selection was not saved.");
    if(googleSearchProperty&&!(refreshed.mappings||[]).some(x=>x.service==="searchConsole"&&x.selected_property===googleSearchProperty))throw new Error("Search Console property selection was not saved.");
