@@ -110,3 +110,12 @@ Implementation status:
 - Navigation items for Organic Research, Compare Domains, Keyword Gap, Keyword Overview, Keyword Magic, Content tools, Backlinks and Referring Domains now route to relevant suite panels. Domain Overview has no distinct implementation yet and remains explicitly marked Coming soon.
 - The project-first shell hides suite content until the selected project is initialized. Commit `69f40859e1690e90aa9ce18ccfe40d6377e3412a` sets the project context on navigation to make the panel visible. Production build and browser verification for this commit are pending.
 - DataForSEO-backed keyword, competitor and backlink lookups may incur provider charges. Keep them disabled unless credentials are configured and approved for use. Google OAuth was not tested.
+
+
+## Domain Overview and tracking navigation update (16 December 2026)
+
+- Domain Overview now summarizes first-party page and crawl checks from the selected project's audit. Traffic, rankings, backlink and referring-domain figures remain unavailable until connected to a real data source.
+- Position Tracking routes to the existing scheduled rank-tracking panel. Scheduled checks require a signed-in user and SERP provider configuration; manual SERP calls may consume configured provider allowance.
+- Chrome production check on `https://insights.targetbud.com/`: the Site Audit for `digisgrow.com` returned page metadata and working internal-link checks, with a 94/100 TargetBud checklist score. Deep crawl failed gracefully because daily quota storage is unavailable.
+- Google sign-in and paid DataForSEO actions were not triggered.
+- Commits `e21a9e2`, `9e8776b`, and `ac837fc` contain the route, saved history and position tracking changes. Verify the final published version after Cloudflare finishes its build.
