@@ -42,14 +42,14 @@ export default function SeoAnalyzer(){
  async function connectGoogleAccount(){
   if(!supabase){setGoogleMessage("Google connection is not configured.");return}
   setGoogleBusy(true);setGoogleMessage("");
+  const popup=window.open("about:blank","targetbud-google-connect","popup=yes,width=620,height=760");
   try{
-   const {data,error}=await supabase.auth.linkIdentity({provider:"google",options:{redirectTo:location.origin+"/?google_connect=1",scopes:"openid email profile https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/analytics.edit https://www.googleapis.com/auth/webmasters.readonly",queryParams:{access_type:"offline",prompt:"consent",include_granted_scopes:"true"}}});
+   const {data,error}=await supabase.auth.linkIdentity({provider:"google",options:{redirectTo:location.origin+"/?google_connect=1",scopes:"openid email profile https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly",queryParams:{access_type:"offline",prompt:"consent",include_granted_scopes:"true"}}});
    if(error)throw error;
    if(!data?.url)throw new Error("Google authorization URL was not returned.");
-   const popup=window.open(data.url,"targetbud-google-connect","popup=yes,width=620,height=760");
-   if(!popup){window.location.assign(data.url);return}
+   if(popup)popup.location.href=data.url;else window.location.assign(data.url);
    setGoogleMessage("Complete Google sign-in in the browser window that opened. Return here after approval.");
-  }catch(error){setGoogleMessage(error.message||"Could not start Google authorization.");}
+  }catch(error){if(popup&&!popup.closed)popup.close();setGoogleMessage(error.message||"Could not start Google authorization.");}
   finally{setGoogleBusy(false)}
  }
  async function loadGoogleResources(token){
