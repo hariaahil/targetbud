@@ -1104,3 +1104,11 @@ After both are set, push a new commit to `feature/site` or manually run the **Si
 - This build includes the fix for the invalid escaped newline in `src/SeoAnalyzer.jsx` that caused Vite's `Invalid Unicode escape sequence` error in the preceding build log.
 - The log previously shared by the user belongs to the earlier failed build and should not be treated as the result of commit `851b6507`.
 - Build success confirms compilation and deployment pipeline completion; it does not by itself verify Google OAuth, secure token persistence, or live GA4/Search Console metric retrieval.
+
+
+### Domain overview and tracking navigation update — 2026-12-16
+- Added a first-party Domain Overview that uses the selected project's latest audit details and keeps traffic, ranking, backlink, and referring-domain metrics unavailable until a real source is connected. It offers an audit action when no report is available; saved audit summary persistence is being completed.
+- Routed Position Tracking to the existing scheduled rank-tracking panel. Scheduled Google rank checks require a configured SERP provider and user sign-in; manual SERP lookups use configured provider allowance only on user action.
+- Production verification: Chrome confirmed the new Domain Overview route renders for digisgrow.com, and the Site Audit workflow returned real page metadata, link checks, and a 94/100 TargetBud checklist score. The deep crawl returned “Daily crawl limits are temporarily unavailable” because server quota storage is not configured. No Google sign-in or paid provider call was made.
+- Current code commit: `e21a9e271f62ba3cd3fc9f167f47e0ea124f3746`. Cloudflare's latest deployment observed during verification was version `0ece2701-da50-4635-8c0b-ac427d724a21`; subsequent Navigation/Domain Overview persistence updates require production verification.
+- The panel remains a set of existing SEO tools, not a full Semrush replacement. External keyword, competitor and backlink metrics are provider-dependent and may incur charges; do not call them without the owner's explicit approval.
