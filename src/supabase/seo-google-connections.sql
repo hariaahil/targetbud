@@ -2,6 +2,21 @@
 -- Existing single-account connections are copied forward; the legacy table is retained for rollback.
 create extension if not exists pgcrypto;
 
+-- Retain/create the original table so this migration works on both fresh and upgraded projects.
+create table if not exists public.seo_google_connections (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  service text not null check (service in ('analytics','searchConsole')),
+  account_email text not null default '',
+  refresh_token_encrypted text not null,
+  scope text not null,
+  selected_account text,
+  selected_property text,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, service)
+);
+alter table public.seo_google_connections enable row level security;
+revoke all on public.seo_google_connections from anon, authenticated;
+
 create table if not exists public.seo_google_connections_v2 (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
