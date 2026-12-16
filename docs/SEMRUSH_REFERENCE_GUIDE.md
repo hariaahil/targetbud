@@ -136,3 +136,6 @@ The formerly empty TargetBud checks panel now shows the selected project's lates
 
 ### Agency workspace configuration requirement
 The agency panel now explains that saving agency/client profiles requires secure server-side database access. The live deployment does not currently have that server credential configured, so these write workflows remain unavailable. Keep the limitation visible and do not claim white-label client management is operational until the backend is configured and verified.
+
+
+The latest production UI also disables agency write actions while server storage is unavailable and suppresses the misleading empty-profile prompt. Verified in Chrome on Cloudflare Worker version `a2c55e4f-cf76-4e3b-8bf8-fe2625ad9c5b`.
