@@ -1124,3 +1124,5 @@ After both are set, push a new commit to `feature/site` or manually run the **Si
 - Follow-up dashboard refinement (commit `17391e7a6177a324d9f866767df288286165ca22`): replaced the empty TargetBud checks area with the selected project's latest saved audit score, recorded check count, date, and a direct Domain Overview action. Production was verified in Chrome on `digisgrow.com` after Cloudflare deployment (version `af37f4a0-3ca0-408b-b8b3-0b2fff6e697c`).
 
 - Agency workspace error handling (commit `0838e4fd71af97e34fa8a338f989e6532f038367`): replaced the raw Supabase server-credential error with a clear explanation that secure server-side database access is required to save agency/client workspaces. The related flow remains unavailable until that server credential is configured; no credential was added or exposed.
+
+- Follow-up agency guard (commit `1f193ecafbeec623b0517f82b04ac84bf3d61283`): when secure server storage is unavailable, the agency profile form no longer shows the empty-profile prompt and the branding save action is disabled. Verified in Chrome on production Worker version `a2c55e4f-cf76-4e3b-8bf8-fe2625ad9c5b`.
