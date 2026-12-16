@@ -1,7 +1,8 @@
 import React,{useCallback,useEffect,useState} from "react";
 import "./seo-analyzer.css";
 
-function agencyErrorMessage(message,fallback){return message==="Supabase server credentials are required."?"Agency storage is not connected on this deployment. Configure secure server-side database access to save agency profiles, client websites and white-label reports.":message||fallback}\nfunction ClientCard({client,onUpdate,onDelete,onSend,busy}){
+function agencyErrorMessage(message,fallback){return message==="Supabase server credentials are required."?"Agency storage is not connected on this deployment. Configure secure server-side database access to save agency profiles, client websites and white-label reports.":message||fallback}
+function ClientCard({client,onUpdate,onDelete,onSend,busy}){
  const [brandName,setBrandName]=useState(client.report_brand_name||"");
  const [logoUrl,setLogoUrl]=useState(client.report_logo_url||"");
  const [color,setColor]=useState(client.report_primary_color||"#263323");
