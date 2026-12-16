@@ -95,7 +95,7 @@ export default function SeoAnalyzer(){
   catch(error){setGoogleMessage(error.message||"Search Console properties could not be loaded.")}finally{setGoogleBusy(false)}
  }
  async function loadGoogleMetrics(service){
-  try{const data=await googleRequest("action=metrics&service="+encodeURIComponent(service));setGoogleMetrics(data)}
+  setGoogleMetrics({service,loading:true});try{const data=await googleRequest("action=metrics&service="+encodeURIComponent(service));setGoogleMetrics(data)}
   catch(error){setGoogleMetrics({service,error:error.message||"Google metrics could not be loaded."})}
  }
  useEffect(()=>{if(session?.access_token)loadGoogleConnectionStatus()},[session?.access_token]);
