@@ -286,3 +286,31 @@
 .seo-insights .seo-hero .seo-form{margin:8px 0 12px;max-width:100%;box-shadow:none}
 .seo-insights .seo-history-compare{margin-top:14px}
 .seo-insights .seo-history-compare select{max-width:100%}
+
+
+/* TargetBud Projects workspace — screenshot-led populated state */
+.seo-insights .seo-project-empty-state.seo-projects-populated{min-height:calc(100vh - 66px);display:block;overflow:visible;background:#f6f7f9!important;padding:20px 22px!important;box-sizing:border-box}
+.seo-insights .seo-projects-view{width:100%;max-width:1480px;margin:0 auto}
+.seo-insights .seo-projects-heading{height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 2px 10px;border-bottom:1px solid #e5e7eb}
+.seo-insights .seo-projects-heading h1{font-size:17px;line-height:1.2;margin:0;color:#202124;font-weight:700}
+.seo-insights .seo-projects-heading>div{display:flex;gap:8px}
+.seo-insights .seo-share-button,.seo-insights .seo-create-project-button{height:30px;padding:0 12px;border:1px solid #d5d8df;border-radius:6px;background:#fff;color:#4b5563;font-size:12px;font-weight:600;cursor:pointer}
+.seo-insights .seo-create-project-button{background:#202124;color:#fff;border-color:#202124}
+.seo-insights .seo-project-list{padding:20px 16px;background:#fff;border:1px solid #e5e7eb;border-top:0}
+.seo-insights .seo-project-row{border:1px solid #e6e8ed;border-radius:10px;background:#fff;overflow:hidden;box-shadow:0 1px 3px #1018280b}
+.seo-insights .seo-project-row-title{min-height:44px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid #e9ebef}
+.seo-insights .seo-project-favicon{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#edf5ff;color:#2471bf;font-size:11px;font-weight:800}
+.seo-insights .seo-project-row-title>div{display:flex;align-items:center;gap:12px;min-width:0}
+.seo-insights .seo-project-domain{padding:0;border:0;background:none;color:#2867b2;font-size:14px;font-weight:700;cursor:pointer}
+.seo-insights .seo-project-row-title small{font-size:12px;color:#858b96;overflow-wrap:anywhere}
+.seo-insights .seo-project-menu{margin-left:auto;border:0;background:none;color:#667085;font-size:22px;cursor:pointer}
+.seo-insights .seo-project-metrics{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;padding:15px 18px 12px}
+.seo-insights .seo-project-metrics>div{min-width:0;display:flex;flex-direction:column;gap:7px}
+.seo-insights .seo-project-metrics span{font-size:12px;color:#454b55}
+.seo-insights .seo-project-metrics strong{font-size:13px;color:#7a8290;font-weight:500;overflow-wrap:anywhere}
+.seo-insights .seo-project-row-actions{display:flex;align-items:center;gap:12px;padding:0 18px 12px}
+.seo-insights .seo-project-row-actions button{border:0;background:#f1f4f8;border-radius:5px;padding:6px 10px;color:#344054;font-size:11px;font-weight:650;cursor:pointer}
+.seo-insights .seo-project-row-actions small{font-size:11px;color:#8a909b}
+.seo-insights .seo-project-add{max-width:620px;margin:14px 0;padding:12px;background:#fff;border:1px solid #e5e7eb;border-radius:8px}
+@media(max-width:900px){.seo-insights .seo-project-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:560px){.seo-insights .seo-project-empty-state.seo-projects-populated{padding:14px 10px!important}.seo-insights .seo-project-list{padding:12px 8px}.seo-insights .seo-project-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.seo-insights .seo-projects-heading{align-items:center}.seo-insights .seo-projects-heading h1{font-size:16px}}
