@@ -97,3 +97,20 @@ The user is the product visual reference provider. They will share Semrush scree
 - Do not repeatedly narrate errors or ask the user what to do next. Make the next sensible decision and proceed.
 - The user should only need to provide Semrush reference screenshots (and any unavoidable access through secure supported flows). The assistant owns product analysis, implementation, integration, QA, deployment, and verification.
 - "Never stop working" means do not abandon the task at the first issue or end with an unverified partial result. Work through available steps in the current session and resume from recorded project state in the next session; do not claim background work continues after the session ends.
+
+
+## 10. Connected TargetBud Browser — mandatory, no waiting
+
+The connected **TargetBud Browser MCP** is an approved, available project tool. It is the default browser for all live TargetBud QA and browser tasks. The user may invoke it with `$targetbud-browser`; that invocation is authorization and an instruction to use it, not a suggestion.
+
+- **Never wait for the user to repeat the request, provide browser setup instructions, or ask whether to use the browser.** If the connected browser tool is available, use it immediately.
+- Use the authenticated/local `mcp__TargetBud_Browser__*` tools for the user's active browser session. Do not silently substitute `mcp__TargetBud_Browser___Free__*`, generic web search, or an unrelated cloud browser.
+- At the start of a browser task, inspect the active tabs and current page. Navigate to the exact target URL if needed.
+- For visual QA, capture and inspect an actual screenshot; a DOM snapshot alone is not visual verification. Use the DOM snapshot to identify controls and interact with them.
+- For functional QA, fill/click the real controls, wait for the resulting state, and inspect the resulting URL, visible content, screenshot, console errors, and network failures where available.
+- When the user provides a test domain or workflow, execute it in the browser and verify the outcome. Do not stop after merely confirming that the page loaded.
+- If a tool call fails, inspect the available tool descriptions/schema and retry with the correct action and arguments. Do not report the browser as unavailable until an actual attempt proves it.
+- If the connected browser is available, do not ask the user to take screenshots that the browser can capture itself. Ask for a Semrush reference screenshot only when the missing reference cannot be inferred or inspected.
+- Never claim browser QA passed unless the interaction and resulting state were actually observed. Record any failed or untested steps explicitly.
+- Before ending a TargetBud implementation task, use this browser for production verification after the matching Cloudflare build succeeds. Capture the final screenshot and inspect it; then run the primary user journey and check runtime/network errors.
+- A user mention such as `$targetbud-browser` must trigger immediate browser use in that same turn. Do not respond with a promise to use it later.
