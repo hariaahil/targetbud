@@ -1071,3 +1071,12 @@ After both are set, push a new commit to `feature/site` or manually run the **Si
 - Use TargetBud Browser to verify homepage, deep links, health endpoint, API GET response, login flow and responsive layout once the preview exists.
 
 **Safety confirmation:** no production domain mapping was added; `site.targetbud.com` DNS remains absent; no other domain, DNS record, existing Worker, Vercel project or `main` branch was changed.
+
+
+### Google Analytics / Search Console settings work (16 December 2026)
+- Added a project-scoped Google connection settings dialog matching the supplied Semrush interaction: account row with **Add new**, a selected-project data summary, and an expandable **More settings** panel.
+- **Add new** starts Supabase Google identity linking in a separate popup and requests read-only Google Analytics and Search Console access. Google sign-in itself has deliberately not been triggered or tested in the browser.
+- **More settings** exposes selectors for Analytics account, GA4 property, data stream and Search Console property. The UI retrieves options from Google's Analytics Admin API and Search Console API after a provider access token is received.
+- Selected values currently persist in browser local storage per project domain. This is a UI/configuration persistence step only; it is not yet a secure cross-browser/server-side connection store and does not yet make dashboard metrics populate.
+- Cross-browser OAuth handoff remains unverified. A popup callback can message its opener only when the authorization browser shares the opener context. Echo-to-system-Chrome handoff requires a secure server-side one-time callback/token exchange to make the Google connection available back in Echo; do not claim this is complete.
+- Do not click **Connect Google** or **Add new** for testing unless explicitly requested. Verify modal opening and More settings UI without initiating OAuth.
