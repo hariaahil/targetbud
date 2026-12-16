@@ -80,3 +80,20 @@ Before saying a task is done:
 ## 8. Keep this file current
 
 When the user establishes a durable product decision, update this file in the same change where appropriate. Treat this file as persistent project memory across coding sessions and assistants.
+
+
+## 9. Screenshot-led autonomous execution — mandatory
+
+The user is the product visual reference provider. They will share Semrush screenshots when a screen or workflow needs visual matching. Treat those screenshots as the specification for layout, hierarchy, interactions, and expected user journey.
+
+- Do not ask the user to choose architecture, libraries, component structure, implementation details, feature priorities, or routine UX decisions. Decide these independently in service of the product goal and the screenshots.
+- Do not ask follow-up questions about screenshots when the intent can be inferred. Only request another screenshot when a required visual state or next screen is genuinely missing and cannot be inspected from the app itself.
+- When the user shares a screenshot, identify the screen and its place in the product journey, compare it with the current implementation, then implement the whole relevant workflow—not just a static visual copy.
+- Proactively inspect the repository, APIs, database schema, Cloudflare configuration, deployment/build logs, runtime logs, browser behavior, and network failures to determine what is implemented, incomplete, broken, or merely represented in the UI.
+- Maintain an implementation/verification checklist. For each feature, distinguish: UI present, interaction working, backend/data source connected, error/loading/empty states handled, and verified in production.
+- Test connected flows across screens. A button or navigation item is not "implemented" merely because it renders; verify its action, data handling, persistence where expected, and resulting screen.
+- Do not stop after discovering a failure. Diagnose it, fix it, rerun tests/build, inspect Cloudflare build/runtime logs, redeploy, and re-test the live browser. Continue until the workflow works or a genuine external dependency/permission prevents progress.
+- If blocked by missing credentials, unavailable third-party data, or a permission only the user can grant, keep the rest of the implementation moving and state the precise blocker briefly. Never disguise a blocker with mock metrics or fake success.
+- Do not repeatedly narrate errors or ask the user what to do next. Make the next sensible decision and proceed.
+- The user should only need to provide Semrush reference screenshots (and any unavoidable access through secure supported flows). The assistant owns product analysis, implementation, integration, QA, deployment, and verification.
+- "Never stop working" means do not abandon the task at the first issue or end with an unverified partial result. Work through available steps in the current session and resume from recorded project state in the next session; do not claim background work continues after the session ends.
