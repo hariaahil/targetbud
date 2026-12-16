@@ -119,3 +119,12 @@ Implementation status:
 - Chrome production check on `https://insights.targetbud.com/`: the Site Audit for `digisgrow.com` returned page metadata and working internal-link checks, with a 94/100 TargetBud checklist score. Deep crawl failed gracefully because daily quota storage is unavailable.
 - Google sign-in and paid DataForSEO actions were not triggered.
 - Commits `e21a9e2`, `9e8776b`, and `ac837fc` contain the route, saved history and position tracking changes. Verify the final published version after Cloudflare finishes its build.
+
+
+## Live implementation checkpoint — 16 December 2026
+
+The project dashboard now reads the latest saved audit for the selected domain if the detailed audit is not loaded in the current session. The Site Health card shows the TargetBud audit checklist score, last checked date and recorded check count; this value is not Semrush Authority Score. The audit action opens Domain Overview, where the saved score and available recorded page checks are shown.
+
+Verified in Chrome on production for `digisgrow.com`: **94/100 audit score**, updated 12/16/2026, with **18 recorded checks**. The Projects row and Recent activity show the same saved score. Build commit `11a626e06488efb07b5446d35f8cead9395fcc87` deployed to Cloudflare Worker `targetbud1` (version `a7a52ec5-ada3-4476-b860-b0e50c281fb1`).
+
+The SEO suite is available as a set of working workflow panels. External keyword, competitor and backlink datasets require DataForSEO configuration and may incur provider charges. Google Business Profile requires approved API access; scheduled email reports need delivery configuration. Do not report these integrations as connected until configured and verified. Google OAuth remains untested; do not start sign-in without the owner's explicit authorization. Continue implementing and verifying each tool against this guide; this checkpoint does not claim full Semrush feature parity.
