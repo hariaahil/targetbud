@@ -375,3 +375,23 @@
 .seo-insights .seo-sidebar>button.active{font-weight:700}
 .seo-insights .seo-project-dashboard[hidden]{display:none!important}
 .seo-insights .seo-insights-dashboard{width:100%;max-width:1500px;margin:0 auto}
+
+/* Keep the Dashboard workspace focused: the standalone audit form/report/history
+   belongs to Site Audit, not below the dashboard a second time. */
+.seo-insights.seo-view-dashboard .seo-hero,
+.seo-insights.seo-view-dashboard .seo-results,
+.seo-insights.seo-view-dashboard .seo-faq,
+.seo-insights.seo-view-projects .seo-hero,
+.seo-insights.seo-view-projects .seo-results,
+.seo-insights.seo-view-projects .seo-faq{display:none!important}
+.seo-insights.seo-view-dashboard .seo-insights-dashboard{margin-bottom:24px}
+.seo-insights.seo-view-dashboard .seo-dashboard-chart{min-height:250px}
+.seo-insights.seo-view-dashboard .seo-chart-empty{height:150px}
+.seo-insights.seo-view-dashboard .seo-dashboard-lower{margin-bottom:8px}
+@media(min-width:760px){
+ .seo-insights .seo-dashboard-metrics{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .seo-insights .seo-dashboard-metrics article{padding:14px 12px}
+ .seo-insights .seo-dashboard-metrics article:nth-child(n){border-top:0;border-right:1px solid #eaecf0}
+ .seo-insights .seo-dashboard-metrics article:last-child{border-right:0}
+ .seo-insights .seo-dashboard-metrics strong{font-size:21px}
+}
