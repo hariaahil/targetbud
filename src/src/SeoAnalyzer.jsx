@@ -72,6 +72,20 @@ export default function SeoAnalyzer(){
   }catch(error){if(popup&&!popup.closed)popup.close();setGoogleMessage(error.message||"Could not start Google authorization.");}
   finally{setGoogleBusy(false)}
  }
+ async function loadGoogleAnalyticsResources(token){
+  if(!token)return;setGoogleBusy(true);setGoogleMessage("Loading Google Analytics accounts and properties…");const headers={Authorization:"Bearer "+token};
+  try{
+   const r=await fetch("https://analyticsadmin.googleapis.com/v1beta/accounts?pageSize=200",{headers});if(!r.ok)throw new Error("Google Analytics account access failed ("+r.status+").");
+   const d=await r.json(),accounts=d.accounts||[];setGoogleAnalyticsAccounts(accounts);
+   if(accounts[0]){const account=accounts[0],accountId=account.name.split("/").pop();setGoogleAccountId(accountId);const pr=await fetch("https://analyticsadmin.googleapis.com/v1beta/properties?filter=parent:"+encodeURIComponent(account.name)+"&pageSize=200",{headers});if(!pr.ok)throw new Error("Could not retrieve GA4 properties ("+pr.status+").");const pd=await pr.json(),properties=pd.properties||[];setGoogleAnalyticsProperties(properties);if(properties[0]){const propertyId=properties[0].name.split("/").pop();setGooglePropertyId(propertyId);const sr=await fetch("https://analyticsadmin.googleapis.com/v1beta/properties/"+propertyId+"/dataStreams",{headers});if(!sr.ok)throw new Error("Could not retrieve GA4 data streams ("+sr.status+").");const sd=await sr.json();setGoogleStreams(sd.dataStreams||[]);if(sd.dataStreams?.[0])setGoogleStreamId(sd.dataStreams[0].name.split("/").pop())}}
+   setGoogleMessage(accounts.length?"Google Analytics connected. Select the GA4 account, property and data stream in settings.":"No Google Analytics accounts are available to this Google account.");
+  }catch(e){setGoogleMessage(e.message||"Google Analytics resources could not be loaded.");}finally{setGoogleBusy(false)}
+ }
+ async function loadGoogleSearchConsoleResources(token){
+  if(!token)return;setGoogleBusy(true);setGoogleMessage("Loading Search Console properties…");
+  try{const r=await fetch("https://www.googleapis.com/webmasters/v3/sites",{headers:{Authorization:"Bearer "+token}});if(!r.ok)throw new Error("Google Search Console access failed ("+r.status+").");const d=await r.json(),sites=d.siteEntry||[];setGoogleSearchProperties(sites);if(sites[0])setGoogleSearchProperty(sites[0].siteUrl);setGoogleMessage(sites.length?"Search Console connected. Choose a verified property.":"No Search Console properties are available to this Google account.");}
+  catch(e){setGoogleMessage(e.message||"Search Console properties could not be loaded.");}finally{setGoogleBusy(false)}
+ }
  async function loadGoogleResources(token){
   if(!token)return;setGoogleBusy(true);setGoogleMessage("Loading Analytics and Search Console properties…");const headers={Authorization:"Bearer "+token};
   try{
