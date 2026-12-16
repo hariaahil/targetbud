@@ -424,3 +424,17 @@
 .tb-google-modal-actions .tb-google-save{background:#202124;color:#fff;border-color:#202124;font-weight:650}
 .tb-google-message{margin:12px 0 0;padding:9px 11px;border-radius:6px;background:#f2f4f7;color:#475467;font-size:11px;line-height:1.5}
 @media(max-width:520px){.tb-google-modal{padding:26px 20px 20px}.tb-google-advanced label{grid-template-columns:1fr;gap:5px}}
+
+/* Dashboard data-source switcher: independent Analytics and Search Console panels */
+.seo-dashboard-chart{background:#fff;border:1px solid #e6e8ec;border-radius:8px;min-height:330px;overflow:hidden;margin:18px 0 26px}
+.seo-dashboard-chart .seo-chart-tabs{display:flex;align-items:center;gap:0;min-height:47px;padding:7px 16px;border-bottom:1px solid #e8eaed;position:relative}
+.seo-dashboard-chart .seo-chart-tabs button{border:1px solid #d4d8df;background:#fff;color:#343a40;padding:6px 12px;font-size:13px;line-height:1.2;cursor:pointer;margin-right:-1px}
+.seo-dashboard-chart .seo-chart-tabs button:first-child{border-radius:6px 0 0 6px}
+.seo-dashboard-chart .seo-chart-tabs button:nth-child(3){border-radius:0 6px 6px 0}
+.seo-dashboard-chart .seo-chart-tabs button.active{background:#f6f8ff;border-color:#8da4ef;box-shadow:inset 0 0 0 1px #8da4ef;position:relative;z-index:1}
+.seo-dashboard-chart .seo-chart-tabs .seo-source-settings{margin-left:auto;border-radius:6px;font-size:17px;width:34px;height:30px;padding:0}
+.seo-google-source-panel{min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 20px}
+.seo-google-source-panel h3{font-size:15px;font-weight:650;color:#555b63;margin:0 0 8px}
+.seo-google-source-panel p{font-size:13px;line-height:1.5;color:#777e87;max-width:390px;margin:0 0 16px}
+.seo-google-source-panel>button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:94px;border:1px solid #d0d5dd;border-radius:6px;background:#fff;color:#344054;padding:6px 13px;font-size:13px;cursor:pointer}
+.seo-google-source-panel>button:hover,.seo-dashboard-chart .seo-chart-tabs button:hover{background:#f7f8fa}
