@@ -314,3 +314,7 @@
 .seo-insights .seo-project-add{max-width:620px;margin:14px 0;padding:12px;background:#fff;border:1px solid #e5e7eb;border-radius:8px}
 @media(max-width:900px){.seo-insights .seo-project-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:560px){.seo-insights .seo-project-empty-state.seo-projects-populated{padding:14px 10px!important}.seo-insights .seo-project-list{padding:12px 8px}.seo-insights .seo-project-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.seo-insights .seo-projects-heading{align-items:center}.seo-insights .seo-projects-heading h1{font-size:16px}}
+
+/* Projects reference includes one global domain/keyword Analyze control */
+.seo-insights .seo-top-search{display:flex;grid-column:2;max-width:620px}
+.seo-insights .seo-nav.seo-insights-topbar{grid-template-columns:220px minmax(260px,620px) 1fr}
