@@ -1126,3 +1126,10 @@ After both are set, push a new commit to `feature/site` or manually run the **Si
 - Agency workspace error handling (commit `0838e4fd71af97e34fa8a338f989e6532f038367`): replaced the raw Supabase server-credential error with a clear explanation that secure server-side database access is required to save agency/client workspaces. The related flow remains unavailable until that server credential is configured; no credential was added or exposed.
 
 - Follow-up agency guard (commit `1f193ecafbeec623b0517f82b04ac84bf3d61283`): when secure server storage is unavailable, the agency profile form no longer shows the empty-profile prompt and the branding save action is disabled. Verified in Chrome on production Worker version `a2c55e4f-cf76-4e3b-8bf8-fe2625ad9c5b`.
+
+
+### Production QA follow-up — 2026-12-16
+- The project dashboard must show an explicit no-time-series state until real Analytics or Search Console metrics are loaded; saved site-audit scores are not traffic trends.
+- Scheduled report creation now checks mail-delivery configuration before accepting a subscription and exposes availability to the UI. Do not claim report delivery works until a configured sender and a successful production delivery are verified.
+- The current production Worker is missing `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET`, so server-backed agency and scheduled workflows remain unavailable until those secrets are provisioned through the authorized secret store. Google OAuth remains untested without explicit permission.
+- Semrush is a third-party service; TargetBud cannot change Semrush's own dashboard overlays.

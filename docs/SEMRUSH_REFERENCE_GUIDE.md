@@ -139,3 +139,12 @@ The agency panel now explains that saving agency/client profiles requires secure
 
 
 The latest production UI also disables agency write actions while server storage is unavailable and suppresses the misleading empty-profile prompt. Verified in Chrome on Cloudflare Worker version `a2c55e4f-cf76-4e3b-8bf8-fe2625ad9c5b`.
+
+
+## Production QA follow-up — 16 December 2026
+
+- Dashboard trend panel: show a clear no-time-series state until real Analytics or Search Console metrics have been fetched. A saved TargetBud audit score is a checklist snapshot and must not look like a trend chart.
+- Analytics and Search Console connection actions remain separate. Their live authorization flow has not been tested; do not start Google sign-in without explicit owner authorization.
+- Scheduled report setup now checks email delivery configuration before creating a subscription. The dashboard must show delivery unavailable when the sender is not configured.
+- Production inspection found the Worker lacks `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET`; agency writes and scheduled server work cannot operate until those secure bindings are provisioned. Keep user-facing errors clear and do not reveal environment setup details.
+- Semrush's dashboard modal is outside TargetBud's control; record it as a competitor-site observation, not a TargetBud defect.

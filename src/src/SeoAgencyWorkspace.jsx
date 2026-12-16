@@ -1,7 +1,7 @@
 import React,{useCallback,useEffect,useState} from "react";
 import "./seo-analyzer.css";
 
-function agencyErrorMessage(message,fallback){return message==="Supabase server credentials are required."?"Agency storage is not connected on this deployment. Configure secure server-side database access to save agency profiles, client websites and white-label reports.":message||fallback}
+function agencyErrorMessage(message,fallback){return message==="Supabase server credentials are required."?"Agency workspace isn’t available right now. No changes were saved. Please try again later.":message||fallback}
 function ClientCard({client,onUpdate,onDelete,onSend,busy}){
  const [brandName,setBrandName]=useState(client.report_brand_name||"");
  const [logoUrl,setLogoUrl]=useState(client.report_logo_url||"");
@@ -24,7 +24,7 @@ export default function SeoAgencyWorkspace({session}){
  const [clientName,setClientName]=useState(""),[domain,setDomain]=useState(""),[email,setEmail]=useState("");
  const [loading,setLoading]=useState(false),[busy,setBusy]=useState(""),[error,setError]=useState(""),[message,setMessage]=useState("");
  const token=session?.access_token||"";
- const storageUnavailable=error.includes("Agency storage is not connected on this deployment.");
+ const storageUnavailable=error.includes("Agency workspace isn’t available right now.");
  const refresh=useCallback(async()=>{if(!token){setAgency(null);setClients([]);return}const r=await fetch("/api/seo-agency",{headers:{Authorization:"Bearer "+token}});const d=await r.json();if(!r.ok)throw Error(agencyErrorMessage(d.error,"Could not load agency workspace."));setAgency(d.agency||null);setClients(d.clients||[]);if(d.agency){setAgencyName(d.agency.name);setLogoUrl(d.agency.logo_url||"");setPrimaryColor(d.agency.primary_color||"#263323")}},[token]);
  useEffect(()=>{setLoading(true);refresh().catch(e=>setError(e.message)).finally(()=>setLoading(false))},[refresh]);
  async function request(method,body){setBusy(body?.action||body?.id||method);setError("");setMessage("");try{const r=await fetch("/api/seo-agency",{method,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:method==="GET"?undefined:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(agencyErrorMessage(d.error,"Agency request failed."));await refresh();return d}catch(e){setError(agencyErrorMessage(e.message,"Agency request failed."));return null}finally{setBusy("")}}
