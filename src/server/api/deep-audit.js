@@ -91,6 +91,76 @@ function schemaDiagnostics(html){
   const errors=[];for(const m of scripts){try{walk(JSON.parse(m[2]))}catch{errors.push("Invalid JSON-LD syntax")}}
   return {nodes,syntaxErrors:errors,knownTypeNodes:nodes.filter(n=>n.knownType).length,missingRequired:nodes.flatMap(n=>n.missingRequired.map(property=>({type:n.type,property})))};
 }
+export function extractBrowserRunHtml(payload) {
+  if (typeof payload === "string" && /<(?:!doctype\\s+html|html|head|body)\\b/i.test(payload)) return payload;
+  if (!payload || typeof payload !== "object") return null;
+  const candidates = [
+    payload.html,
+    payload.content,
+    payload.result,
+    payload.result?.html,
+    payload.result?.content,
+    payload.data?.html,
+    payload.data?.content,
+    payload.data?.result
+  ];
+  return candidates.find(value => typeof value === "string" &&
+    /<(?:!doctype\\s+html|html|head|body)\\b/i.test(value)) || null;
+}
+
+async function renderWithBrowserRun(env, url) {
+  if (typeof env?.BROWSER?.quickAction !== "function") {
+    return { configured: false, available: false, message: "JavaScript rendering is not configured for this Worker." };
+  }
+  const startedAt = Date.now();
+  try {
+    const response = await env.BROWSER.quickAction("content", {
+      url,
+      gotoOptions: { waitUntil: "networkidle2", timeout: 12000 },
+      rejectResourceTypes: ["image", "media", "font"]
+    });
+    const raw = typeof response?.text === "function"
+      ? await response.text()
+      : JSON.stringify(response ?? {});
+    let payload = raw;
+    try { payload = JSON.parse(raw); } catch {}
+    if (response?.ok === false || (Number(response?.status) >= 400)) {
+      const detail = payload?.errors?.[0]?.message || payload?.error || "Browser Run could not render this page.";
+      throw new Error(String(detail).slice(0, 240));
+    }
+    const html = extractBrowserRunHtml(payload);
+    if (!html) throw new Error("Browser Run returned no rendered HTML.");
+    return {
+      configured: true,
+      available: true,
+      html,
+      durationMs: Date.now() - startedAt,
+      browserMsUsed: Number(response?.headers?.get?.("X-Browser-Ms-Used") || 0) || null
+    };
+  } catch (error) {
+    return {
+      configured: true,
+      available: false,
+      message: String(error?.message || "JavaScript rendering was unavailable.").slice(0, 300),
+      durationMs: Date.now() - startedAt
+    };
+  }
+}
+
+function compareRenderedPage(initialPage, renderedPage) {
+  const fields = [
+    ["title", initialPage.title, renderedPage.title],
+    ["description", initialPage.description, renderedPage.description],
+    ["H1 headings", initialPage.h1.length, renderedPage.h1.length],
+    ["canonical", initialPage.canonical, renderedPage.canonical],
+    ["robots directive", initialPage.robots, renderedPage.robots],
+    ["word count", initialPage.wordCount, renderedPage.wordCount],
+    ["internal links", initialPage.internalLinks, renderedPage.internalLinks]
+  ];
+  return fields.filter(([,before,after]) => String(before ?? "") !== String(after ?? ""))
+    .map(([field,before,after]) => ({ field, before: before ?? "", after: after ?? "" }));
+}
+
 function pageData(html,url){
   const text=html.replace(/<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<[^>]+>/gi," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
   const h1=[...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)].map(x=>x[1].replace(/<[^>]+>/g," ").trim());
@@ -105,7 +175,7 @@ function pageData(html,url){
   const counts={};for(const w of words)counts[w]=(counts[w]||0)+1;
   const keywords=Object.entries(counts).filter(([w])=>!["the","and","for","with","that","this","from","your","you","are","was","were","have","has","not","but","all","can","our","their","will","into","about","more","than","when","what","how","why","www","http","https"].includes(w)).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([word,count])=>({word,count}));
   const allLinks=links(html,url);
-  return {url,title:title(html),description:meta(html,"description"),wordCount:words.length,h1,h2Count:h2.length,canonical,hreflang,prevNext,
+  return {url,title:title(html),description:meta(html,"description"),robots:meta(html,"robots"),wordCount:words.length,h1,h2Count:h2.length,canonical,hreflang,prevNext,
     images:imgs.length,imagesMissingAlt:imgs.filter(m=>!(/\salt\s*=/.test(m[1]))).length,structuredData:jsonLd,schemaDiagnostics:schemaDiagnostics(html),keywords,
     internalLinks:allLinks.filter(x=>new URL(x).origin===new URL(url).origin).length,externalLinks:allLinks.filter(x=>new URL(x).origin!==new URL(url).origin).length,links:allLinks};
 }
@@ -160,7 +230,7 @@ async function rate(ip){
   const now=Date.now();for(const [k,v] of buckets)if(v.until<=now)buckets.delete(k);
   const b=buckets.get(ip);if(!b||b.until<=now){buckets.set(ip,{n:1,until:now+60000});return true}if(b.n>=MAX_REQUESTS)return false;b.n++;return true;
 }
-export default async function handler(req,res){
+export default async function handler(req,res,env={}){
   res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
   if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed."})}
   const ip=String(req.headers["x-vercel-forwarded-for"]||req.headers["x-forwarded-for"]||req.socket?.remoteAddress||"unknown").split(",")[0].trim();
@@ -240,6 +310,28 @@ export default async function handler(req,res){
     const psiKey=process.env.GOOGLE_PAGESPEED_API_KEY;
     let performance=null;
     if(psiKey&&!haltedStatus){try{const u=new URL("https://www.googleapis.com/pagespeedonline/v5/runPagespeed");u.searchParams.set("url",root.url);u.searchParams.set("key",psiKey);u.searchParams.set("strategy","mobile");for(const c of ["performance","seo","accessibility","best-practices"])u.searchParams.append("category",c);const r=await fetch(u,{signal:AbortSignal.timeout(25000)});if(r.ok){const d=await r.json();const audits=d.lighthouseResult?.audits||{};performance={strategy:"mobile",scores:d.lighthouseResult?.categories?Object.fromEntries(Object.entries(d.lighthouseResult.categories).map(([k,v])=>[k,Math.round((v.score??0)*100)])):null,metrics:Object.fromEntries(["largest-contentful-paint","interaction-to-next-paint","cumulative-layout-shift","first-contentful-paint","speed-index","total-blocking-time"].map(k=>[k,{value:audits[k]?.displayValue||null,numericValue:audits[k]?.numericValue??null}])),fieldData:{page:d.loadingExperience?.metrics||null,origin:d.originLoadingExperience?.metrics||null,source:d.loadingExperience?.id?"page":"origin"}}}}catch{}}
+    const renderedResult=await renderWithBrowserRun(env,root.url);
+    let rendering={configured:renderedResult.configured,available:false,message:renderedResult.message||"JavaScript rendering was not available."};
+    let renderDifferences=[];
+    if(renderedResult.available){
+      const renderedPage=pageData(renderedResult.html,root.url);
+      renderDifferences=compareRenderedPage(rootPage,renderedPage);
+      const importantFields=["title","description","H1 headings","canonical","robots directive"];
+      const importantChanges=renderDifferences.filter(change=>importantFields.includes(change.field));
+      const renderedHasCriticalGap=!renderedPage.title||renderedPage.h1.length===0||/noindex/i.test(renderedPage.robots||"");
+      const severity=renderedHasCriticalGap?"warning":importantChanges.length?"notice":renderDifferences.length?"notice":null;
+      rendering={
+        configured:true,available:true,durationMs:renderedResult.durationMs,browserMsUsed:renderedResult.browserMsUsed,
+        before:{title:rootPage.title,description:rootPage.description,h1Count:rootPage.h1.length,canonical:rootPage.canonical,robots:rootPage.robots,wordCount:rootPage.wordCount,internalLinks:rootPage.internalLinks},
+        after:{title:renderedPage.title,description:renderedPage.description,h1Count:renderedPage.h1.length,canonical:renderedPage.canonical,robots:renderedPage.robots,wordCount:renderedPage.wordCount,internalLinks:renderedPage.internalLinks},
+        differences:renderDifferences
+      };
+      rendering.check={name:"JavaScript rendering",issueKey:"js_rendering",status:severity?"warn":"good",severity,affectedPageCount:1,
+        detail:renderedHasCriticalGap?"The browser-rendered homepage is missing a title or H1, or introduces a noindex directive. Review the rendered result.":importantChanges.length?importantChanges.length+" SEO-critical field(s) changed after JavaScript execution. Compare the before/after values; this is informational unless the rendered version removes important content.":renderDifferences.length?renderDifferences.length+" field(s) changed after browser rendering; no missing critical title/H1 or rendered noindex was detected.":"No differences were detected in the measured SEO fields after JavaScript rendering."};
+    }else{
+      rendering.check={name:"JavaScript rendering",issueKey:"js_rendering_unavailable",status:"warn",severity:"unavailable",affectedPageCount:1,
+        detail:rendering.message||"Browser rendering was not available for this audit. This is a missing measurement, not a website SEO issue."};
+    }
     const duplicateTitles=duplicate("title"),duplicateDescriptions=duplicate("description");
     const hreflangMissing=missingHreflang.length;
     const schemaStatus=malformedSchema.length?"bad":schemaFindings.length?"warn":pages.some(p=>p.structuredData.length)?"good":"warn";
@@ -253,10 +345,11 @@ export default async function handler(req,res){
       {name:"Sitemap discovery",issueKey:"sitemap_discovery",status:sitemapValidDocuments?"good":"warn",severity:sitemapValidDocuments?null:"notice",affectedPageCount:1,detail:sitemapValidDocuments+" valid sitemap document(s) checked; "+sitemapPages.size+" same-origin page URLs discovered across "+sitemapDocumentsChecked+" document fetches and "+sitemapFailedDocuments+" failed documents."},
       {name:"Structured data validation",issueKey:"structured_data_validation",status:schemaStatus,severity:malformedSchema.length?"error":schemaFindings.length?"warning":pages.some(p=>p.structuredData.length)?null:"notice",affectedPageCount:malformedSchema.length||schemaFindings.length||pages.filter(p=>!p.structuredData.length).length,detail:malformedSchema.length+" invalid JSON-LD blocks; "+schemaFindings.length+" missing common properties for recognized Schema.org types. This is a lightweight rule check, not Google's rich-result eligibility validator."}
     ];
+    checks.push(rendering.check);
     if(performance?.scores)checks.push({name:"PageSpeed Insights (mobile)",issueKey:"pagespeed_mobile",status:(performance.scores.performance??0)<90?"warn":"good",severity:(performance.scores.performance??0)<50?"warning":(performance.scores.performance??0)<90?"notice":null,affectedPageCount:1,detail:"Mobile Lighthouse performance score: "+performance.scores.performance+"/100. Lab measurement; results vary."});
     else checks.push({name:"PageSpeed Insights",issueKey:"pagespeed_unavailable",status:"warn",severity:"unavailable",affectedPageCount:1,detail:"Not measured: PageSpeed Insights is not configured for this audit. This is a missing measurement, not a website SEO issue."});
     if(dailyKey){await finishDaily(dailyKey,true);dailyCommitted=true;}
-    return res.status(200).json({checkedAt:new Date().toISOString(),crawl:{pages:pages.map(({links:unused,...p})=>p),pageCount:pages.length,failedPages:failures,limit:pageLimit,maxDepth,requests:crawlFetches,remainingDiscovered:queue.length,haltedStatus,timeBudgetReached:queue.length>0&&pages.length<pageLimit&&crawlFetches<MAX_CRAWL_FETCHES&&Date.now()-crawlStartedAt>=MAX_CRAWL_DURATION_MS,sitemap:{documentsChecked:sitemapDocumentsChecked,validDocuments:sitemapValidDocuments,failedDocuments:sitemapFailedDocuments,discoveredUrlCount:sitemapPages.size,notProcessedCount:sitemapNotProcessed.length,notProcessedUrls:sitemapNotProcessed.slice(0,1000),urls:[...sitemapPages].slice(0,1000)}},duplicates:{titles:duplicateTitles,descriptions:duplicateDescriptions},schema:{malformed:malformedSchema,findings:schemaFindings},hreflang:{pagesWithoutAnnotations:missingHreflang},performance,checks});
+    return res.status(200).json({checkedAt:new Date().toISOString(),crawl:{pages:pages.map(({links:unused,...p})=>p),pageCount:pages.length,failedPages:failures,limit:pageLimit,maxDepth,requests:crawlFetches,remainingDiscovered:queue.length,haltedStatus,timeBudgetReached:queue.length>0&&pages.length<pageLimit&&crawlFetches<MAX_CRAWL_FETCHES&&Date.now()-crawlStartedAt>=MAX_CRAWL_DURATION_MS,sitemap:{documentsChecked:sitemapDocumentsChecked,validDocuments:sitemapValidDocuments,failedDocuments:sitemapFailedDocuments,discoveredUrlCount:sitemapPages.size,notProcessedCount:sitemapNotProcessed.length,notProcessedUrls:sitemapNotProcessed.slice(0,1000),urls:[...sitemapPages].slice(0,1000)}},duplicates:{titles:duplicateTitles,descriptions:duplicateDescriptions},schema:{malformed:malformedSchema,findings:schemaFindings},hreflang:{pagesWithoutAnnotations:missingHreflang},rendering,performance,checks});
   }catch(e){return res.status(502).json({error:"Deep audit failed: "+(e.message||"Unknown error")})}
   finally{if(dailyKey&&!dailyCommitted)await finishDaily(dailyKey,false);active=Math.max(0,active-1)}
 }

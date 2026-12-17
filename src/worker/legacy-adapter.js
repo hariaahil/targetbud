@@ -146,7 +146,7 @@ export async function handleLegacyApi(request, env, ctx) {
     };
 
     const module = await handlers[match[1]]();
-    await module.default(req, res);
+    await module.default(req, res, env);
     if (!sent) responseBody = null;
     if (match[1] === "seo-crawl-jobs" && request.method === "POST" && status >= 200 && status < 300 &&
         env.CRON_SECRET && typeof ctx?.waitUntil === "function") {

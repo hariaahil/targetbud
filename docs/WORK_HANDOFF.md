@@ -173,3 +173,5 @@ Cloudflare build history:
 - Coverage accounting includes the homepage when it appears in a sitemap, so the unprocessed sitemap count excludes the already-fetched root URL.
 
 - Site Audit navigation uses an 88px scroll offset for the sticky header so the URL analysis form remains visible when the menu is selected.
+
+- JavaScript rendering uses Cloudflare Browser Run's one-page `content` Quick Action per audit. It is optional, reports before/after SEO fields, and records unavailable measurements without scoring penalties. Browser Run availability and usage quotas are account-level limits; do not claim all pages are JS-rendered.

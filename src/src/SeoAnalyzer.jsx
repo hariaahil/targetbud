@@ -330,7 +330,11 @@ export default function SeoAnalyzer(){
 <h3>Deep crawl &amp; content analysis</h3>
 {deep?.error ? <p className="seo-disclaimer">{deep.error}</p> : deep ? <>
 <p><b>Pages crawled:</b> {deep.crawl?.pageCount} / {deep.crawl?.limit} · <b>Maximum depth:</b> {deep.crawl?.maxDepth} · <b>Failed pages:</b> {deep.crawl?.failedPages?.length || 0} · <b>Discovered but not scanned:</b> {deep.crawl?.remainingDiscovered || 0}</p>
-<h4>Duplicate titles</h4>
+<h4>JavaScript rendering · Homepage comparison</h4>
+ {deep.rendering?.available?<><p>Browser-rendered HTML compared with the initial server HTML. {deep.rendering.durationMs?("Render time: "+deep.rendering.durationMs+" ms."):""} {deep.rendering.browserMsUsed?("Browser usage: "+deep.rendering.browserMsUsed+" ms."):""}</p>
+ <div className="seo-table-wrap"><table className="seo-data-table"><thead><tr><th>Field</th><th>Before JavaScript</th><th>After JavaScript</th></tr></thead><tbody>{["title","description","h1Count","canonical","robots","wordCount","internalLinks"].map(key=><tr key={key}><td>{key}</td><td>{String(deep.rendering.before?.[key]??"—")}</td><td>{String(deep.rendering.after?.[key]??"—")}</td></tr>)}</tbody></table></div>
+ {deep.rendering.differences?.length?<p>{deep.rendering.differences.length} measured field(s) changed after JavaScript execution. Review whether the rendered version preserves the intended title, description, headings and canonical.</p>:<p>No differences were detected in the measured SEO fields.</p>}</>:<p>{deep.rendering?.message||"JavaScript-rendered HTML was not measured for this audit."} This is not treated as an SEO error.</p>}
+ <h4>Duplicate titles</h4>
 {deep.duplicates?.titles?.length ? deep.duplicates.titles.map((item,i)=><p key={"dt"+i}><b>{item.value}</b> — {item.urls.length} pages</p>) : <p>No duplicate titles found in the sampled crawl.</p>}
 <h4>Duplicate descriptions</h4>
 {deep.duplicates?.descriptions?.length ? deep.duplicates.descriptions.map((item,i)=><p key={"dd"+i}><b>{item.value}</b> — {item.urls.length} pages</p>) : <p>No duplicate descriptions found in the sampled crawl.</p>}
