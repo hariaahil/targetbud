@@ -65,6 +65,14 @@ export default {
     const hostname = url.hostname.toLowerCase();
     if (!isAllowedHost(hostname)) return new Response("Unknown TargetBud host", { status: 404 });
 
+    // Keep search-engine discovery on the canonical apex domain only.
+    // Every TargetBud subdomain remains usable by people, but is excluded from crawling.
+    if (url.pathname === "/robots.txt" && hostname !== MAIN_HOST && hostname !== "www.targetbud.com") {
+      return new Response("User-agent: *\\nDisallow: /\\n", {
+        headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600", "x-robots-tag": "noindex, nofollow" }
+      });
+    }
+
     const isSiteForgeHost = SITEFORGE_HOSTS.has(hostname);
 
     if (url.pathname === "/health") {
