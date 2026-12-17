@@ -90,7 +90,7 @@ function Home() {
       </div>
       <div className="tb-sem-visual" aria-label="Illustration of an SEO analytics dashboard">
         <div className="tb-sem-window">
-          <div className="tb-sem-window-top"><span/><span/><span/><b>TargetBud · SEO Overview</b><small>LIVE WORKSPACE</small></div>
+          <div className="tb-sem-window-top"><span/><span/><span/><b>TargetBud · SEO Overview</b><small>WORKSPACE PREVIEW</small></div>
           <div className="tb-sem-window-body">
             <div className="tb-sem-window-title"><div><small>WEBSITE PERFORMANCE</small><strong>Your SEO, at a glance.</strong></div><span>SEO OVERVIEW</span></div>
             <div className="tb-sem-metrics"><div><small>Site health</small><b>Audit</b><i>Find issues</i></div><div><small>Keywords</small><b>Research</b><i>Find demand</i></div><div><small>Visibility</small><b>Track</b><i>Measure change</i></div></div>
@@ -180,7 +180,6 @@ export default function TargetBudHome() {
   else if (path === "/tools") page = <Tools />;
   else if (path === "/tools/social-caption-generator" || path === "/tools/marketing-roi-calculator") page = <QuickMarketingTools />;
   else if (["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy"].includes(path)) page = <ContentPage type={path.slice(1)} />;
-  else if (path === "/tools") page = <Tools />;
   else if (path === "/blog" || path === "/about" || path === "/contact" || path === "/browser-mcp") {
     window.location.replace("/");
     page = <Home />;
