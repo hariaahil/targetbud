@@ -186,3 +186,25 @@ test("competitor discovery uses full-domain metrics, not intersection-only metri
   assert.equal(result.payload.competitors[0].avgPosition, 12.4);
   assert.equal(result.payload.competitors[0].intersectingKeywords, 33);
 });
+
+test("domain overview uses only the summary endpoint and does not request ranked keywords", async (t) => {
+  const login = process.env.DATAFORSEO_LOGIN;
+  const password = process.env.DATAFORSEO_PASSWORD;
+  process.env.DATAFORSEO_LOGIN = "test-login";
+  process.env.DATAFORSEO_PASSWORD = "test-password";
+  t.after(() => {
+    if (login === undefined) delete process.env.DATAFORSEO_LOGIN; else process.env.DATAFORSEO_LOGIN = login;
+    if (password === undefined) delete process.env.DATAFORSEO_PASSWORD; else process.env.DATAFORSEO_PASSWORD = password;
+  });
+  let requests = 0;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    requests++;
+    assert.match(String(url), /domain_rank_overview\/live$/);
+    return responseFor([{ items: [{ metrics: { organic: { count: 9, etv: 41, pos_1: 1, pos_2_3: 1, pos_4_10: 2 }, paid: { count: 0, etv: 0 } } }] }]);
+  });
+  const result = await call({ action: "domain-overview", domain: "example.com" });
+  assert.equal(result.status, 200);
+  assert.equal(requests, 1);
+  assert.equal(result.payload.organic.estimatedTraffic, 41);
+  assert.equal(result.payload.keywords, undefined);
+});
