@@ -4,7 +4,7 @@ import "./targetbud-home.css";
 import "./targetbud-home-completion.css";
 import QuickMarketingTools from "./src/QuickMarketingTools.jsx";
 
-const SEO = "https://seo.targetbud.com/";
+const SEO = "/#analyze";
 const SITEFORGE = "https://site.targetbud.com/";
 const BROWSER_MCP = "https://browsermcp.targetbud.com/mcp";
 const tools = [
@@ -38,7 +38,7 @@ function Header() {
     <nav className={menuOpen ? "nav-open" : ""} aria-label="Main navigation">
       <a href="/#features" onClick={closeMenu}>Features</a>
       <a href="/tools" onClick={closeMenu}>Free tools</a>
-      <a href="https://seo.targetbud.com/" target="_blank" rel="noreferrer" onClick={closeMenu}>SEO Analyzer</a>
+      <a href="/#analyze" target="_blank" rel="noreferrer" onClick={closeMenu}>SEO Analyzer</a>
     </nav>
     <a className="nav-cta" href="https://seo.targetbud.com/">Open SEO Analyzer <span>↗</span></a>
   </header>;
@@ -68,6 +68,8 @@ function ToolCard({ tool }) {
 }
 
 function Home() {
+  const [submittedDomain, setSubmittedDomain] = useState("");
+  const [showMaintenance, setShowMaintenance] = useState(false);
   const capabilities = [
     ["◎", "Site audit", "Find technical and on-page issues that can affect how search engines understand your website."],
     ["⌕", "Keyword research", "Discover search terms and content opportunities relevant to your audience."],
