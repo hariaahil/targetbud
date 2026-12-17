@@ -1151,3 +1151,35 @@ After both are set, push a new commit to `feature/site` or manually run the **Si
 - Property discovery and dashboard time-series data use Google’s Analytics Admin/Data APIs and Search Console APIs. Values are returned only from the selected real Google property.
 - The production OAuth flow is not yet verified. Configure Cloudflare Worker secrets GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, GOOGLE_OAUTH_REDIRECT_URI (https://insights.targetbud.com/api/seo-google-callback), GOOGLE_TOKEN_ENCRYPTION_KEY (32 random bytes encoded as 64 hex characters), and the existing server-only SUPABASE_SERVICE_ROLE_KEY. Add the callback URI to the Google OAuth client and enable Analytics Admin API, Analytics Data API and Search Console API.
 - Supabase manual identity linking is not needed for this feature; Google data-source connections are separate OAuth grants and do not link a Google identity to the TargetBud login.
+
+---
+
+## Latest TargetBud SEO production handoff — 2026-12-17
+
+### Production fix and deployment
+- Current application commit: `f2cc312e3ac5fdc7ba6affe7e0d9cc25caf21a55` on `main`.
+- Fixed a JSX parse error in `src/src/SeoAnalyzer.jsx`: the connected Search Console branch rendered a label, loading state and error state as sibling elements directly inside a ternary. Wrapping those elements in a fragment restored valid JSX.
+- Cloudflare Workers Build `6c787ef0-ed3a-4737-b0f9-54ae7cc30b36` completed with `build_outcome: success`. Production deployment `a58cd40e-1e76-487b-9fd0-4a4e2d170faf` assigned version `3624309e-efb4-4326-b612-fea1b31c8cf4` 100% traffic.
+- Verified in the TargetBud browser: `https://insights.targetbud.com/`, `https://targetbud.com/` and the Worker health endpoint returned HTTP 200. Worker health reported `ok: true`, `ready: true`, and no missing secrets. The Insights page loaded the new `seoAnalyzer-C9JF2viT.js` bundle without page-level JavaScript errors.
+- The live project dashboard retained `digisgrow.com` and its saved TargetBud Site Health audit score of 84/100 (25 recorded checks). This is a TargetBud checklist score, not Semrush Authority Score.
+
+### Google Analytics and Search Console — verified end to end
+- The existing independent Google Analytics and Search Console connections were present and could discover their Google resources after the APIs were enabled in the linked Google Cloud project.
+- Enabled and confirmed all three required Google APIs: Analytics Admin API (`analyticsadmin.googleapis.com`), Analytics Data API (`analyticsdata.googleapis.com`) and Search Console API (`searchconsole.googleapis.com`).
+- Saved project-scoped mappings for `digisgrow.com`: GA4 account `146779679`, property `284897271` (`Digis Grow`); Search Console property `sc-domain:digisgrow.com`.
+- Verified authenticated production API responses and dashboard rendering for both sources. GA4 returned real sessions, users and page views (including 29 sessions / 25 users / 34 views for 2026-12-13, and 20 / 20 / 20 for 2026-12-14). Search Console returned real results for 2026-12-12 through 2026-12-14 (3 clicks and 8 impressions in total, across those returned dates). These figures are source data, not estimates.
+- During repeated QA, the existing per-route Cloudflare rate limiter (12 requests per 60 seconds per IP and API route) temporarily returned HTTP 429. After the limit window reset, both metrics endpoints returned HTTP 200. Keep the rate limit in place; do not treat the test-only burst as a persistent integration failure.
+
+### CI status and verification distinction
+- The direct Cloudflare Workers Build and production deployment for the fix are successful.
+- GitHub Actions still reports failed jobs for SEO Analyzer validation, the Cloudflare production workflow and SiteForge preview. The connected GitHub Actions job responses exposed no execution steps, and the job-log downloads returned `BlobNotFound`; the cause could not be established from the available job evidence. Do not mark GitHub Actions green or infer a code failure from those empty job records.
+- Vercel status checks for the latest application commit reported success; TargetBud's intended production hosting remains Cloudflare.
+
+### Remaining product work
+1. Move project persistence from browser-only local storage to authenticated Supabase-backed project records with owner isolation and safe migration of existing local projects.
+2. Give Position Tracking, Organic Research, Compare Domains, Keyword Gap, Keyword Overview, Keyword Magic Tool, Backlinks and Referring Domains distinct end-to-end workspaces rather than treating shared panels as complete tools.
+3. Complete first-party dashboard setup fields and real reporting flows. Keep unknown source metrics as unavailable rather than inventing values.
+4. SERP, keyword, competitor and backlink research still needs a configured provider; DataForSEO usage may incur charges and must not be invoked without explicit owner approval.
+5. AI visibility, citations and brand mentions still need a real data provider. Scheduled reports still require verified delivery configuration.
+
+**Next engineering priority:** implement account-owned cloud project persistence, then test owner isolation and project CRUD before connecting every dashboard module to the selected project.
