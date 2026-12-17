@@ -167,3 +167,5 @@ Cloudflare build history:
 - Updated the report UI to show error, warning, notice and not-measured counts and explain the TargetBud scoring method.
 - Added Node tests for the scoring model and Worker robots/sitemap logic.
 - Deployment and live production verification are pending for the commit that contains this slice.
+
+- Follow-up QA correction: crawl coverage is now marked as not fully measured when sitemap URLs were not processed within the chosen page limit/depth; report shows discovered versus unprocessed sitemap URLs.
