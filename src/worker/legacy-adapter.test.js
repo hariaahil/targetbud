@@ -24,3 +24,9 @@ test("unknown legacy routes are not dispatched", async () => {
   const response = await handleLegacyApi(new Request("https://seo.targetbud.com/api/not-real"), env);
   assert.equal(response.status, 404);
 });
+
+test("SEO projects route dispatches to the authenticated project handler", async () => {
+  const response = await handleLegacyApi(new Request("https://insights.targetbud.com/api/seo-projects"), env);
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /not configured/);
+});
