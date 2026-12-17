@@ -287,7 +287,7 @@ export default function SeoAnalyzer(){
 <button type="button" className={activeView==="projects"?"active":""} onClick={()=>setActiveView("projects")}>▦ &nbsp; Projects</button>
 <button type="button" className={activeView==="dashboard"?"active":""} onClick={()=>{if(projectStarted){setActiveView("dashboard")}else if(projects.length){setUrl(projects[0].url);setProjectStarted(true);setActiveView("dashboard")}else setActiveView("projects")}}>⌂ &nbsp; Dashboard</button>
 <div className="seo-side-label">SITE PERFORMANCE</div>
-<button type="button" className={activeView==="audit"?"active":""} onClick={()=>{setProjectStarted(true);if(projects[0]?.url)setUrl(projects[0].url);setActiveView("audit");setTimeout(()=>document.getElementById("seo-site-audit")?.scrollIntoView({behavior:"smooth"}),0)}}>◉ &nbsp; Site Audit</button>
+<button type="button" className={activeView==="audit"?"active":""} onClick={()=>{setProjectStarted(true);if(projects[0]?.url)setUrl(projects[0].url);setActiveView("audit");setTimeout(()=>document.getElementById("seo-site-audit")?.scrollIntoView({behavior:"smooth",block:"start"}),0)}}>◉ &nbsp; Site Audit</button>
 <button type="button" className={activeView==="position"?"active":""} onClick={()=>{setProjectStarted(true);if(projects[0]?.url)setUrl(projects[0].url);setActiveView("suite");setTimeout(()=>document.getElementById("seo-suite-rank-tracking")?.scrollIntoView({behavior:"smooth",block:"center"}),0)}}>↗ &nbsp; Position Tracking</button>
 <div className="seo-side-label">COMPETITIVE ANALYSIS</div>
 <button type="button" onClick={()=>{setProjectStarted(true);if(projects[0]?.url)setUrl(projects[0].url);setActiveView("domain")}}>◎ &nbsp; Domain Overview</button>

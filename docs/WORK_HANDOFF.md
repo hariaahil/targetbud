@@ -171,3 +171,5 @@ Cloudflare build history:
 - Follow-up QA correction: crawl coverage is now marked as not fully measured when sitemap URLs were not processed within the chosen page limit/depth; report shows discovered versus unprocessed sitemap URLs.
 
 - Coverage accounting includes the homepage when it appears in a sitemap, so the unprocessed sitemap count excludes the already-fetched root URL.
+
+- Site Audit navigation uses an 88px scroll offset for the sticky header so the URL analysis form remains visible when the menu is selected.
