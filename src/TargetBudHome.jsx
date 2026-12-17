@@ -36,26 +36,23 @@ function Header() {
     <Brand />
     <button className="menu" type="button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? "×" : "☰"}</button>
     <nav className={menuOpen ? "nav-open" : ""} aria-label="Main navigation">
-      <a href="/" onClick={closeMenu}>Home</a>
-      <a href="/tools" onClick={closeMenu}>Tools</a>
-      <a href="/blog" onClick={closeMenu}>Guides</a>
-      <a href="/about" onClick={closeMenu}>About</a>
-      <a href="/contact" onClick={closeMenu}>Contact</a>
-      <a className="nav-mobile-cta" href="/tools" onClick={closeMenu}>Explore tools <span>↗</span></a>
+      <a href="/#features" onClick={closeMenu}>Features</a>
+      <a href="/tools" onClick={closeMenu}>Free tools</a>
+      <a href="https://seo.targetbud.com/" target="_blank" rel="noreferrer" onClick={closeMenu}>SEO Analyzer</a>
     </nav>
-    <a className="nav-cta" href="/tools">Explore tools <span>↗</span></a>
+    <a className="nav-cta" href="https://seo.targetbud.com/">Open SEO Analyzer <span>↗</span></a>
   </header>;
 }
 
 function Footer() {
   return <footer className="footer">
     <div className="footer-main">
-      <div className="footer-brand"><Brand /><p>Practical tools to build your website, improve visibility and grow online.</p></div>
-      <div><b>Explore</b><a href="/tools">All tools</a><a href="https://site.targetbud.com/" target="_blank" rel="noreferrer">SiteForge website builder</a><a href="/browser-mcp">Browser MCP preview</a><a href="/blog">Guides & insights</a><a href="/about">About TargetBud</a></div>
-      <div><b>Get in touch</b><a href="/contact">Contact</a><a href="mailto:hello@targetbud.com">hello@targetbud.com</a></div>
+      <div className="footer-brand"><Brand /><p>Practical SEO tools to understand, improve and grow your search visibility.</p></div>
+      <div><b>Product</b><a href="https://seo.targetbud.com/">SEO Analyzer</a><a href="/tools">Free tools</a></div>
       <div><b>Legal</b><a href="/privacy-policy">Privacy policy</a><a href="/terms">Terms of service</a><a href="/disclaimer">Disclaimer</a><a href="/cookie-policy">Cookie policy</a></div>
+      <div><b>Contact</b><a href="mailto:hello@targetbud.com">hello@targetbud.com</a></div>
     </div>
-    <div className="footer-bottom"><span>© {new Date().getFullYear()} TargetBud. All rights reserved.</span><span>Built for practical, sustainable digital growth.</span></div>
+    <div className="footer-bottom"><span>© {new Date().getFullYear()} TargetBud. All rights reserved.</span><span>Make search work harder for your business.</span></div>
   </footer>;
 }
 
@@ -71,135 +68,48 @@ function ToolCard({ tool }) {
 }
 
 function Home() {
-  return <>
-    <main>
-      <section className="hero">
-        <div className="hero-copy">
-          <div className="eyebrow"><span className="eyebrow-dot" /> DIGITAL MARKETING, MADE PRACTICAL</div>
-          <h1>Make your next<br /><em>growth move</em><br />with clarity.</h1>
-          <p className="hero-lead">Free, practical tools and clear guidance for the work behind a stronger online presence. Start with the task in front of you, then take the next useful step.</p>
-          <div className="hero-actions">
-            <a className="button button-primary" href="/tools">Explore free tools <span aria-hidden="true">↗</span></a>
-            <a className="button button-quiet" href={SITEFORGE} target="_blank" rel="noreferrer">Build a website <span aria-hidden="true">↗</span></a>
+  const capabilities = [
+    ["◎", "Site audit", "Find technical and on-page issues that can affect how search engines understand your website."],
+    ["⌕", "Keyword research", "Discover search terms and content opportunities relevant to your audience."],
+    ["◉", "Competitor research", "Review competing websites and identify opportunities to strengthen your search strategy."],
+    ["↗", "Rank tracking", "Keep an eye on keyword positions and visibility trends over time."],
+    ["⛓", "Backlink analysis", "Understand referring domains and the links pointing to your website."],
+    ["✳", "On-page SEO", "Review page elements and get practical recommendations for improvement."]
+  ];
+  return <main className="tb-sem-home">
+    <section className="tb-sem-hero">
+      <div className="tb-sem-hero-copy">
+        <span className="tb-sem-eyebrow"><i/> THE SEO WORKSPACE FOR GROWING BUSINESSES</span>
+        <h1>Grow your search visibility. <em>Own your next move.</em></h1>
+        <p>Audit your website, uncover search opportunities and understand what to improve — with practical SEO tools in one workspace.</p>
+        <div className="tb-sem-actions">
+          <a className="button button-primary" href="https://seo.targetbud.com/">Explore SEO Analyzer <span>↗</span></a>
+          <a className="button button-quiet" href="#features">Explore features <span>↓</span></a>
+        </div>
+        <div className="tb-sem-proof"><span>✓ Practical SEO insights</span><span>✓ Clear recommendations</span><span>✓ Free tools to get started</span></div>
+      </div>
+      <div className="tb-sem-visual" aria-label="Illustration of an SEO analytics dashboard">
+        <div className="tb-sem-window">
+          <div className="tb-sem-window-top"><span/><span/><span/><b>TargetBud · SEO Overview</b><small>LIVE WORKSPACE</small></div>
+          <div className="tb-sem-window-body">
+            <div className="tb-sem-window-title"><div><small>WEBSITE PERFORMANCE</small><strong>Your SEO, at a glance.</strong></div><span>SEO OVERVIEW</span></div>
+            <div className="tb-sem-metrics"><div><small>Site health</small><b>Audit</b><i>Find issues</i></div><div><small>Keywords</small><b>Research</b><i>Find demand</i></div><div><small>Visibility</small><b>Track</b><i>Measure change</i></div></div>
+            <div className="tb-sem-chart"><div><span>Search visibility</span><b>Understand performance trends</b></div><svg viewBox="0 0 520 120" role="img" aria-label="Illustrative upward trend line"><path d="M0 96 C45 88 55 78 90 84 S145 68 180 72 S230 55 260 61 S315 37 350 48 S405 20 440 30 S485 12 520 8" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/><path d="M0 96 C45 88 55 78 90 84 S145 68 180 72 S230 55 260 61 S315 37 350 48 S405 20 440 30 S485 12 520 8 L520 120 L0 120Z" fill="currentColor" opacity=".08"/></svg><small>Illustrative dashboard preview · not live performance data</small></div>
           </div>
-          <div className="hero-proof"><span>✓ No subscription required</span><i aria-hidden="true" /> <span>✓ Clear limits and practical guidance</span></div>
         </div>
-        <div className="hero-art" aria-label="Illustration of available TargetBud tools">
-          <div className="art-glow" aria-hidden="true" />
-          <div className="art-orbit orbit-one" aria-hidden="true" /><div className="art-orbit orbit-two" aria-hidden="true" />
-          <div className="dashboard-card">
-            <div className="dashboard-top"><img className="dashboard-logo" src="/favicon.svg" alt="" width="26" height="26" /><span>YOUR MARKETING TOOLKIT</span><span className="dashboard-menu" aria-hidden="true">•••</span></div>
-            <div className="dashboard-heading"><small>START WITH ONE CLEAR TASK</small><strong>Understand what<br /><em>to do next.</em></strong></div>
-            <div className="dashboard-tools">
-              <div><b aria-hidden="true">◎</b><span>Website SEO</span><i>Open tool</i></div>
-              <div><b aria-hidden="true">✳</b><span>Social captions</span><i>Available</i></div>
-              <div><b aria-hidden="true">↗</b><span>Campaign results</span><i>Calculate</i></div>
-            </div>
-            <div className="dashboard-foot"><span className="pulse-dot" /> SIMPLE, USEFUL, FREE TO START</div>
-          </div>
-          <div className="floating-note"><span className="floating-icon" aria-hidden="true">✓</span><span><b>Start with a real task</b><small>Choose a tool and explore</small></span><span className="floating-arrow" aria-hidden="true">↗</span></div>
-          <div className="art-caption">Tools for the work you do</div>
-        </div>
-        <div className="hero-bottom-line"><span>TOOLS TO HELP YOU MOVE FORWARD</span><span>01 · EXPLORE&nbsp;&nbsp; 02 · UNDERSTAND&nbsp;&nbsp; 03 · IMPROVE</span></div>
-      </section>
-
-      <section className="section intro-section">
-        <div className="section-kicker">A BETTER PLACE TO BEGIN</div>
-        <div className="intro-grid"><h2>Good marketing<br />starts with <em>clarity.</em></h2><div><p>SEO, content, social and paid campaigns work best when you can see how they connect. TargetBud brings approachable tools together so you can focus on one practical decision at a time.</p><p>Every available tool explains what it does, what its results mean and where its limits are.</p><a className="inline-link" href="/about">Get to know TargetBud <span aria-hidden="true">→</span></a></div></div>
-      </section>
-
-      <section className="section tools-section" id="tools">
-        <div className="section-heading"><div><div className="section-kicker">THE TARGETBUD TOOLKIT</div><h2>Start with a tool<br />built for <em>your task.</em></h2></div><a className="inline-link" href="/tools">Explore all tools <span aria-hidden="true">↗</span></a></div>
-        <div className="tools-grid">{tools.slice(0, 7).map(tool => <ToolCard key={tool[0]} tool={tool} />)}</div>
-        <div className="tools-note"><span className="note-check" aria-hidden="true">i</span><p>Available tools are labelled clearly. Some SEO research and tracking features depend on workspace access or configured data providers; availability is labelled honestly, so visitors can tell what is ready and what is still being developed.</p></div>
-      </section>
-
-      <section className="section platform-section" aria-labelledby="platform-title">
-        <div className="section-heading">
-          <div><div className="section-kicker">ONE CONNECTED TOOLKIT</div><h2 id="platform-title">Build. Improve.<br /><em>Work smarter.</em></h2></div>
-          <p className="platform-intro">Start with the product that matches your next task. TargetBud brings website creation, search visibility and AI-assisted browser workflows under one roof.</p>
-        </div>
-        <div className="platform-grid">
-          <article className="platform-card platform-card-primary">
-            <div className="platform-card-top"><span className="platform-icon">↗</span><span className="platform-pill">Website builder</span></div>
-            <h3>Create your website with SiteForge.</h3>
-            <p>Turn an idea into a responsive website with an AI-assisted building workflow. Shape the pages, refine the content and keep improving your site.</p>
-            <a className="platform-link" href={SITEFORGE} target="_blank" rel="noreferrer">Explore SiteForge <span>↗</span></a>
-          </article>
-          <article className="platform-card">
-            <div className="platform-card-top"><span className="platform-icon">◎</span><span className="platform-pill">SEO workspace</span></div>
-            <h3>Understand how your website is performing.</h3>
-            <p>Review on-page elements and technical signals, understand the findings and identify practical improvements.</p>
-            <a className="platform-link" href={SEO} target="_blank" rel="noreferrer">Open SEO Analyzer <span>↗</span></a>
-          </article>
-          <article className="platform-card">
-            <div className="platform-card-top"><span className="platform-icon">⌘</span><span className="platform-pill platform-pill-preview">Public Preview</span></div>
-            <h3>Connect AI assistants to browser workflows.</h3>
-            <p>TargetBud Browser MCP lets compatible AI clients navigate public websites, inspect pages and interact with supported page elements within defined safety limits.</p>
-            <a className="platform-link" href="/browser-mcp">Explore Browser MCP <span>→</span></a>
-          </article>
-        </div>
-        <p className="platform-footnote">Browser MCP is in Public Preview. It is designed for public websites and does not support sign-in, payments, publishing, sending or deletion actions.</p>
-      </section>
-
-      <section className="section infographic-section" aria-labelledby="marketing-map-title">
-        <div className="infographic-intro"><div className="section-kicker">A PRACTICAL FIELD GUIDE</div><h2 id="marketing-map-title">See how the pieces fit together.</h2><p>Use these simple diagrams to understand common marketing workflows. They are educational guides, not performance data or predictions.</p></div>
-        <div className="diagram-grid">
-          <article className="diagram-card diagram-card-wide">
-            <div className="diagram-card-head"><div><h3>Digital marketing ecosystem</h3><p>Different channels can support the same customer journey.</p></div><span className="diagram-tag">Educational overview</span></div>
-            <ol className="flow-list" aria-label="SEO leads to content, social media, email and paid advertising"><li>SEO</li><span className="flow-arrow" aria-hidden="true">→</span><li>Content</li><span className="flow-arrow" aria-hidden="true">→</span><li>Social media</li><span className="flow-arrow" aria-hidden="true">→</span><li>Email</li><span className="flow-arrow" aria-hidden="true">→</span><li>Paid advertising</li></ol>
-          </article>
-          <article className="diagram-card">
-            <div className="diagram-card-head"><div><h3>Marketing funnel</h3><p>A common path from discovery to a lasting customer relationship.</p></div><span className="diagram-tag">Educational model</span></div>
-            <div className="funnel-list" role="list"><div className="funnel-stage" role="listitem"><span>Awareness</span><small>People discover you</small></div><div className="funnel-stage" role="listitem"><span>Visitors</span><small>They explore</small></div><div className="funnel-stage" role="listitem"><span>Leads</span><small>They show interest</small></div><div className="funnel-stage" role="listitem"><span>Conversions</span><small>They take action</small></div><div className="funnel-stage" role="listitem"><span>Customers</span><small>They come back</small></div></div>
-          </article>
-          <article className="diagram-card">
-            <div className="diagram-card-head"><div><h3>Five areas of SEO health</h3><p>A useful way to group checks in a site review.</p></div><span className="diagram-tag">No score shown</span></div>
-            <div className="health-list" aria-label="Technical SEO, on-page SEO, content, links and performance"><span><b/>Technical SEO</span><span><b/>On-page SEO</span><span><b/>Content</span><span><b/>Links</span><span><b/>Performance</span></div>
-          </article>
-          <article className="diagram-card">
-            <div className="diagram-card-head"><div><h3>Keyword topic cluster</h3><p>Group related questions around one clear subject.</p></div><span className="diagram-tag">Illustrative example</span></div>
-            <div className="keyword-map" aria-label="Illustrative coffee topic with related guide, brewing and equipment topics"><span className="keyword-main">coffee</span><div className="keyword-cluster"><span>brewing guides</span><span>coffee grinders</span><span>bean storage</span><span>roast types</span></div></div>
-            <small className="diagram-disclaimer">Example topics only; no search-volume or ranking data is shown.</small>
-          </article>
-          <article className="diagram-card diagram-card-wide">
-            <div className="diagram-card-head"><div><h3>Campaign workflow</h3><p>Measure results, then use what you learn to guide the next cycle.</p></div><span className="diagram-tag">Repeatable process</span></div>
-            <ol className="workflow-list" aria-label="Research, strategy, creation, publishing, measurement and optimization"><li>Research</li><span className="flow-arrow" aria-hidden="true">→</span><li>Strategy</li><span className="flow-arrow" aria-hidden="true">→</span><li>Creation</li><span className="flow-arrow" aria-hidden="true">→</span><li>Publishing</li><span className="flow-arrow" aria-hidden="true">→</span><li>Measurement</li><span className="flow-arrow" aria-hidden="true">→</span><li>Optimization</li></ol>
-          </article>
-          <article className="diagram-card">
-            <div className="diagram-card-head"><div><h3>Marketing ROI</h3><p>Connect the campaign cost to the revenue you attribute to it.</p></div><span className="diagram-tag">Formula guide</span></div>
-            <div className="roi-flow" aria-label="Advertising spend, clicks, conversions, revenue and return on investment"><div>Ad spend<small>Campaign cost</small></div><div>Clicks<small>Visits from ads</small></div><div>Conversions<small>Desired actions</small></div><div>Revenue<small>Attributed sales</small></div><div>ROI<small>(Revenue − spend) ÷ spend</small></div></div>
-            <small className="diagram-disclaimer">The calculator's ROI excludes product costs, agency fees, taxes and other operating costs.</small>
-          </article>
-          <article className="diagram-card">
-            <div className="diagram-card-head"><div><h3>SEO audit report</h3><p>Findings show what passed and what needs a closer look.</p></div><span className="diagram-tag">Status key</span></div>
-            <div className="audit-legend" aria-label="Audit statuses: passed, review and missing"><div><b><i/>Passed</b></div><div><b><i/>Review</b></div><div><b><i/>Missing</b></div></div>
-            <small className="diagram-disclaimer">This is an explanatory status key. It contains no simulated audit results.</small>
-          </article>
-        </div>
-      </section>
-
-      <section className="section featured-section">
-        <div className="featured-panel">
-          <div className="featured-copy"><div className="section-kicker">START WITH SEO</div><span className="available-label"><i /> AVAILABLE NOW · FREE TO USE</span><h2>Know what your<br />website <em>shows.</em></h2><p>Review on-page elements and technical signals returned by a basic web crawler. Get plain-language findings and recommendations for your next review.</p><ul><li>Check titles, descriptions and headings</li><li>Review core technical signals</li><li>See what was checked and what was unavailable</li></ul><a className="button button-light" href={SEO} target="_blank" rel="noreferrer">Open SEO Analyzer <span aria-hidden="true">↗</span></a></div>
-          <div className="featured-visual"><div className="audit-window"><div className="audit-window-bar"><span /><span /><span /><small>SEO ANALYZER · REPORT GUIDE</small></div><div className="audit-window-body"><div className="audit-label">REVIEW YOUR FINDINGS</div><div className="audit-title">Clear checks.<br />Useful next steps.</div><div className="audit-row"><b>01</b><span>On-page elements</span><i>Review</i></div><div className="audit-row"><b>02</b><span>Technical signals</span><i>Review</i></div><div className="audit-row"><b>03</b><span>Recommendations</span><i>Read</i></div><div className="audit-window-foot">BASED ON THE CHECKS THAT RAN</div></div></div><div className="visual-sticker">YOUR<br />SITE <span aria-hidden="true">↗</span></div></div>
-        </div>
-      </section>
-
-      <section className="section process-section">
-        <div className="section-kicker">SIMPLE BY DESIGN</div><h2>Turn one question<br />into a <em>next step.</em></h2>
-        <div className="process-grid"><article><span>01</span><h3>Choose your task</h3><p>Pick the tool that matches the question you are trying to answer.</p></article><article><span>02</span><h3>Understand the result</h3><p>Review what the tool checked, where its information came from and what it could not check.</p></article><article><span>03</span><h3>Decide what to do</h3><p>Use the findings as practical guidance and verify important changes on your own site.</p></article></div>
-      </section>
-
-      <section className="section journal-section">
-        <div className="section-heading"><div><div className="section-kicker">LEARN AS YOU GROW</div><h2>Guides for your<br /><em>next decision.</em></h2></div><a className="inline-link" href="/blog">Browse guides <span aria-hidden="true">↗</span></a></div>
-        <div className="journal-grid">{posts.map((post, index) => <a className="journal-card" href="/blog" key={post[1]}><div className="journal-number">0{index + 1}</div><div className="journal-content"><span>{post[0]} · {post[3]}</span><h3>{post[1]}</h3><p>{post[2]}</p><b>Read guide <i aria-hidden="true">↗</i></b></div></a>)}</div>
-      </section>
-
-      <section className="closing-cta"><div><div className="section-kicker">READY WHEN YOU ARE</div><h2>Start with a free tool.<br /><em>Take the next step.</em></h2><p>Choose a practical task, see what you learn and build from there.</p></div><a className="button button-dark" href="/tools">Explore TargetBud <span aria-hidden="true">↗</span></a><div className="cta-decoration" aria-hidden="true">T</div></section>
-    </main>
-  </>;
+        <div className="tb-sem-float"><b>One workspace.</b><span>Clearer SEO decisions.</span></div>
+      </div>
+    </section>
+    <section className="tb-sem-trust"><span>BUILT FOR THE WORK THAT MOVES SEARCH PERFORMANCE</span><div><b>Audit</b><i/> <b>Research</b><i/> <b>Analyze</b><i/> <b>Improve</b><i/> <b>Track</b></div></section>
+    <section className="tb-sem-features" id="features">
+      <div className="tb-sem-section-head"><div><span className="section-kicker">ONE SEO TOOLKIT</span><h2>Everything you need to<br/><em>make smarter SEO moves.</em></h2></div><p>Bring the essential parts of search optimization together. Start with a clear view of your website, then focus on the opportunities that matter.</p></div>
+      <div className="tb-sem-feature-grid">{capabilities.map(([icon,title,desc])=><article key={title}><span>{icon}</span><h3>{title}</h3><p>{desc}</p><a href="https://seo.targetbud.com/">Explore in SEO Analyzer <b>↗</b></a></article>)}</div>
+    </section>
+    <section className="tb-sem-workflow"><div><span className="section-kicker">FROM INSIGHT TO ACTION</span><h2>Know what to fix.<br/><em>Know what to do next.</em></h2><p>Turn website checks and search insights into a focused plan. TargetBud helps make SEO easier to understand, so you can spend less time guessing and more time improving.</p><a className="button button-primary" href="https://seo.targetbud.com/">Start with SEO Analyzer <span>↗</span></a></div><div className="tb-sem-steps"><article><b>01</b><div><h3>Analyze</h3><p>Review your website and understand its current SEO foundations.</p></div></article><article><b>02</b><div><h3>Discover</h3><p>Explore keywords, competitors and opportunities for growth.</p></div></article><article><b>03</b><div><h3>Improve</h3><p>Prioritize changes and monitor progress over time.</p></div></article></div></section>
+    <section className="tb-sem-bottom"><span className="section-kicker">MAKE YOUR NEXT MOVE COUNT</span><h2>Better SEO starts with<br/><em>a clearer picture.</em></h2><p>Explore the TargetBud SEO workspace and take the next step with confidence.</p><a className="button button-primary" href="https://seo.targetbud.com/">Open TargetBud SEO <span>↗</span></a></section>
+  </main>;
 }
+
 function BrowserMcpPage() {
   const [copied, setCopied] = useState(false);
   const copyEndpoint = async () => {
