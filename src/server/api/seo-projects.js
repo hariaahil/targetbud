@@ -56,7 +56,7 @@ function normalizeProject(input, userId) {
       url.hostname.endsWith(".test") || url.hostname.endsWith(".invalid") ||
       url.hostname.endsWith(".example") || url.hostname.endsWith(".onion") ||
       url.hostname.endsWith(".arpa") || /^[0-9.]+$/.test(url.hostname) ||
-      url.hostname.includes(":") || (url.port && !((url.protocol === "http:" && url.port === "80") ||
+      url.hostname.includes(":") || Boolean(url.port)) {
       (url.protocol === "https:" && url.port === "443"))) {
     throw new Error("Only public HTTP or HTTPS website domains are supported.");
   }
