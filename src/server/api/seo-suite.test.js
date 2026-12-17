@@ -125,3 +125,39 @@ test("DataForSEO task-level failures are returned as provider errors", async (t)
   assert.equal(result.status, 400);
   assert.match(result.payload.error, /Invalid test request/);
 });
+
+test("organic research maps keyword difficulty and intent from keyword_data and excludes paid rows", async (t) => {
+  const login = process.env.DATAFORSEO_LOGIN;
+  const password = process.env.DATAFORSEO_PASSWORD;
+  process.env.DATAFORSEO_LOGIN = "test-login";
+  process.env.DATAFORSEO_PASSWORD = "test-password";
+  t.after(() => {
+    if (login === undefined) delete process.env.DATAFORSEO_LOGIN; else process.env.DATAFORSEO_LOGIN = login;
+    if (password === undefined) delete process.env.DATAFORSEO_PASSWORD; else process.env.DATAFORSEO_PASSWORD = password;
+  });
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (String(url).endsWith("/domain_rank_overview/live")) {
+      return responseFor([{ items: [{ metrics: { organic: { count: 12, etv: 55, pos_1: 1, pos_2_3: 2, pos_4_10: 3 }, paid: { count: 1, etv: 4 } } }] }]);
+    }
+    assert.match(String(url), /ranked_keywords\/live$/);
+    const [task] = JSON.parse(init.body);
+    assert.deepEqual(task.item_types, ["organic"]);
+    return responseFor([{ items: [{
+      keyword_data: {
+        keyword: "organic example",
+        keyword_info: { search_volume: 320, cpc: 0.8 },
+        keyword_properties: { keyword_difficulty: 29 },
+        search_intent_info: { main_intent: "commercial" }
+      },
+      ranked_serp_element: { serp_item: { type: "organic", rank_group: 6, url: "https://example.com/page", etv: 16 } }
+    }] }]);
+  });
+  const result = await call({ action: "organic-research", domain: "example.com" });
+  assert.equal(result.status, 200);
+  assert.equal(result.payload.organic.top3, 3);
+  assert.equal(result.payload.organic.top10, 6);
+  assert.equal(result.payload.keywords[0].difficulty, 29);
+  assert.equal(result.payload.keywords[0].intent, "commercial");
+  assert.equal(result.payload.keywords[0].position, 6);
+  assert.equal(result.payload.keywords[0].estimatedTraffic, 16);
+});

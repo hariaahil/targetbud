@@ -41,8 +41,8 @@ async function domainRankOverview(domain){
 async function rankedKeywords(domain,limit=100){
   const target=hostOf(domain);
   if(!target)throw Error("Enter a valid website domain.");
-  const d=await dfs("/v3/dataforseo_labs/google/ranked_keywords/live",[{target,location_code:loc(),language_code:lang(),limit,order_by:["ranked_serp_element.serp_item.rank_group,asc"]}]);
-  return (d?.[0]?.items||[]).map(x=>({keyword:x.keyword_data?.keyword||"",volume:x.keyword_data?.keyword_info?.search_volume??null,cpc:x.keyword_data?.keyword_info?.cpc??null,difficulty:x.keyword_properties?.keyword_difficulty??null,intent:x.search_intent_info?.main_intent||null,position:x.ranked_serp_element?.serp_item?.rank_group??null,url:x.ranked_serp_element?.serp_item?.url||"",estimatedTraffic:x.ranked_serp_element?.serp_item?.etv??null})).filter(x=>x.keyword);
+  const d=await dfs("/v3/dataforseo_labs/google/ranked_keywords/live",[{target,location_code:loc(),language_code:lang(),item_types:["organic"],limit,order_by:["ranked_serp_element.serp_item.rank_group,asc"]}]);
+  return (d?.[0]?.items||[]).map(x=>({keyword:x.keyword_data?.keyword||"",volume:x.keyword_data?.keyword_info?.search_volume??null,cpc:x.keyword_data?.keyword_info?.cpc??null,difficulty:x.keyword_data?.keyword_properties?.keyword_difficulty??null,intent:x.keyword_data?.search_intent_info?.main_intent||null,position:x.ranked_serp_element?.serp_item?.rank_group??null,url:x.ranked_serp_element?.serp_item?.url||"",estimatedTraffic:x.ranked_serp_element?.serp_item?.etv??null})).filter(x=>x.keyword);
 }
 async function organicResearch(domain){
   const [overview,keywords]=await Promise.all([domainRankOverview(domain),rankedKeywords(domain,100)]);
