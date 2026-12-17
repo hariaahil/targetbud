@@ -71,7 +71,11 @@ async function db(path, options = {}) {
     signal: AbortSignal.timeout(10000)
   });
   const text = await response.text();
-  if (!response.ok) throw new Error("Google connection storage is unavailable.");
+  if (!response.ok) {
+    let detail = "";
+    try { const payload = JSON.parse(text); detail = payload.message || payload.details || payload.hint || payload.code || ""; } catch {}
+    throw new Error("Google connection storage is unavailable" + (detail ? ": " + String(detail).slice(0, 240) : "."));
+  }
   return text ? JSON.parse(text) : [];
 }
 function serviceName(value) {
@@ -165,14 +169,28 @@ async function resourceList(userId, service, connectionId) {
     const data = await google("https://www.googleapis.com/webmasters/v3/sites", token);
     return { properties: data.siteEntry || [] };
   }
-  const accounts = await google("https://analyticsadmin.googleapis.com/v1beta/accounts?pageSize=200", token);
-  const result = [];
-  for (const account of accounts.accounts || []) {
-    const query = new URLSearchParams({ filter: "parent:" + account.name, pageSize: "200" });
-    const data = await google("https://analyticsadmin.googleapis.com/v1beta/properties?" + query, token);
-    result.push({ account, properties: data.properties || [] });
+  const accounts = [];
+  let accountPageToken = "";
+  do {
+    const query = new URLSearchParams({ pageSize: "200" });
+    if (accountPageToken) query.set("pageToken", accountPageToken);
+    const page = await google("https://analyticsadmin.googleapis.com/v1beta/accounts?" + query, token);
+    accounts.push(...(page.accounts || []));
+    accountPageToken = page.nextPageToken || "";
+  } while (accountPageToken);
+
+  const properties = [];
+  for (const account of accounts) {
+    let propertyPageToken = "";
+    do {
+      const query = new URLSearchParams({ filter: "parent:" + account.name, pageSize: "200" });
+      if (propertyPageToken) query.set("pageToken", propertyPageToken);
+      const page = await google("https://analyticsadmin.googleapis.com/v1beta/properties?" + query, token);
+      properties.push(...(page.properties || []));
+      propertyPageToken = page.nextPageToken || "";
+    } while (propertyPageToken);
   }
-  return { accounts: accounts.accounts || [], properties: result.flatMap(x => x.properties) };
+  return { accounts, properties };
 }
 async function saveSelection(userId, service, body) {
   const selection = service === "analytics"
