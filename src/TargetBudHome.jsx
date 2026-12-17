@@ -40,7 +40,7 @@ function Header() {
       <a href="/tools" onClick={closeMenu}>Free tools</a>
       <a href="/#analyze" target="_blank" rel="noreferrer" onClick={closeMenu}>SEO Analyzer</a>
     </nav>
-    <a className="nav-cta" href="https://seo.targetbud.com/">Open SEO Analyzer <span>↗</span></a>
+    <a className="nav-cta" href="/#analyze">Open SEO Analyzer <span>↗</span></a>
   </header>;
 }
 
@@ -48,7 +48,7 @@ function Footer() {
   return <footer className="footer">
     <div className="footer-main">
       <div className="footer-brand"><Brand /><p>Practical SEO tools to understand, improve and grow your search visibility.</p></div>
-      <div><b>Product</b><a href="https://seo.targetbud.com/">SEO Analyzer</a><a href="/tools">Free tools</a></div>
+      <div><b>Product</b><a href="/#analyze">SEO Analyzer</a><a href="/tools">Free tools</a></div>
       <div><b>Legal</b><a href="/privacy-policy">Privacy policy</a><a href="/terms">Terms of service</a><a href="/disclaimer">Disclaimer</a><a href="/cookie-policy">Cookie policy</a></div>
       <div><b>Contact</b><a href="mailto:hello@targetbud.com">hello@targetbud.com</a></div>
     </div>
@@ -84,10 +84,12 @@ function Home() {
         <span className="tb-sem-eyebrow"><i/> THE SEO WORKSPACE FOR GROWING BUSINESSES</span>
         <h1>Grow your search visibility. <em>Own your next move.</em></h1>
         <p>Audit your website, uncover search opportunities and understand what to improve — with practical SEO tools in one workspace.</p>
-        <div className="tb-sem-actions">
-          <a className="button button-primary" href="https://seo.targetbud.com/">Explore SEO Analyzer <span>↗</span></a>
-          <a className="button button-quiet" href="#features">Explore features <span>↓</span></a>
-        </div>
+        <form className="tb-domain-analyze" id="analyze" onSubmit={event => { event.preventDefault(); if (submittedDomain.trim()) setShowMaintenance(true); }}>
+          <label htmlFor="tb-domain-input">Enter your website domain</label>
+          <div className="tb-domain-analyze-row"><input id="tb-domain-input" type="text" inputMode="url" autoComplete="url" placeholder="example.com" value={submittedDomain} onChange={event => { setSubmittedDomain(event.target.value); setShowMaintenance(false); }} required /><button className="button button-primary" type="submit">Analyze <span>↗</span></button></div>
+          {showMaintenance && <div className="tb-maintenance-notice" role="status"><strong>We’re working on something better!</strong><span>TargetBud is currently under maintenance. Our free tools will be available soon. Please check back shortly.</span></div>}
+        </form>
+        <div className="tb-sem-actions"><a className="button button-quiet" href="#features">Explore features <span>↓</span></a></div>
         <div className="tb-sem-proof"><span>✓ Practical SEO insights</span><span>✓ Clear recommendations</span><span>✓ Free tools to get started</span></div>
       </div>
       <div className="tb-sem-visual" aria-label="Illustration of an SEO analytics dashboard">
@@ -105,10 +107,10 @@ function Home() {
     <section className="tb-sem-trust"><span>BUILT FOR THE WORK THAT MOVES SEARCH PERFORMANCE</span><div><b>Audit</b><i/> <b>Research</b><i/> <b>Analyze</b><i/> <b>Improve</b><i/> <b>Track</b></div></section>
     <section className="tb-sem-features" id="features">
       <div className="tb-sem-section-head"><div><span className="section-kicker">ONE SEO TOOLKIT</span><h2>Everything you need to<br/><em>make smarter SEO moves.</em></h2></div><p>Bring the essential parts of search optimization together. Start with a clear view of your website, then focus on the opportunities that matter.</p></div>
-      <div className="tb-sem-feature-grid">{capabilities.map(([icon,title,desc])=><article key={title}><span>{icon}</span><h3>{title}</h3><p>{desc}</p><a href="https://seo.targetbud.com/">Explore in SEO Analyzer <b>↗</b></a></article>)}</div>
+      <div className="tb-sem-feature-grid">{capabilities.map(([icon,title,desc])=><article key={title}><span>{icon}</span><h3>{title}</h3><p>{desc}</p><a href="/#analyze">Explore in SEO Analyzer <b>↗</b></a></article>)}</div>
     </section>
-    <section className="tb-sem-workflow"><div><span className="section-kicker">FROM INSIGHT TO ACTION</span><h2>Know what to fix.<br/><em>Know what to do next.</em></h2><p>Turn website checks and search insights into a focused plan. TargetBud helps make SEO easier to understand, so you can spend less time guessing and more time improving.</p><a className="button button-primary" href="https://seo.targetbud.com/">Start with SEO Analyzer <span>↗</span></a></div><div className="tb-sem-steps"><article><b>01</b><div><h3>Analyze</h3><p>Review your website and understand its current SEO foundations.</p></div></article><article><b>02</b><div><h3>Discover</h3><p>Explore keywords, competitors and opportunities for growth.</p></div></article><article><b>03</b><div><h3>Improve</h3><p>Prioritize changes and monitor progress over time.</p></div></article></div></section>
-    <section className="tb-sem-bottom"><span className="section-kicker">MAKE YOUR NEXT MOVE COUNT</span><h2>Better SEO starts with<br/><em>a clearer picture.</em></h2><p>Explore the TargetBud SEO workspace and take the next step with confidence.</p><a className="button button-primary" href="https://seo.targetbud.com/">Open TargetBud SEO <span>↗</span></a></section>
+    <section className="tb-sem-workflow"><div><span className="section-kicker">FROM INSIGHT TO ACTION</span><h2>Know what to fix.<br/><em>Know what to do next.</em></h2><p>Turn website checks and search insights into a focused plan. TargetBud helps make SEO easier to understand, so you can spend less time guessing and more time improving.</p><a className="button button-primary" href="/#analyze">Start with SEO Analyzer <span>↗</span></a></div><div className="tb-sem-steps"><article><b>01</b><div><h3>Analyze</h3><p>Review your website and understand its current SEO foundations.</p></div></article><article><b>02</b><div><h3>Discover</h3><p>Explore keywords, competitors and opportunities for growth.</p></div></article><article><b>03</b><div><h3>Improve</h3><p>Prioritize changes and monitor progress over time.</p></div></article></div></section>
+    <section className="tb-sem-bottom"><span className="section-kicker">MAKE YOUR NEXT MOVE COUNT</span><h2>Better SEO starts with<br/><em>a clearer picture.</em></h2><p>Explore the TargetBud SEO workspace and take the next step with confidence.</p><a className="button button-primary" href="/#analyze">Open TargetBud SEO <span>↗</span></a></section>
   </main>;
 }
 
