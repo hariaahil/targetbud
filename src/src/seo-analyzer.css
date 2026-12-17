@@ -438,3 +438,5 @@
 .seo-google-source-panel p{font-size:13px;line-height:1.5;color:#777e87;max-width:390px;margin:0 0 16px}
 .seo-google-source-panel>button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:94px;border:1px solid #d0d5dd;border-radius:6px;background:#fff;color:#344054;padding:6px 13px;font-size:13px;cursor:pointer}
 .seo-google-source-panel>button:hover,.seo-dashboard-chart .seo-chart-tabs button:hover{background:#f7f8fa}
+
+.tb-google-inline-error{margin:7px 0 12px;padding:9px 11px;border:1px solid #fecdca;border-radius:7px;background:#fef3f2;color:#b42318;font-size:12px;line-height:1.5;overflow-wrap:anywhere}.tb-google-loading{margin:7px 0 12px;color:#175cd3;font-size:12px;line-height:1.5}
