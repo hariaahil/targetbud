@@ -161,3 +161,28 @@ test("organic research maps keyword difficulty and intent from keyword_data and 
   assert.equal(result.payload.keywords[0].position, 6);
   assert.equal(result.payload.keywords[0].estimatedTraffic, 16);
 });
+
+test("competitor discovery uses full-domain metrics, not intersection-only metrics", async (t) => {
+  const login = process.env.DATAFORSEO_LOGIN;
+  const password = process.env.DATAFORSEO_PASSWORD;
+  process.env.DATAFORSEO_LOGIN = "test-login";
+  process.env.DATAFORSEO_PASSWORD = "test-password";
+  t.after(() => {
+    if (login === undefined) delete process.env.DATAFORSEO_LOGIN; else process.env.DATAFORSEO_LOGIN = login;
+    if (password === undefined) delete process.env.DATAFORSEO_PASSWORD; else process.env.DATAFORSEO_PASSWORD = password;
+  });
+  t.mock.method(globalThis, "fetch", async () => responseFor([{ items: [{
+    domain: "competitor.com",
+    avg_position: 12.4,
+    intersections: 33,
+    metrics: { organic: { count: 33, etv: 15 } },
+    full_domain_metrics: { organic: { count: 520, etv: 2400, pos_1: 18 } }
+  }] }]));
+  const result = await call({ action: "competitors", domain: "example.com" });
+  assert.equal(result.status, 200);
+  assert.equal(result.payload.competitors[0].keywordCount, 520);
+  assert.equal(result.payload.competitors[0].estimatedTraffic, 2400);
+  assert.equal(result.payload.competitors[0].positionOneKeywords, 18);
+  assert.equal(result.payload.competitors[0].avgPosition, 12.4);
+  assert.equal(result.payload.competitors[0].intersectingKeywords, 33);
+});
