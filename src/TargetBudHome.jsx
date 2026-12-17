@@ -144,10 +144,13 @@ function BrowserMcpPage() {
 }
 
 function Tools() {
-  const [filter, setFilter] = useState("All");
-  const categories = ["All", "SEO", "Content", "Social", "Analytics", "Marketing"];
-  const filtered = tools.filter(tool => filter === "All" || tool[1] === filter);
-  return <main className="inner-page"><div className="section-kicker">THE TARGETBUD TOOLKIT</div><h1>Free tools for<br /><em>digital growth.</em></h1><p className="inner-lead">Explore the tools available today and see what's being developed next. Each available tool takes you directly to its workspace.</p><div className="filter-row" aria-label="Filter tools">{categories.map(category => <button type="button" key={category} className={filter === category ? "filter-active" : ""} onClick={() => setFilter(category)}>{category}</button>)}</div><div className="tools-grid">{filtered.map(tool => <ToolCard key={tool[0]} tool={tool} />)}</div><p className="tools-note-text">Tools marked “Inside SEO Analyzer” open the SEO workspace. Future standalone tools will receive their own links when released.</p></main>;
+  const liveTools = tools.filter(tool => tool[4] === "Available now");
+  return <main className="inner-page">
+    <div className="section-kicker">TARGETBUD FREE TOOLS</div>
+    <h1>Practical tools for<br/><em>better marketing.</em></h1>
+    <p className="inner-lead">Start with a task and use a focused tool to take the next step.</p>
+    <div className="tools-grid">{liveTools.map(tool => <ToolCard key={tool[0]} tool={tool}/>)}</div>
+  </main>;
 }
 
 function Blog() {
@@ -175,10 +178,13 @@ export default function TargetBudHome() {
   let page;
   if (path === "/") page = <Home />;
   else if (path === "/tools") page = <Tools />;
-  else if (path === "/blog") page = <Blog />;
-  else if (path === "/browser-mcp") page = <BrowserMcpPage />;
   else if (path === "/tools/social-caption-generator" || path === "/tools/marketing-roi-calculator") page = <QuickMarketingTools />;
-  else page = <ContentPage type={Object.prototype.hasOwnProperty.call(legal, path.slice(1)) || path === "/contact" ? path.slice(1) : "about"} />;
+  else if (["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy"].includes(path)) page = <ContentPage type={path.slice(1)} />;
+  else if (path === "/tools") page = <Tools />;
+  else if (path === "/blog" || path === "/about" || path === "/contact" || path === "/browser-mcp") {
+    window.location.replace("/");
+    page = <Home />;
+  } else page = <Home />;
   return <div className="site-shell"><Header />{page}<Footer /></div>;
 }
 
