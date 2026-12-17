@@ -28,7 +28,7 @@ function scoreAudit(a){return Math.round((a.checks.filter(x=>x.status==="good").
 export default function SeoAnalyzer(){
  const[url,setUrl]=useState(""),[crawlLimit,setCrawlLimit]=useState("8"),[crawlDepth,setCrawlDepth]=useState("1"),[loading,setLoading]=useState(false),[error,setError]=useState(""),[audit,setAudit]=useState(null),[technical,setTechnical]=useState(null),[deep,setDeep]=useState(null),[enhanced,setEnhanced]=useState(null),[session,setSession]=useState(null),[authLoading,setAuthLoading]=useState(true),[authEmail,setAuthEmail]=useState(""),[authPassword,setAuthPassword]=useState(""),[authMessage,setAuthMessage]=useState(""), [authMode,setAuthMode]=useState("login"),[showAuthPassword,setShowAuthPassword]=useState(false),[authBusy,setAuthBusy]=useState(false),[history,setHistory]=useState(()=>{try{return JSON.parse(localStorage.getItem("targetbud-seo-history")||"[]")}catch{return []}}),[serpQuery,setSerpQuery]=useState(""),[serpCountry,setSerpCountry]=useState("in"),[serpDevice,setSerpDevice]=useState("desktop"),[serpResult,setSerpResult]=useState(null),[serpLoading,setSerpLoading]=useState(false),[serpError,setSerpError]=useState(""),[compareOlder,setCompareOlder]=useState(""),[compareNewer,setCompareNewer]=useState("");
  const [dashboardSource,setDashboardSource]=useState("targetbud");
- const [projectStartDomain,setProjectStartDomain]=useState(""),[projectStartMessage,setProjectStartMessage]=useState(""),[projectStarted,setProjectStarted]=useState(false),[activeView,setActiveView]=useState("projects"),[comingSoonTool,setComingSoonTool]=useState(""),[projects,setProjects]=useState(()=>{try{return JSON.parse(localStorage.getItem("targetbud-seo-projects")||"[]")}catch{return []}}),[showProjectForm,setShowProjectForm]=useState(false),[showGoogleSettings,setShowGoogleSettings]=useState(false),[googleAdvanced,setGoogleAdvanced]=useState(false),[googleBusy,setGoogleBusy]=useState(false),[googleMessage,setGoogleMessage]=useState(""),[googleAnalyticsError,setGoogleAnalyticsError]=useState(""),[googleSearchError,setGoogleSearchError]=useState(""),[googleAnalyticsLoading,setGoogleAnalyticsLoading]=useState(false),[googleSearchLoading,setGoogleSearchLoading]=useState(false),[googleConnections,setGoogleConnections]=useState([]),[googleMappings,setGoogleMappings]=useState([]),[googleAnalyticsConnectionId,setGoogleAnalyticsConnectionId]=useState(""),[googleSearchConnectionId,setGoogleSearchConnectionId]=useState(""),[googleMetrics,setGoogleMetrics]=useState(null),[googleAccountEmail,setGoogleAccountEmail]=useState(""),[googleAnalyticsAccounts,setGoogleAnalyticsAccounts]=useState([]),[googleAnalyticsProperties,setGoogleAnalyticsProperties]=useState([]),[googleStreams,setGoogleStreams]=useState([]),[googleSearchProperties,setGoogleSearchProperties]=useState([]),[googleAccountId,setGoogleAccountId]=useState(""),[googlePropertyId,setGooglePropertyId]=useState(""),[googleStreamId,setGoogleStreamId]=useState(""),[googleSearchProperty,setGoogleSearchProperty]=useState("");
+ const [projectStartDomain,setProjectStartDomain]=useState(""),[projectStartMessage,setProjectStartMessage]=useState(""),[projectStarted,setProjectStarted]=useState(false),[activeView,setActiveView]=useState("projects"),[comingSoonTool,setComingSoonTool]=useState(""),[projects,setProjects]=useState(()=>{try{return JSON.parse(localStorage.getItem("targetbud-seo-projects")||"[]")}catch{return []}}),[projectSyncState,setProjectSyncState]=useState("loading"),[projectSyncError,setProjectSyncError]=useState(""),[showProjectForm,setShowProjectForm]=useState(false),[showGoogleSettings,setShowGoogleSettings]=useState(false),[googleAdvanced,setGoogleAdvanced]=useState(false),[googleBusy,setGoogleBusy]=useState(false),[googleMessage,setGoogleMessage]=useState(""),[googleAnalyticsError,setGoogleAnalyticsError]=useState(""),[googleSearchError,setGoogleSearchError]=useState(""),[googleAnalyticsLoading,setGoogleAnalyticsLoading]=useState(false),[googleSearchLoading,setGoogleSearchLoading]=useState(false),[googleConnections,setGoogleConnections]=useState([]),[googleMappings,setGoogleMappings]=useState([]),[googleAnalyticsConnectionId,setGoogleAnalyticsConnectionId]=useState(""),[googleSearchConnectionId,setGoogleSearchConnectionId]=useState(""),[googleMetrics,setGoogleMetrics]=useState(null),[googleAccountEmail,setGoogleAccountEmail]=useState(""),[googleAnalyticsAccounts,setGoogleAnalyticsAccounts]=useState([]),[googleAnalyticsProperties,setGoogleAnalyticsProperties]=useState([]),[googleStreams,setGoogleStreams]=useState([]),[googleSearchProperties,setGoogleSearchProperties]=useState([]),[googleAccountId,setGoogleAccountId]=useState(""),[googlePropertyId,setGooglePropertyId]=useState(""),[googleStreamId,setGoogleStreamId]=useState(""),[googleSearchProperty,setGoogleSearchProperty]=useState("");
 
  useEffect(()=>{if(!audit)return;const entry={url:audit.url,checkedAt:audit.checkedAt,score:Math.round((audit.checks.filter(x=>x.status==="good").length/audit.checks.length)*100),summary:audit.checks.map(c=>c.name+": "+c.detail).join("\n")};setHistory(prev=>{const next=[entry,...prev.filter(x=>x.url!==entry.url)].slice(0,10);try{localStorage.setItem("targetbud-seo-history",JSON.stringify(next))}catch{}if(session?.access_token){fetch("/api/seo-history",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({...entry,summary:audit.checks.map(c=>c.name+": "+c.detail).join("\n")})}).then(r=>{if(!r.ok)r.json().then(x=>setAuthMessage(x.error||"Cloud history could not be saved."))}).catch(()=>setAuthMessage("Cloud history could not be saved."))}return next})},[audit]);
  useEffect(()=>{if(!supabase){setAuthLoading(false);return}let active=true;supabase.auth.getSession().then(({data})=>{if(active){setSession(data.session);setAuthLoading(false)}}).catch(()=>{if(active)setAuthLoading(false)});const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{setSession(next);setAuthLoading(false)});return()=>{active=false;subscription.unsubscribe()}},[]);
@@ -49,6 +49,114 @@ export default function SeoAnalyzer(){
  const dashboardAuditIssues=dashboardAuditChecks?.filter(x=>x.status!=="good").length;
  const isInsightsHost=location.hostname==="insights.targetbud.com";
  async function signInWithGoogle(){if(!supabase){setAuthMessage("Authentication is not configured. Please contact support.");return}setAuthMessage("");const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+"/"}});if(error)setAuthMessage(error.message)}
+
+ function projectFromRow(row){
+  return {id:row.id,domain:row.domain,url:row.url,createdAt:row.created_at,lastOpenedAt:row.last_opened_at};
+ }
+ async function projectRequest(method="GET",body,accessToken=session?.access_token){
+  if(!accessToken)throw new Error("Sign in to sync SEO projects across devices.");
+  const response=await fetch("/api/seo-projects",{method,headers:{"Content-Type":"application/json",Authorization:"Bearer "+accessToken},...(body?{body:JSON.stringify(body)}:{})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"SEO projects could not be synced.");
+  return data;
+ }
+ async function saveProjectInput(value){
+  const raw=String(value||"").trim();
+  if(!raw)throw new Error("Enter a website domain.");
+  let parsed;
+  try{parsed=new URL(/^https?:\/\//i.test(raw)?raw:"https://"+raw)}catch{throw new Error("Enter a valid website domain.");}
+  if(!["http:","https:"].includes(parsed.protocol)||!parsed.hostname.includes(".")||parsed.hostname==="localhost"||parsed.hostname.endsWith(".local")||parsed.hostname.endsWith(".internal")||parsed.hostname.endsWith(".test")||parsed.hostname.endsWith(".invalid")||parsed.hostname.endsWith(".example")||/^[0-9.]+$/.test(parsed.hostname)||parsed.username||parsed.password)throw new Error("Enter a public website domain.");
+  const normalized=parsed.origin;
+  const project={domain:parsed.hostname.toLowerCase().replace(/^www\./,""),url:normalized,createdAt:new Date().toISOString(),lastOpenedAt:new Date().toISOString()};
+  if(session?.access_token){
+   setProjectSyncError("");
+   const data=await projectRequest("POST",{project});
+   const saved=projectFromRow(data.project||data.projects?.[0]||project);
+   setProjects(prev=>[saved,...prev.filter(item=>item.domain!==saved.domain)].slice(0,20));
+   setProjectSyncState("synced");
+  }else{
+   const next=[project,...projects.filter(item=>item.domain!==project.domain)].slice(0,20);
+   setProjects(next);
+   localStorage.setItem("targetbud-seo-projects",JSON.stringify(next));
+   setProjectSyncState("guest");
+  }
+  setProjectStartMessage("Project saved: "+project.domain);
+  setShowProjectForm(false);
+  setUrl(normalized);
+  setProjectStarted(true);
+  setActiveView("dashboard");
+  setProjectStartDomain("");
+  setTimeout(()=>document.getElementById("seo-dashboard")?.scrollIntoView({behavior:"smooth",block:"start"}),180);
+ }
+ async function openProject(project){
+  setUrl(project.url);
+  setProjectStarted(true);
+  setActiveView("dashboard");
+  setTimeout(()=>document.getElementById("seo-dashboard")?.scrollIntoView({behavior:"smooth",block:"start"}),80);
+  const lastOpenedAt=new Date().toISOString();
+  if(session?.access_token&&project.id){
+   try{
+    const data=await projectRequest("PATCH",{id:project.id,lastOpenedAt});
+    const saved=projectFromRow(data.project);
+    setProjects(prev=>prev.map(item=>item.id===saved.id?saved:item));
+   }catch(error){setProjectSyncError(error.message||"Project activity could not be saved.");}
+  }else if(!session?.access_token){
+   const next=projects.map(item=>item.domain===project.domain?{...item,lastOpenedAt}:item);
+   setProjects(next);
+   localStorage.setItem("targetbud-seo-projects",JSON.stringify(next));
+  }
+ }
+ async function removeProject(project){
+  try{
+   if(session?.access_token&&project.id)await projectRequest("DELETE",{id:project.id});
+   const next=projects.filter(item=>item.domain!==project.domain);
+   setProjects(next);
+   if(!session?.access_token)localStorage.setItem("targetbud-seo-projects",JSON.stringify(next));
+   setProjectStartMessage("Project removed: "+project.domain);
+  }catch(error){setProjectSyncError(error.message||"Project could not be removed.");}
+ }
+ useEffect(()=>{
+  const accessToken=session?.access_token,ownerId=session?.user?.id;
+  if(!accessToken||!ownerId){if(!authLoading)setProjectSyncState("guest");return;}
+  let active=true;
+  setProjectSyncState("loading");
+  setProjectSyncError("");
+  setProjects([]);
+  (async()=>{
+   const response=await projectRequest("GET",undefined,accessToken);
+   let cloudProjects=Array.isArray(response.projects)?response.projects:[];
+   const claimedFor=localStorage.getItem("targetbud-seo-projects-claimed");
+   const legacyRaw=localStorage.getItem("targetbud-seo-projects");
+   if(!claimedFor&&cloudProjects.length===0&&legacyRaw){
+    let legacy=[];
+    try{const parsedLegacy=JSON.parse(legacyRaw);if(Array.isArray(parsedLegacy))legacy=parsedLegacy.slice(0,20);}catch{}
+    if(legacy.length){
+     const imported=await projectRequest("POST",{projects:legacy},accessToken);
+     cloudProjects=Array.isArray(imported.projects)?imported.projects:cloudProjects;
+    }
+    localStorage.setItem("targetbud-seo-projects-claimed",ownerId);
+    localStorage.removeItem("targetbud-seo-projects");
+   }else if(!claimedFor){
+    localStorage.setItem("targetbud-seo-projects-claimed",ownerId);
+    localStorage.removeItem("targetbud-seo-projects");
+   }else if(claimedFor!==ownerId){
+    localStorage.removeItem("targetbud-seo-projects");
+   }else{
+    localStorage.removeItem("targetbud-seo-projects");
+   }
+   if(active){
+    setProjects(cloudProjects.map(projectFromRow));
+    setProjectSyncState("synced");
+   }
+  })().catch(error=>{
+   if(active){
+    setProjects([]);
+    setProjectSyncError(error.message||"Cloud project sync failed.");
+    setProjectSyncState("error");
+   }
+  });
+  return()=>{active=false;};
+ },[session?.access_token,session?.user?.id]);
  async function googleRequest(query, body) {
   if(!session?.access_token)throw new Error("Sign in to TargetBud before connecting Google.");
   const response=await fetch("/api/seo-google?"+query,{method:body?"POST":"GET",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},...(body?{body:JSON.stringify(body)}:{})});
