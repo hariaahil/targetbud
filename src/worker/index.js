@@ -67,7 +67,7 @@ export default {
 
     // Keep search-engine discovery on the canonical apex domain only.
     // Every TargetBud subdomain remains usable by people, but is excluded from crawling.
-    if (url.pathname === "/robots.txt" && hostname !== MAIN_HOST && hostname !== "www.targetbud.com") {
+    if (url.pathname === "/robots.txt" && hostname !== MAIN_HOST) {
       return new Response("User-agent: *\\nDisallow: /\\n", {
         headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600", "x-robots-tag": "noindex, nofollow" }
       });
