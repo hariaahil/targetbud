@@ -67,6 +67,7 @@ async function readLimited(response, maxBytes) {
 
 async function safeGet(rawUrl, maxBytes = MAX_HTML_BYTES) {
   let url = parseTarget(rawUrl);
+  let redirectCount = 0;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const response = await fetch(url.toString(), {
       method: "GET",
@@ -82,6 +83,7 @@ async function safeGet(rawUrl, maxBytes = MAX_HTML_BYTES) {
       await response.body?.cancel();
       if (!location || hop === MAX_REDIRECTS) throw new Error("The website redirected too many times.");
       url = parseTarget(new URL(location, url).toString());
+      redirectCount += 1;
       continue;
     }
     const contentType = response.headers.get("content-type") || "";
@@ -89,7 +91,7 @@ async function safeGet(rawUrl, maxBytes = MAX_HTML_BYTES) {
       throw new Error("The URL did not return an HTML page.");
     }
     const html = await readLimited(response, maxBytes);
-    return { html, url: url.toString(), status: response.status, headers: response.headers };
+    return { html, url: url.toString(), status: response.status, headers: response.headers, redirectCount };
   }
   throw new Error("Unable to retrieve this page.");
 }
@@ -137,18 +139,18 @@ function analyzeHtml(html, url, headers, status) {
   const structuredData = /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>/i.test(html);
   const noindex = /noindex/i.test(robots) || /noindex/i.test(headers.get("x-robots-tag") || "");
   const checks = [
-    { name: "Page HTTP status", status: status >= 200 && status < 400 ? "good" : "bad", detail: "Final response returned HTTP " + status + "." },
-    { name: "Page title", status: title.length >= 10 && title.length <= 60 ? "good" : title ? "warn" : "bad", detail: title ? "A title is present. Aim for a clear title around 50–60 characters." : "Add a descriptive HTML title." },
-    { name: "Meta description", status: description.length >= 70 && description.length <= 160 ? "good" : description ? "warn" : "bad", detail: description ? "A description is present. Keep it useful and concise." : "Add a unique meta description." },
-    { name: "H1 heading", status: h1.length === 1 ? "good" : h1.length ? "warn" : "bad", detail: h1.length === 1 ? "One primary H1 was found." : h1.length ? "Multiple H1 headings found; check the page hierarchy." : "Add a clear H1 heading." },
-    { name: "Canonical URL", status: canonical ? "good" : "warn", detail: canonical ? "A canonical link is present." : "Consider adding a canonical URL." },
-    { name: "Robots directive", status: noindex ? "warn" : "good", detail: noindex ? "A noindex directive was detected. Confirm this is intentional." : "No noindex directive was detected." },
-    { name: "Open Graph title", status: ogTitle ? "good" : "warn", detail: ogTitle ? "Social sharing title found." : "Add og:title for social previews." },
-    { name: "Open Graph description", status: ogDescription ? "good" : "warn", detail: ogDescription ? "Social sharing description found." : "Add og:description for social previews." },
-    { name: "Mobile viewport", status: viewport ? "good" : "bad", detail: viewport ? "A mobile viewport declaration was found." : "Add a responsive viewport meta tag." },
-    { name: "Image alt text", status: missingAlt === 0 ? "good" : "warn", detail: images.length ? missingAlt + " of " + images.length + " images are missing an alt attribute." : "No images were found in the returned HTML." },
-    { name: "Structured data", status: structuredData ? "good" : "warn", detail: structuredData ? "JSON-LD structured data was found." : "No JSON-LD structured data was detected." },
-    { name: "HTML language", status: htmlLang ? "good" : "warn", detail: htmlLang ? "The document language is set to " + htmlLang + "." : "Set a valid lang attribute on the html element." }
+    { name:"Page HTTP status", issueKey:"http_status", status:status>=200&&status<400?"good":"bad", severity:status>=400?"error":null, affectedPageCount:1, detail:"Final response returned HTTP "+status+"." },
+    { name:"Page title", issueKey:"page_title", status:!title?"bad":title.length<10||title.length>60?"warn":"good", severity:!title?"error":title.length<10||title.length>60?"notice":null, affectedPageCount:1, detail:!title?"Add a descriptive HTML title.":"Title detected ("+title.length+" characters). Length is a display guideline, not a fixed Google ranking threshold." },
+    { name:"Meta description", issueKey:"meta_description", status:!description?"warn":description.length<70||description.length>160?"warn":"good", severity:!description?"warning":description.length<70||description.length>160?"notice":null, affectedPageCount:1, detail:!description?"Add a useful page-specific description. Search engines may generate their own snippets.":"Description detected ("+description.length+" characters). Snippet length varies by query and device; this is a writing guideline, not a strict ranking threshold." },
+    { name:"H1 heading", issueKey:"h1_heading", status:h1.length===0?"warn":h1.length>1?"warn":"good", severity:h1.length===0?"warning":h1.length>1?"notice":null, affectedPageCount:1, detail:h1.length===0?"No H1 heading was found in the returned HTML.":h1.length>1?h1.length+" H1 headings were found. Review the page hierarchy and make the main topic clear.":"One H1 heading was found." },
+    { name:"Canonical URL", issueKey:"canonical_url", status:canonical?"good":"warn", severity:canonical?null:"notice", affectedPageCount:1, detail:canonical?"A canonical link is present. Its target should still be reviewed.":"No canonical link was found. Add one when the page needs a preferred URL; it is not mandatory for every page." },
+    { name:"Robots directive", issueKey:"robots_noindex", status:noindex?"warn":"good", severity:noindex?"warning":null, affectedPageCount:1, detail:noindex?"A noindex directive was detected. Confirm that search engines should exclude this page.":"No noindex directive was detected in the HTML meta tag or response header." },
+    { name:"Open Graph title", issueKey:"open_graph_title", status:ogTitle?"good":"warn", severity:ogTitle?null:"notice", affectedPageCount:1, detail:ogTitle?"Social sharing title found.":"No og:title was found. This affects social previews rather than being a direct search ranking requirement." },
+    { name:"Open Graph description", issueKey:"open_graph_description", status:ogDescription?"good":"warn", severity:ogDescription?null:"notice", affectedPageCount:1, detail:ogDescription?"Social sharing description found.":"No og:description was found. This is a social-preview recommendation." },
+    { name:"Mobile viewport", issueKey:"mobile_viewport", status:viewport?"good":"warn", severity:viewport?null:"warning", affectedPageCount:1, detail:viewport?"A mobile viewport declaration was found.":"Add a responsive mobile viewport meta tag." },
+    { name:"Image alt text", issueKey:"image_alt", status:missingAlt===0?"good":"warn", severity:missingAlt===0?null:"warning", affectedPageCount:1, detail:images.length?missingAlt+" of "+images.length+" images are missing an alt attribute. Empty alt text is valid for decorative images.":"No images were found in the returned HTML." },
+    { name:"Structured data", issueKey:"structured_data", status:structuredData?"good":"warn", severity:structuredData?null:"notice", affectedPageCount:1, detail:structuredData?"JSON-LD structured data was detected. Detection does not mean the markup is valid or eligible for a rich result.":"No JSON-LD structured data was detected. Structured data is useful when relevant, but not required on every page." },
+    { name:"HTML language", issueKey:"html_language", status:htmlLang?"good":"warn", severity:htmlLang?null:"notice", affectedPageCount:1, detail:htmlLang?"The document language is set to "+htmlLang+".":"No html lang attribute was found. Add the primary document language for accessibility and language identification." }
   ];
   return {
     url, checkedAt: new Date().toISOString(), checks,
@@ -172,39 +174,113 @@ function extractInternalLinks(html, base, limit = 8) {
   return [...found];
 }
 
+function parseRobotsRules(text, agent = "Googlebot") {
+  const groups = [];
+  let current = null;
+  for (const rawLine of String(text || "").split(/\r?\n/)) {
+    const line = rawLine.split("#", 1)[0].trim();
+    const separator = line.indexOf(":");
+    if (!line || separator < 0) continue;
+    const key = line.slice(0, separator).trim().toLowerCase();
+    const value = line.slice(separator + 1).trim();
+    if (key === "user-agent" && value) {
+      if (!current || current.rules.length) { current = { agents: [], rules: [] }; groups.push(current); }
+      current.agents.push(value.toLowerCase());
+    } else if ((key === "allow" || key === "disallow") && current && value) current.rules.push({ allow: key === "allow", path: value });
+  }
+  const exact = groups.filter(group => group.agents.includes(agent.toLowerCase()));
+  const selected = exact.length ? exact : groups.filter(group => group.agents.includes("*"));
+  return selected.flatMap(group => group.rules);
+}
+function robotsRuleMatches(pattern, path) {
+  const terminal = pattern.endsWith("$");
+  const value = terminal ? pattern.slice(0, -1) : pattern;
+  let expression = "^";
+  for (const character of value) {
+    if (character === "*") expression += ".*";
+    else if ("\\.[]{}()+-^$?|".includes(character)) expression += "\\" + character;
+    else expression += character;
+  }
+  try { return new RegExp(expression + (terminal ? "$" : "")).test(path); } catch { return false; }
+}
+function robotsAllows(path, rules) {
+  let winner = null;
+  for (const rule of rules) {
+    if (!robotsRuleMatches(rule.path, path)) continue;
+    if (!winner || rule.path.length > winner.path.length ||
+        (rule.path.length === winner.path.length && rule.allow && !winner.allow)) winner = rule;
+  }
+  return !winner || winner.allow;
+}
+async function discoverSitemaps(origin, robotsText) {
+  const references = [...String(robotsText || "").matchAll(/^\s*Sitemap:\s*(\S+)/gim)].map(match => match[1]);
+  const queue = [origin + "/sitemap.xml", ...references];
+  const seen = new Set(), urls = new Set();
+  let documentsChecked = 0, validDocuments = 0, failedDocuments = 0;
+  while (queue.length && documentsChecked < 8 && urls.size < 5000) {
+    let sitemapUrl;
+    try { sitemapUrl = new URL(queue.shift(), origin); if (sitemapUrl.origin !== origin || !["http:","https:"].includes(sitemapUrl.protocol)) continue; sitemapUrl.hash = ""; }
+    catch { continue; }
+    const normalized = sitemapUrl.toString();
+    if (seen.has(normalized)) continue;
+    seen.add(normalized); documentsChecked += 1;
+    let response;
+    try { response = await fetchTextFile(normalized); } catch { failedDocuments += 1; continue; }
+    if (response.status < 200 || response.status >= 300) { failedDocuments += 1; continue; }
+    const isIndex = /<sitemapindex\b/i.test(response.body), isUrlSet = /<urlset\b/i.test(response.body);
+    if (!isIndex && !isUrlSet) { failedDocuments += 1; continue; }
+    validDocuments += 1;
+    for (const match of response.body.matchAll(/<loc\b[^>]*>([\s\S]*?)<\/loc>/gi)) {
+      const loc = decode(match[1].replace(/<[^>]+>/g, "").trim());
+      try {
+        const target = new URL(loc, normalized);
+        if (target.origin !== origin || !["http:","https:"].includes(target.protocol)) continue;
+        target.hash = "";
+        if (isIndex) { if (!seen.has(target.toString()) && queue.length < 20) queue.push(target.toString()); }
+        else urls.add(target.toString());
+      } catch {}
+      if (urls.size >= 5000) break;
+    }
+  }
+  return { valid: validDocuments > 0, documentsChecked, validDocuments, failedDocuments, discoveredUrlCount: urls.size };
+}
+
 async function technicalAudit(rawUrl) {
   const page = await safeGet(rawUrl);
   const origin = new URL(page.url).origin;
   const robotsUrl = origin + "/robots.txt";
-  const sitemapUrl = origin + "/sitemap.xml";
-  const [robotsResult, sitemapResult] = await Promise.allSettled([
-    fetchTextFile(robotsUrl), fetchTextFile(sitemapUrl)
-  ]);
-  const robots = robotsResult.status === "fulfilled" ? robotsResult.value : null;
-  const sitemap = sitemapResult.status === "fulfilled" ? sitemapResult.value : null;
-  const sitemapRefs = (robots?.body || "").match(/^\s*Sitemap:\s*(\S+)/gim) || [];
-  const sitemapValid = !!sitemap && sitemap.status === 200 && /<\?xml|<urlset|<sitemapindex/i.test(sitemap.body);
+  const robotsResult = await fetchTextFile(robotsUrl).catch(() => null);
+  const robots = robotsResult && robotsResult.status >= 200 && robotsResult.status < 300 ? robotsResult : null;
+  const robotsRules = parseRobotsRules(robots?.body || "");
+  const sitemap = await discoverSitemaps(origin, robots?.body || "");
   const links = extractInternalLinks(page.html, page.url);
   const linkResults = await Promise.all(links.map(async link => {
-    try {
-      const result = await fetchTextFile(link);
-      return { url: link, status: result.status, ok: result.status >= 200 && result.status < 400 };
-    } catch {
-      return { url: link, status: 0, ok: false, error: "Could not fetch" };
-    }
+    try { const result = await fetchTextFile(link); return { url: link, status: result.status, ok: result.status >= 200 && result.status < 400 }; }
+    catch { return { url: link, status: 0, ok: false, error: "Could not fetch" }; }
   }));
+  const home = new URL(page.url);
+  const homepageAllowed = robotsAllows(home.pathname + home.search, robotsRules);
+  const blockedLinks = linkResults.filter(link => {
+    try { const target = new URL(link.url); return !robotsAllows(target.pathname + target.search, robotsRules); }
+    catch { return false; }
+  });
+  const brokenLinks = linkResults.filter(link => !link.ok);
+  const redirectChain = Number(page.redirectCount || 0);
   const checks = [
-    { name: "Page HTTP status", status: page.status >= 200 && page.status < 400 ? "good" : "bad", detail: "Final response returned HTTP " + page.status + "." },
-    { name: "HTTPS", status: new URL(page.url).protocol === "https:" ? "good" : "warn", detail: new URL(page.url).protocol === "https:" ? "The final page uses HTTPS." : "The final page uses HTTP, not HTTPS." },
-    { name: "Redirect destination", status: page.url.replace(/\/$/, "") === rawUrl.replace(/\/$/, "") ? "good" : "warn", detail: "The page resolves to " + page.url },
-    { name: "robots.txt", status: robots?.status === 200 ? "good" : "warn", detail: robots ? "robots.txt returned HTTP " + robots.status + "." : "robots.txt could not be retrieved." },
-    { name: "XML sitemap", status: sitemapValid ? "good" : "warn", detail: sitemapValid ? "A sitemap.xml file with sitemap markup was found." : "No valid sitemap.xml was found at the site root." },
-    { name: "Internal link sample", status: linkResults.some(x => !x.ok) ? "warn" : "good", detail: linkResults.length + " same-origin links sampled; " + linkResults.filter(x => !x.ok).length + " could not be fetched successfully." }
+    { name:"HTTPS", issueKey:"https", status:home.protocol==="https:"?"good":"warn", severity:home.protocol==="https:"?null:"warning", affectedPageCount:1, detail:home.protocol==="https:"?"The final page uses HTTPS.":"The final page uses HTTP, not HTTPS." },
+    { name:"Redirect chain", issueKey:"redirect_chain", status:redirectChain>1?"warn":"good", severity:redirectChain>1?"warning":null, affectedPageCount:1, detail:redirectChain>1?redirectChain+" redirects were followed. Reduce unnecessary redirect hops.":redirectChain===1?"One redirect was followed to the final URL; this is not treated as a chain.":"No redirect was needed." },
+    { name:"robots.txt", issueKey:"robots_file", status:robots?"good":"warn", severity:robots?null:"notice", affectedPageCount:1, detail:robots?"robots.txt returned HTTP "+robots.status+".":"robots.txt was not available at the origin root. Without a robots file, crawling is not automatically blocked." },
+    { name:"Robots directives", issueKey:"robots_blocking", status:!homepageAllowed?"bad":blockedLinks.length?"warn":"good", severity:!homepageAllowed?"error":blockedLinks.length?"warning":null, affectedPageCount:blockedLinks.length+(homepageAllowed?0:1), detail:!homepageAllowed?"The Googlebot rules disallow the audited page: "+page.url:blockedLinks.length?blockedLinks.length+" of "+linkResults.length+" sampled internal URLs are disallowed for Googlebot.":"The audited page and sampled internal URLs are not blocked by Googlebot-specific or wildcard rules found in robots.txt." },
+    { name:"XML sitemap", issueKey:"xml_sitemap", status:sitemap.valid?"good":"warn", severity:sitemap.valid?null:"notice", affectedPageCount:1, detail:sitemap.valid?sitemap.validDocuments+" valid sitemap document(s) checked; "+sitemap.discoveredUrlCount+" same-origin URLs discovered.":"No valid same-origin sitemap document was discovered from /sitemap.xml or the Sitemap directives in robots.txt." },
+    { name:"Internal link sample", issueKey:"internal_links", status:brokenLinks.length?"warn":"good", severity:brokenLinks.length?"warning":null, affectedPageCount:brokenLinks.length, detail:linkResults.length+" same-origin links sampled; "+brokenLinks.length+" could not be fetched successfully. This is a sample, not a full-site broken-link count." }
   ];
-  return { checkedAt: new Date().toISOString(), page: { status: page.status, finalUrl: page.url },
-    robots: { status: robots?.status || 0, url: robotsUrl, found: !!robots, sitemapReferences: sitemapRefs.map(x => x.replace(/^\s*Sitemap:\s*/i, "")) },
-    sitemap: { status: sitemap?.status || 0, url: sitemapUrl, valid: sitemapValid },
-    links: linkResults, checks };
+  return {
+    checkedAt:new Date().toISOString(),
+    page:{status:page.status,finalUrl:page.url,redirectCount:redirectChain},
+    robots:{status:robots?.status||0,url:robotsUrl,found:!!robots,directivesChecked:robotsRules.length,homepageAllowed,blockedSampleCount:blockedLinks.length},
+    sitemap:{status:sitemap.valid?200:0,url:robotsUrl,valid:sitemap.valid,documentsChecked:sitemap.documentsChecked,validDocuments:sitemap.validDocuments,failedDocuments:sitemap.failedDocuments,discoveredUrlCount:sitemap.discoveredUrlCount},
+    links:linkResults,checks
+  };
 }
 
 async function fetchTextFile(rawUrl) {

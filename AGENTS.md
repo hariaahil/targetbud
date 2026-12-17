@@ -114,3 +114,12 @@ The connected **TargetBud Browser MCP** is an approved, available project tool. 
 - Never claim browser QA passed unless the interaction and resulting state were actually observed. Record any failed or untested steps explicitly.
 - Before ending a TargetBud implementation task, use this browser for production verification after the matching Cloudflare build succeeds. Capture the final screenshot and inspect it; then run the primary user journey and check runtime/network errors.
 - A user mention such as `$targetbud-browser` must trigger immediate browser use in that same turn. Do not respond with a promise to use it later.
+
+
+## 11. Site Audit scoring contract
+
+- TargetBud's Site Health score is a first-party, severity-weighted score. Never label it as Semrush's score or a Google ranking metric.
+- Count unique issue types, not duplicate checks from separate API stages. Errors weigh more than warnings; affected-page coverage adjusts issue impact.
+- Informational notices (such as absent pagination hints, optional social tags, recommended text lengths, and hreflang absence where variants are not established) and unavailable measurements (such as PageSpeed not configured) must not reduce Site Health.
+- Keep evidence and affected URL counts attached to issue records. Distinguish sampled checks, crawl limits, unsupported checks, and measured failures.
+- Test scoring, robots rules, sitemap discovery, and the live production crawl after every audit-engine change.

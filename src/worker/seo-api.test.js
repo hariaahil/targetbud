@@ -85,3 +85,23 @@ test("page analyzer reports HTML 404 status instead of rejecting the page", asyn
   assert.equal(data.page.status, 404);
   assert.equal(data.checks.find(item => item.name === "Page HTTP status").status, "bad");
 });
+
+test("technical audit checks Googlebot robots rules and avoids duplicate HTTP status", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *\\nDisallow: /blocked", { status: 200, headers: { "content-type": "text/plain" } });
+    if (url.pathname === "/sitemap.xml") return new Response('<?xml version="1.0"?><urlset><url><loc>https://example.com/</loc></url></urlset>', { status: 200, headers: { "content-type": "application/xml" } });
+    if (url.pathname === "/blocked") return new Response("not found", { status: 404, headers: { "content-type": "text/plain" } });
+    return new Response('<html><head><title>Example Home</title></head><body><a href="/blocked">Blocked</a></body></html>', { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+  });
+  const response = await handleSeoApi(new Request("https://seo.targetbud.com/api/technical", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: "https://example.com/" })
+  }), env());
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.checks.some(item => item.name === "Page HTTP status"), false);
+  assert.equal(data.checks.find(item => item.name === "Robots directives").severity, "warning");
+  assert.match(data.checks.find(item => item.name === "Robots directives").detail, /disallowed for Googlebot/i);
+  assert.equal(data.sitemap.valid, true);
+  assert.equal(data.sitemap.discoveredUrlCount, 1);
+});

@@ -155,3 +155,15 @@ Cloudflare build history:
 - Verified the active Cloudflare Worker `targetbud1` still has the TargetBud custom domains `targetbud.com` and `seo.targetbud.com` (plus Insights) and that `https://insights.targetbud.com/` returns HTTP 200.
 - **Do not disconnect or alter the separate Vercel project `site`**. It is a different SiteForge deployment on the same Git repository, with SiteForge subdomain attachments. The shared `src/vercel.json` contains SiteForge route rewrites; leave it in place until SiteForge is fully migrated off that Vercel project. It is not used by the TargetBud Cloudflare Worker deployment.
 - TargetBud's production deployment path remains Cloudflare Workers / Static Assets only. Do not create a replacement Vercel project or reattach `targetbud-platform` to Git.
+
+
+---
+
+## Site Audit scoring and crawl accuracy — implementation slice
+
+- Added a shared score model in `src/server/seo-scoring.js`: unique issue types, errors weighted above warnings, affected-page prevalence, and notices/unavailable measurements excluded from penalties. This is a transparent TargetBud formula, not a reproduction of Semrush's proprietary weights.
+- Updated the Cloudflare Worker analyzer to classify optional metadata recommendations separately from technical warnings, remove the duplicate HTTP-status check from the technical stage, interpret Googlebot/wildcard robots rules, detect redirect chains, and inspect same-origin sitemap indexes recursively.
+- Updated the deep audit to inspect sitemap indexes and URL sets, report sitemap coverage, and classify optional hreflang/pagination checks and unconfigured PageSpeed as notices or unavailable measurements.
+- Updated the report UI to show error, warning, notice and not-measured counts and explain the TargetBud scoring method.
+- Added Node tests for the scoring model and Worker robots/sitemap logic.
+- Deployment and live production verification are pending for the commit that contains this slice.

@@ -185,9 +185,28 @@ export default async function handler(req,res){
     const base=new URL(root.url),rootPage=pageData(root.body,root.url);rootPage.depth=0;
     const robots=await safeGet(base.origin+"/robots.txt").catch(()=>null);
     const sitemapRefs=[...(robots?.body||"").matchAll(/^\s*Sitemap:\s*(\S+)/gim)].map(m=>m[1]);
-    const sitemapCandidates=[...new Set([base.origin+"/sitemap.xml",...sitemapRefs])].slice(0,3);
-    const sitemapPages=[];
-    for(const sm of sitemapCandidates){const r=await safeGet(sm).catch(()=>null);if(!r||r.status<200||r.status>=300)continue;for(const m of r.body.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/gi)){try{const u=new URL(m[1].trim());if(u.origin===base.origin)sitemapPages.push(u.toString())}catch{}}}
+    const sitemapQueue=[base.origin+"/sitemap.xml",...sitemapRefs];
+    const sitemapSeen=new Set(),sitemapPages=new Set();
+    let sitemapDocumentsChecked=0,sitemapValidDocuments=0,sitemapFailedDocuments=0;
+    while(sitemapQueue.length&&sitemapDocumentsChecked<8&&sitemapPages.size<5000){
+      let sitemapUrl;
+      try{sitemapUrl=new URL(sitemapQueue.shift(),base.origin);if(sitemapUrl.origin!==base.origin||!["http:","https:"].includes(sitemapUrl.protocol))continue;sitemapUrl.hash="";}catch{continue}
+      const sitemapKey=sitemapUrl.toString();if(sitemapSeen.has(sitemapKey))continue;sitemapSeen.add(sitemapKey);sitemapDocumentsChecked++;
+      const sitemapResponse=await safeGet(sitemapKey).catch(()=>null);
+      if(!sitemapResponse||sitemapResponse.status<200||sitemapResponse.status>=300){sitemapFailedDocuments++;continue}
+      const isSitemapIndex=/<sitemapindex\b/i.test(sitemapResponse.body),isUrlSet=/<urlset\b/i.test(sitemapResponse.body);
+      if(!isSitemapIndex&&!isUrlSet){sitemapFailedDocuments++;continue}
+      sitemapValidDocuments++;
+      for(const match of sitemapResponse.body.matchAll(/<loc\b[^>]*>([\s\S]*?)<\/loc>/gi)){
+        const loc=match[1].replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").trim();
+        try{
+          const target=new URL(loc,sitemapKey);if(target.origin!==base.origin||!["http:","https:"].includes(target.protocol))continue;target.hash="";
+          if(isSitemapIndex){if(!sitemapSeen.has(target.toString())&&sitemapQueue.length<20)sitemapQueue.push(target.toString());}
+          else sitemapPages.add(target.toString());
+        }catch{}
+        if(sitemapPages.size>=5000)break;
+      }
+    }
     const crawlOptions=req.body?.crawl||{};
     const requestedLimit=Number(crawlOptions.pageLimit??8), requestedDepth=Number(crawlOptions.maxDepth??1);
     const pageLimit=[8,15,25].includes(requestedLimit)?Math.min(requestedLimit,MAX_PAGES):8;
@@ -218,18 +237,23 @@ export default async function handler(req,res){
     const psiKey=process.env.GOOGLE_PAGESPEED_API_KEY;
     let performance=null;
     if(psiKey&&!haltedStatus){try{const u=new URL("https://www.googleapis.com/pagespeedonline/v5/runPagespeed");u.searchParams.set("url",root.url);u.searchParams.set("key",psiKey);u.searchParams.set("strategy","mobile");for(const c of ["performance","seo","accessibility","best-practices"])u.searchParams.append("category",c);const r=await fetch(u,{signal:AbortSignal.timeout(25000)});if(r.ok){const d=await r.json();const audits=d.lighthouseResult?.audits||{};performance={strategy:"mobile",scores:d.lighthouseResult?.categories?Object.fromEntries(Object.entries(d.lighthouseResult.categories).map(([k,v])=>[k,Math.round((v.score??0)*100)])):null,metrics:Object.fromEntries(["largest-contentful-paint","interaction-to-next-paint","cumulative-layout-shift","first-contentful-paint","speed-index","total-blocking-time"].map(k=>[k,{value:audits[k]?.displayValue||null,numericValue:audits[k]?.numericValue??null}])),fieldData:{page:d.loadingExperience?.metrics||null,origin:d.originLoadingExperience?.metrics||null,source:d.loadingExperience?.id?"page":"origin"}}}}catch{}}
+    const duplicateTitles=duplicate("title"),duplicateDescriptions=duplicate("description");
+    const hreflangMissing=missingHreflang.length;
+    const schemaStatus=malformedSchema.length?"bad":schemaFindings.length?"warn":pages.some(p=>p.structuredData.length)?"good":"warn";
     const checks=[
-      {name:"Multi-page crawl",status:pages.length>1?"good":"warn",detail:"Analyzed "+pages.length+" of "+pageLimit+" requested pages across up to "+maxDepth+" link levels; "+failures.length+" pages failed or were non-HTML."},
-      {name:"Duplicate page titles",status:duplicate("title").length?"warn":"good",detail:duplicate("title").length+" duplicate title groups found."},
-      {name:"Duplicate meta descriptions",status:duplicate("description").length?"warn":"good",detail:duplicate("description").length+" duplicate description groups found."},
-      {name:"Hreflang",status:missingHreflang.length===pages.length?"warn":"good",detail:missingHreflang.length+" of "+pages.length+" pages have no hreflang annotations; only relevant for multilingual/multiregional sites."},
-      {name:"Pagination hints",status:pages.some(p=>p.prevNext.length)?"good":"warn",detail:pages.filter(p=>p.prevNext.length).length+" pages include rel=prev/next hints. These are informational, not a Google ranking requirement."},
-      {name:"Structured data validation",status:malformedSchema.length||schemaFindings.length?"warn":pages.some(p=>p.structuredData.length)?"good":"warn",detail:malformedSchema.length+" invalid JSON-LD blocks; "+schemaFindings.length+" missing common required properties for recognized Schema.org types. This is a lightweight rule check, not Google rich-result eligibility validation."}
+      {name:"Crawl failures",issueKey:"crawl_failures",status:failures.length?"warn":"good",severity:failures.length?"warning":null,affectedPageCount:failures.length,detail:pages.length+" pages fetched; "+failures.length+" discovered pages failed or returned non-HTML responses."},
+      {name:"Crawl coverage",issueKey:"crawl_coverage",status:pages.length===1?"warn":"good",severity:pages.length===1?"unavailable":null,affectedPageCount:1,detail:"Analyzed "+pages.length+" of up to "+pageLimit+" requested pages across "+maxDepth+" link level(s); "+queue.length+" discovered URLs remain outside this crawl."},
+      {name:"Duplicate page titles",issueKey:"duplicate_titles",status:duplicateTitles.length?"warn":"good",severity:duplicateTitles.length?"warning":null,affectedPageCount:duplicateTitles.reduce((n,item)=>n+item.urls.length,0),detail:duplicateTitles.length+" duplicate title groups found across "+duplicateTitles.reduce((n,item)=>n+item.urls.length,0)+" affected pages."},
+      {name:"Duplicate meta descriptions",issueKey:"duplicate_descriptions",status:duplicateDescriptions.length?"warn":"good",severity:duplicateDescriptions.length?"warning":null,affectedPageCount:duplicateDescriptions.reduce((n,item)=>n+item.urls.length,0),detail:duplicateDescriptions.length+" duplicate description groups found across "+duplicateDescriptions.reduce((n,item)=>n+item.urls.length,0)+" affected pages."},
+      {name:"Hreflang",issueKey:"hreflang",status:hreflangMissing?"warn":"good",severity:hreflangMissing?"notice":null,affectedPageCount:hreflangMissing,detail:hreflangMissing+" of "+pages.length+" pages have no hreflang annotations. This is an informational notice unless the site has language or regional variants."},
+      {name:"Pagination hints",issueKey:"pagination_hints",status:pages.some(p=>p.prevNext.length)?"good":"warn",severity:pages.some(p=>p.prevNext.length)?null:"notice",affectedPageCount:pages.filter(p=>!p.prevNext.length).length,detail:pages.filter(p=>p.prevNext.length).length+" pages include rel=prev/next hints. Their absence is informational, not a general Google ranking requirement."},
+      {name:"Sitemap discovery",issueKey:"sitemap_discovery",status:sitemapValidDocuments?"good":"warn",severity:sitemapValidDocuments?null:"notice",affectedPageCount:1,detail:sitemapValidDocuments+" valid sitemap document(s) checked; "+sitemapPages.size+" same-origin page URLs discovered across "+sitemapDocumentsChecked+" document fetches and "+sitemapFailedDocuments+" failed documents."},
+      {name:"Structured data validation",issueKey:"structured_data_validation",status:schemaStatus,severity:malformedSchema.length?"error":schemaFindings.length?"warning":pages.some(p=>p.structuredData.length)?null:"notice",affectedPageCount:malformedSchema.length||schemaFindings.length||pages.filter(p=>!p.structuredData.length).length,detail:malformedSchema.length+" invalid JSON-LD blocks; "+schemaFindings.length+" missing common properties for recognized Schema.org types. This is a lightweight rule check, not Google's rich-result eligibility validator."}
     ];
-    if(performance?.scores)checks.push({name:"PageSpeed Insights (mobile)",status:(performance.scores.performance??0)>=90?"good":(performance.scores.performance??0)>=50?"warn":"bad",detail:"Mobile Lighthouse performance score: "+performance.scores.performance+"/100. Lab measurement; results vary."});
-    else checks.push({name:"PageSpeed Insights",status:"warn",detail:"Not configured. Add GOOGLE_PAGESPEED_API_KEY to enable mobile Lighthouse and Core Web Vitals lab diagnostics."});
+    if(performance?.scores)checks.push({name:"PageSpeed Insights (mobile)",issueKey:"pagespeed_mobile",status:(performance.scores.performance??0)<90?"warn":"good",severity:(performance.scores.performance??0)<50?"warning":(performance.scores.performance??0)<90?"notice":null,affectedPageCount:1,detail:"Mobile Lighthouse performance score: "+performance.scores.performance+"/100. Lab measurement; results vary."});
+    else checks.push({name:"PageSpeed Insights",issueKey:"pagespeed_unavailable",status:"warn",severity:"unavailable",affectedPageCount:1,detail:"Not measured: PageSpeed Insights is not configured for this audit. This is a missing measurement, not a website SEO issue."});
     if(dailyKey){await finishDaily(dailyKey,true);dailyCommitted=true;}
-    return res.status(200).json({checkedAt:new Date().toISOString(),crawl:{pages:pages.map(({links:unused,...p})=>p),pageCount:pages.length,failedPages:failures,limit:pageLimit,maxDepth,requests:crawlFetches,remainingDiscovered:queue.length,haltedStatus,timeBudgetReached:queue.length>0&&pages.length<pageLimit&&crawlFetches<MAX_CRAWL_FETCHES&&Date.now()-crawlStartedAt>=MAX_CRAWL_DURATION_MS},duplicates:{titles:duplicate("title"),descriptions:duplicate("description")},schema:{malformed:malformedSchema,findings:schemaFindings},hreflang:{pagesWithoutAnnotations:missingHreflang},performance,checks});
+    return res.status(200).json({checkedAt:new Date().toISOString(),crawl:{pages:pages.map(({links:unused,...p})=>p),pageCount:pages.length,failedPages:failures,limit:pageLimit,maxDepth,requests:crawlFetches,remainingDiscovered:queue.length,haltedStatus,timeBudgetReached:queue.length>0&&pages.length<pageLimit&&crawlFetches<MAX_CRAWL_FETCHES&&Date.now()-crawlStartedAt>=MAX_CRAWL_DURATION_MS,sitemap:{documentsChecked:sitemapDocumentsChecked,validDocuments:sitemapValidDocuments,failedDocuments:sitemapFailedDocuments,discoveredUrlCount:sitemapPages.size,urls:[...sitemapPages].slice(0,1000)}},duplicates:{titles:duplicateTitles,descriptions:duplicateDescriptions},schema:{malformed:malformedSchema,findings:schemaFindings},hreflang:{pagesWithoutAnnotations:missingHreflang},performance,checks});
   }catch(e){return res.status(502).json({error:"Deep audit failed: "+(e.message||"Unknown error")})}
   finally{if(dailyKey&&!dailyCommitted)await finishDaily(dailyKey,false);active=Math.max(0,active-1)}
 }
