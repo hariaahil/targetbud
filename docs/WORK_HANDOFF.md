@@ -143,3 +143,15 @@ Cloudflare build history:
 ---
 
 **Resume instruction for the next session:** Start with Cloudflare build `45279b8d-9370-41b4-ba32-126e161781e9`, inspect its latest state and logs, then continue the project CRUD test/deploy sequence above. Do not restart research or repeat the already verified Google API setup.
+
+---
+
+## TargetBud Vercel disconnection — 2026-12-17
+
+- The Vercel project `targetbud-platform` (project ID `prj_msaRWqldUlKkvTxrfOxXN8wXSPgX`) was the TargetBud Vercel project linked to `hariaahil/targetbud`.
+- Disconnected `hariaahil/targetbud` from that Vercel project via Project Settings → Git. Verified that the page states: `This Project is not connected to a Git repository`, and the Vercel Git deployment context no longer lists `targetbud-platform`.
+- Removed these three domain attachments from the TargetBud Vercel project: `targetbud.com`, `seo.targetbud.com`, and `targetbud-seo-analyzer.vercel.app`. Verified that the project's domain list is empty. No Cloudflare DNS records were changed.
+- Set the parked TargetBud Vercel project's Ignored Build Step command to exit 0 and disabled preview deployments as a safeguard against accidental re-use. This is redundant after the Git disconnect but intentionally prevents new builds if someone reconnects the project without first reviewing its settings.
+- Verified the active Cloudflare Worker `targetbud1` still has the TargetBud custom domains `targetbud.com` and `seo.targetbud.com` (plus Insights) and that `https://insights.targetbud.com/` returns HTTP 200.
+- **Do not disconnect or alter the separate Vercel project `site`**. It is a different SiteForge deployment on the same Git repository, with SiteForge subdomain attachments. The shared `src/vercel.json` contains SiteForge route rewrites; leave it in place until SiteForge is fully migrated off that Vercel project. It is not used by the TargetBud Cloudflare Worker deployment.
+- TargetBud's production deployment path remains Cloudflare Workers / Static Assets only. Do not create a replacement Vercel project or reattach `targetbud-platform` to Git.
