@@ -169,3 +169,5 @@ Cloudflare build history:
 - Deployment and live production verification are pending for the commit that contains this slice.
 
 - Follow-up QA correction: crawl coverage is now marked as not fully measured when sitemap URLs were not processed within the chosen page limit/depth; report shows discovered versus unprocessed sitemap URLs.
+
+- Coverage accounting includes the homepage when it appears in a sitemap, so the unprocessed sitemap count excludes the already-fetched root URL.

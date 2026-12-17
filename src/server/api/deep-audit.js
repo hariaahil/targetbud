@@ -218,7 +218,7 @@ export default async function handler(req,res){
     for(const url of rootPage.links)enqueue(url,1);
     let crawlFetches=0;const crawlStartedAt=Date.now();
     let haltedStatus=null;
-    const processedUrls=new Set();
+    const processedUrls=new Set([root.url]);
     while(queue.length&&pages.length<pageLimit&&crawlFetches<MAX_CRAWL_FETCHES&&Date.now()-crawlStartedAt<MAX_CRAWL_DURATION_MS){
       if(internal){const control=await readJobControl(jobId,workerToken);if(!control||control.status!=="running"||control.pause_requested||control.cancel_requested){haltedStatus=control?.cancel_requested?"cancelled":control?.pause_requested?"paused":control?.status||"cancelled";break}}
       const item=queue.shift();crawlFetches++;processedUrls.add(item.url);
