@@ -97,3 +97,27 @@
 .tb-maintenance-notice{display:grid;gap:5px;margin-top:12px;padding:13px 14px;border:1px solid #fedf89;border-radius:9px;background:#fffaeb;color:#7a2e0e;font-size:11px;line-height:1.6}
 .tb-maintenance-notice strong{font-size:12px;color:#93370d}
 @media(max-width:560px){.tb-domain-analyze-row{flex-direction:column}.tb-domain-analyze-row .button{width:100%}}
+
+
+/* Product navigation inspired by enterprise SEO workspaces */
+.nav-products{position:relative;display:flex;align-items:center}
+.nav-product-trigger{display:inline-flex;align-items:center;gap:7px;padding:12px 0;border:0;background:transparent;color:#475467;font:inherit;cursor:pointer}
+.nav-product-trigger:hover,.nav-product-trigger[aria-expanded="true"]{color:var(--blue)}
+.nav-product-trigger span{font-size:16px;line-height:1}
+.nav-product-menu{position:absolute;top:calc(100% + 18px);left:-22px;z-index:20;width:min(760px,calc(100vw - 48px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid #e4e7ec;border-radius:14px;background:#fff;box-shadow:0 24px 70px rgba(16,24,40,.16);overflow:hidden}
+.nav-product-group{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:23px;border-right:1px solid var(--line)}
+.nav-product-group:last-child{border-right:0}
+.nav-product-group>small{color:#175cd3;font-size:9px;font-weight:800;letter-spacing:1px}
+.nav-product-group>strong{font-size:14px;line-height:1.4;color:#101828}
+.nav-product-group>p{min-height:60px;margin:0;color:#667085;font-size:11px;line-height:1.7}
+.nav-product-group>a{display:inline-flex;align-items:center;gap:10px;margin-top:auto;color:#155eef;font-size:11px;font-weight:750}
+.nav-product-group>a:hover{text-decoration:underline}
+@media(max-width:680px){
+  .nav-products{display:block;width:100%}
+  .nav-product-trigger{width:100%;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line);text-align:left}
+  .nav-product-menu{position:static;width:100%;grid-template-columns:1fr;gap:0;margin:8px 0 12px;border-radius:10px;box-shadow:none}
+  .nav-product-group{padding:15px;border-right:0;border-bottom:1px solid var(--line)}
+  .nav-product-group:last-child{border-bottom:0}
+  .nav-product-group>p{min-height:0}
+  .header nav .nav-product-group>a{padding:0;border:0}
+}
