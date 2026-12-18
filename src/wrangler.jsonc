@@ -28,17 +28,15 @@
     }
   ],
   // Replace the placeholders below with your testing values.
-  // For production, use Cloudflare Worker secrets instead of plain-text vars.
+  // Keep only public configuration here. Secret values belong in Cloudflare Worker Secrets.
+  // Required secret bindings: SUPABASE_SERVICE_ROLE_KEY, GOOGLE_OAUTH_CLIENT_SECRET,
+  // GOOGLE_TOKEN_ENCRYPTION_KEY, CRON_SECRET, OPENROUTER_API_KEY.
   "vars": {
     "TARGETBUD_ENV": "production",
     "SUPABASE_URL": "https://essqrkverkwwznymhsms.supabase.co",
     "SUPABASE_ANON_KEY": "REPLACE_WITH_SUPABASE_ANON_KEY",
     "GOOGLE_OAUTH_CLIENT_ID": "REPLACE_WITH_GOOGLE_OAUTH_CLIENT_ID",
     "GOOGLE_OAUTH_REDIRECT_URI": "https://insights.targetbud.com/api/seo-google-callback"
-  }
-  // Configure these as Cloudflare Worker secrets, never as plaintext vars:
-  // SUPABASE_SERVICE_ROLE_KEY, GOOGLE_OAUTH_CLIENT_SECRET,
-  // GOOGLE_TOKEN_ENCRYPTION_KEY, CRON_SECRET, OPENROUTER_API_KEY.
   },
   "triggers": {
     "crons": [
