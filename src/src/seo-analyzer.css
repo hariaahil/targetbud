@@ -454,3 +454,177 @@
 .seo-suite-route .seo-dashboard-metrics>article,.seo-suite-route .seo-dashboard-metrics>div{min-width:0}
 .seo-suite-route .seo-dashboard-metrics strong{display:block;font-size:22px;font-weight:650;overflow-wrap:anywhere}
 .seo-suite-route .seo-dashboard-metrics small{display:block;color:#667085;font-size:12px;margin-bottom:5px}
+
+
+/* Semrush-benchmarked workspace polish — TargetBud visual system */
+.seo-insights,
+.seo-insights * { box-sizing: border-box; }
+.seo-insights { width: 100%; max-width: 100%; overflow-x: clip; background: #f7f8fa; color: #101828; }
+.seo-insights .seo-insights-topbar {
+  width: 100%; max-width: none; padding: 0 28px;
+  grid-template-columns: 205px minmax(220px, 1fr) auto; gap: 22px;
+  box-shadow: 0 1px 2px rgba(16,24,40,.04);
+}
+.seo-insights .seo-brand { color: #101828; font-size: 13px; letter-spacing: .8px; }
+.seo-insights .seo-brand span { color: #667085; }
+.seo-insights .seo-top-search { width: 100%; max-width: 620px; }
+.seo-insights .seo-top-search:focus-within { border-color: #84adff; box-shadow: 0 0 0 3px #eff4ff; }
+.seo-insights .seo-top-search button { background: #101828; }
+.seo-insights .seo-top-actions { display: flex; align-items: center; gap: 16px; white-space: nowrap; }
+.seo-insights .seo-back { font-size: 12px; color: #475467; }
+.seo-insights .seo-workspace {
+  display: grid !important; grid-template-columns: 224px minmax(0,1fr);
+  width: 100%; max-width: none !important; min-width: 0; padding: 0; gap: 0;
+}
+.seo-insights .seo-sidebar {
+  width: 224px; min-width: 0; padding: 18px 12px 24px;
+  background: #fff; border-right: 1px solid #eaecf0;
+  box-shadow: 1px 0 0 rgba(16,24,40,.015);
+}
+.seo-insights .seo-side-brand { padding: 7px 10px 22px; font-size: 13px; letter-spacing: .7px; }
+.seo-insights .seo-side-label { padding: 17px 10px 7px; color: #98a2b3; font-size: 9px; font-weight: 750; letter-spacing: .11em; }
+.seo-insights .seo-sidebar > button {
+  min-height: 36px; padding: 8px 10px; border-radius: 7px;
+  color: #475467; font-size: 12px; font-weight: 500; line-height: 1.3;
+  transition: background .15s ease, color .15s ease;
+}
+.seo-insights .seo-sidebar > button:hover { background: #f8fafc; color: #155eef; }
+.seo-insights .seo-sidebar > button.active { background: #eff4ff; color: #1849a9; font-weight: 700; }
+.seo-insights .seo-sidebar-foot { margin: 20px 8px 0; padding-top: 14px; font-size: 10px; line-height: 1.7; }
+.seo-insights .seo-workspace-main {
+  min-width: 0; width: 100%; padding: 24px 28px 56px;
+  background: #f7f8fa; overflow-x: clip;
+}
+.seo-insights .seo-project-empty-state.seo-projects-populated {
+  min-height: calc(100vh - 66px); padding: 22px 24px !important;
+  background: transparent !important;
+}
+.seo-insights .seo-projects-view { max-width: 1440px; }
+.seo-insights .seo-projects-heading {
+  height: auto; min-height: 46px; padding: 0 0 14px;
+  border-bottom: 1px solid #e4e7ec;
+}
+.seo-insights .seo-projects-heading h1 { font-size: 20px; letter-spacing: -.35px; }
+.seo-insights .seo-share-button,
+.seo-insights .seo-create-project-button {
+  height: 36px; padding: 0 14px; border-radius: 8px; font-size: 12px;
+}
+.seo-insights .seo-create-project-button { background: #155eef; border-color: #155eef; }
+.seo-insights .seo-create-project-button:hover { background: #124dc4; }
+.seo-insights .seo-project-list {
+  margin-top: 18px; padding: 14px; border: 1px solid #eaecf0;
+  border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(16,24,40,.04);
+}
+.seo-insights .seo-project-row {
+  border: 1px solid #eaecf0; border-radius: 10px; box-shadow: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.seo-insights .seo-project-row:hover { border-color: #b2ccff; box-shadow: 0 4px 14px rgba(16,24,40,.06); }
+.seo-insights .seo-project-row-title { min-height: 54px; padding: 0 18px; }
+.seo-insights .seo-project-favicon { width: 30px; height: 30px; border-radius: 8px; background: #eff4ff; color: #175cd3; }
+.seo-insights .seo-project-domain { color: #175cd3; font-size: 14px; }
+.seo-insights .seo-project-metrics {
+  grid-template-columns: repeat(7,minmax(0,1fr)); gap: 12px;
+  padding: 18px 18px 14px;
+}
+.seo-insights .seo-project-metrics > div { min-width: 0; padding-right: 8px; }
+.seo-insights .seo-project-metrics span { color: #667085; font-size: 11px; line-height: 1.4; }
+.seo-insights .seo-project-metrics strong { color: #101828; font-size: 15px; font-weight: 650; line-height: 1.35; }
+.seo-insights .seo-project-row-actions { display: flex; align-items: center; gap: 12px; padding: 0 18px 16px; }
+.seo-insights .seo-project-row-actions button {
+  min-height: 32px; padding: 0 12px; border: 1px solid #d0d5dd;
+  border-radius: 7px; background: #fff; color: #344054; font-size: 11px; font-weight: 650;
+}
+.seo-insights .seo-project-row-actions button:hover { background: #f8fafc; border-color: #b2ccff; color: #1849a9; }
+.seo-insights .seo-project-row-actions small { color: #98a2b3; font-size: 10px; }
+.seo-insights .seo-insights-dashboard {
+  max-width: 1440px; padding: 22px 24px 34px; gap: 18px;
+  background: transparent;
+}
+.seo-insights .seo-dashboard-heading { align-items: center; padding-bottom: 18px; border-color: #e4e7ec; }
+.seo-insights .seo-dashboard-heading h1 { font-size: 22px; letter-spacing: -.45px; }
+.seo-insights .seo-dashboard-actions { gap: 8px; }
+.seo-insights .seo-dashboard-actions button {
+  min-height: 36px; padding: 0 12px; border-radius: 8px;
+  font-size: 11px; font-weight: 650;
+}
+.seo-insights .seo-dashboard-setup,
+.seo-insights .seo-dashboard-chart,
+.seo-insights .seo-dashboard-lower > article {
+  border: 1px solid #eaecf0; border-radius: 12px; background: #fff;
+  box-shadow: 0 1px 3px rgba(16,24,40,.035);
+}
+.seo-insights .seo-dashboard-setup { padding: 18px; }
+.seo-insights .seo-dashboard-metrics { gap: 12px; }
+.seo-insights .seo-dashboard-metrics > article {
+  min-width: 0; padding: 16px; border: 1px solid #eaecf0;
+  border-radius: 10px; background: #fff; box-shadow: 0 1px 3px rgba(16,24,40,.035);
+}
+.seo-insights .seo-dashboard-metrics label { color: #667085; font-size: 11px; }
+.seo-insights .seo-dashboard-metrics strong { color: #101828; font-size: 23px; letter-spacing: -.5px; }
+.seo-insights .seo-dashboard-metrics small,
+.seo-insights .seo-dashboard-metrics p { color: #667085; font-size: 10px; line-height: 1.5; }
+.seo-insights .seo-dashboard-metrics button { border-radius: 7px; }
+.seo-insights .seo-dashboard-chart { padding: 16px; }
+.seo-insights .seo-dashboard-lower { gap: 14px; }
+.seo-insights .seo-dashboard-lower > article { padding: 18px; min-width: 0; }
+.seo-insights .seo-dashboard-lower h2 { color: #101828; font-size: 15px; }
+.seo-insights .seo-dashboard-lower p { color: #667085; font-size: 12px; line-height: 1.6; }
+.seo-insights .seo-suite-card,
+.seo-insights .seo-results,
+.seo-insights .seo-crawl-jobs { border-color: #eaecf0; border-radius: 12px; box-shadow: 0 1px 3px rgba(16,24,40,.04); }
+.seo-insights .seo-suite-card { background: #fff; }
+.seo-insights .seo-suite-card h4 { color: #101828; font-size: 14px; }
+.seo-insights .seo-suite-card input,
+.seo-insights .seo-suite-card textarea,
+.seo-insights .seo-suite-card select { border-color: #d0d5dd; border-radius: 8px; }
+.seo-insights :focus-visible { outline: 3px solid #84adff; outline-offset: 2px; }
+.seo-insights button { transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+.seo-insights .seo-sidebar button:focus-visible { outline-offset: 1px; }
+@media (max-width: 1100px) {
+  .seo-insights .seo-workspace { grid-template-columns: 204px minmax(0,1fr); }
+  .seo-insights .seo-sidebar { width: 204px; }
+  .seo-insights .seo-workspace-main { padding: 20px 18px 44px; }
+  .seo-insights .seo-project-metrics { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@media (max-width: 900px) {
+  .seo-insights .seo-insights-topbar { grid-template-columns: 180px minmax(0,1fr); gap: 14px; }
+  .seo-insights .seo-top-actions { display: none; }
+  .seo-insights .seo-workspace { display: block !important; }
+  .seo-insights .seo-sidebar {
+    position: sticky; top: 66px; z-index: 15; width: 100%; height: auto;
+    min-height: 0; display: flex; flex-direction: row; gap: 5px;
+    overflow-x: auto; overflow-y: hidden; white-space: nowrap;
+    padding: 8px 12px; border-right: 0; border-bottom: 1px solid #eaecf0;
+  }
+  .seo-insights .seo-sidebar > button { flex: 0 0 auto; width: auto; }
+  .seo-insights .seo-side-brand, .seo-insights .seo-side-label, .seo-insights .seo-sidebar-foot { display: none; }
+  .seo-insights .seo-workspace-main { padding: 18px 16px 40px; }
+}
+@media (max-width: 640px) {
+  .seo-insights .seo-insights-topbar { height: auto; min-height: 60px; grid-template-columns: 1fr; padding: 10px 14px; gap: 8px; }
+  .seo-insights .seo-insights-topbar .seo-brand { display: none; }
+  .seo-insights .seo-top-search { display: flex; grid-column: 1; width: 100%; max-width: none; height: 40px; }
+  .seo-insights .seo-workspace-main { padding: 12px 10px 32px; }
+  .seo-insights .seo-project-empty-state.seo-projects-populated { min-height: auto; padding: 12px 8px !important; }
+  .seo-insights .seo-projects-heading { align-items: center; gap: 8px; }
+  .seo-insights .seo-projects-heading h1 { font-size: 17px; }
+  .seo-insights .seo-share-button, .seo-insights .seo-create-project-button { height: 33px; padding: 0 9px; font-size: 10px; }
+  .seo-insights .seo-project-list { padding: 9px; margin-top: 12px; }
+  .seo-insights .seo-project-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding: 14px; }
+  .seo-insights .seo-project-row-title { padding: 0 12px; }
+  .seo-insights .seo-project-row-actions { padding: 0 12px 13px; flex-wrap: wrap; }
+  .seo-insights .seo-insights-dashboard { padding: 14px 8px 24px; }
+  .seo-insights .seo-dashboard-heading { align-items: flex-start; flex-direction: column; }
+  .seo-insights .seo-dashboard-heading h1 { font-size: 18px; }
+  .seo-insights .seo-dashboard-actions { width: 100%; }
+  .seo-insights .seo-dashboard-actions button { flex: 1 1 auto; }
+  .seo-insights .seo-dashboard-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .seo-insights .seo-dashboard-metrics > article { padding: 12px; }
+  .seo-insights .seo-dashboard-metrics strong { font-size: 19px; }
+  .seo-insights .seo-dashboard-lower { grid-template-columns: 1fr; }
+}
+@media (max-width: 380px) {
+  .seo-insights .seo-dashboard-metrics { grid-template-columns: 1fr; }
+  .seo-insights .seo-projects-heading > div { gap: 5px; }
+}
