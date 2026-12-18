@@ -31,16 +31,25 @@ function Brand() {
 
 function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const closeMenu = () => setMenuOpen(false);
+  const [productsOpen, setProductsOpen] = useState(false);
+  const closeMenu = () => { setMenuOpen(false); setProductsOpen(false); };
   return <header className="header">
     <Brand />
     <button className="menu" type="button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? "×" : "☰"}</button>
     <nav className={menuOpen ? "nav-open" : ""} aria-label="Main navigation">
+      <div className="nav-products">
+        <button className="nav-product-trigger" type="button" aria-expanded={productsOpen} onClick={() => setProductsOpen(value => !value)}>Products <span aria-hidden="true">⌄</span></button>
+        {productsOpen && <div className="nav-product-menu">
+          <div className="nav-product-group"><small>SEO WORKSPACE</small><strong>Research, audit and improve</strong><p>Site Audit · Domain Overview · Keywords · Rank Tracking · Competitors · Backlinks</p><a href="https://insights.targetbud.com/" onClick={closeMenu}>Explore SEO workspace <span>↗</span></a></div>
+          <div className="nav-product-group"><small>WEBSITE BUILDER</small><strong>Build your online presence</strong><p>Create and manage a business website with SiteForge.</p><a href="https://site.targetbud.com/" onClick={closeMenu}>Open SiteForge <span>↗</span></a></div>
+          <div className="nav-product-group"><small>FREE TOOLS</small><strong>Quick marketing utilities</strong><p>Social captions, hashtags and marketing ROI calculations.</p><a href="/tools" onClick={closeMenu}>Browse free tools <span>↗</span></a></div>
+        </div>}
+      </div>
       <a href="/#features" onClick={closeMenu}>Features</a>
       <a href="/tools" onClick={closeMenu}>Free tools</a>
-      <a href="/#analyze" target="_blank" rel="noreferrer" onClick={closeMenu}>SEO Analyzer</a>
+      <a href="/#analyze" onClick={closeMenu}>SEO Analyzer</a>
     </nav>
-    <a className="nav-cta" href="/#analyze">Open SEO Analyzer <span>↗</span></a>
+    <a className="nav-cta" href="https://insights.targetbud.com/">Open SEO Workspace <span>↗</span></a>
   </header>;
 }
 
