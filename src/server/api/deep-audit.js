@@ -78,6 +78,67 @@ function attr(tag,key){const m=[...tag.matchAll(/([a-z:-]+)\s*=\s*(?:"([^"]*)"|'
 function title(html){return (html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim()}
 function meta(html,name){for(const t of html.match(/<meta\b[^>]*>/gi)||[])if(attr(t,"name").toLowerCase()===name)return attr(t,"content");return ""}
 function links(html,base){const out=new Set();for(const m of html.matchAll(/<a\b[^>]*href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>/gi)){try{const u=new URL(m[1]||m[2]||m[3],base);if(["http:","https:"].includes(u.protocol)){u.hash="";out.add(u.toString())}}catch{}}return [...out]}
+export function normalizeCrawlUrl(raw, base) {
+  const url = new URL(raw, base);
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return null;
+  url.hash = "";
+  url.hostname = url.hostname.toLowerCase();
+  if ((url.protocol === "https:" && url.port === "443") || (url.protocol === "http:" && url.port === "80")) url.port = "";
+  for (const key of [...url.searchParams.keys()]) {
+    if (/^(utm_[a-z0-9_]+|gclid|dclid|fbclid|msclkid|mc_cid|mc_eid)$/i.test(key)) url.searchParams.delete(key);
+  }
+  url.searchParams.sort();
+  return url.toString();
+}
+export function parseRobotsRules(text, agent = "TargetBudSEOAnalyzer") {
+  const groups = [];
+  let current = null;
+  for (const raw of String(text || "").split(/\r?\n/)) {
+    const line = raw.split("#", 1)[0].trim();
+    const i = line.indexOf(":");
+    if (!line || i < 0) continue;
+    const key = line.slice(0, i).trim().toLowerCase();
+    const value = line.slice(i + 1).trim();
+    if (key === "user-agent" && value) {
+      if (!current || current.hasRule) { current = { agents: [], rules: [], hasRule: false }; groups.push(current); }
+      current.agents.push(value.toLowerCase());
+    } else if ((key === "allow" || key === "disallow") && current) {
+      current.hasRule = true;
+      if (value) current.rules.push({ allow: key === "allow", path: value });
+    }
+  }
+  const exact = groups.filter(group => group.agents.includes(agent.toLowerCase()));
+  const selected = exact.length ? exact : groups.filter(group => group.agents.includes("*"));
+  return selected.flatMap(group => group.rules);
+}
+export function robotsAllows(path, rules = []) {
+  let winner = null;
+  for (const rule of rules) {
+    const terminal = rule.path.endsWith("$");
+    const pattern = terminal ? rule.path.slice(0, -1) : rule.path;
+    const escaped = pattern.split("*").map(part => part.replace(/[.+?^$()|[\]\\]/g, "\\$&")).join(".*");
+    let matched = false;
+    try { matched = new RegExp("^" + escaped + (terminal ? "$" : "")).test(path); } catch {}
+    if (!matched) continue;
+    if (!winner || rule.path.length > winner.path.length ||
+        (rule.path.length === winner.path.length && rule.allow && !winner.allow)) winner = rule;
+  }
+  return !winner || winner.allow;
+}
+function crawlableLinks(html, base) {
+  const out = new Set();
+  for (const match of html.matchAll(/<a\b[^>]*>/gi)) {
+    const rel = attr(match[0], "rel").toLowerCase().split(/\s+/);
+    if (rel.includes("nofollow")) continue;
+    const href = attr(match[0], "href");
+    if (!href || /^(mailto:|tel:|javascript:|data:)/i.test(href)) continue;
+    try {
+      const url = new URL(href, base);
+      if (["http:", "https:"].includes(url.protocol)) { url.hash = ""; out.add(url.toString()); }
+    } catch {}
+  }
+  return [...out];
+}
 function schemaDiagnostics(html){
   const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(m=>/application\/ld\+json/i.test(m[1]));
   const required={
@@ -251,9 +312,11 @@ export default async function handler(req,res,env={}){
     const raw=req.body?.url;if(typeof raw!=="string"||raw.length>2048)return res.status(400).json({error:"Enter a valid URL."});
     let start;try{start=new URL(raw)}catch{return res.status(400).json({error:"Enter a complete URL."})}
     if(!["http:","https:"].includes(start.protocol))return res.status(400).json({error:"Only HTTP and HTTPS are supported."});
+    const robots=await safeGet(start.origin+"/robots.txt").catch(()=>null);
+    const robotsRules=parseRobotsRules(robots?.body||"");
+    if(!robotsAllows(start.pathname+start.search,robotsRules))return res.status(403).json({error:"robots.txt disallows the start URL for TargetBudSEOAnalyzer. The crawl was stopped without fetching the page."});
     const root=await safeGet(start.toString());if(root.status<200||root.status>=300||!/(text\/html|application\/xhtml\+xml)/i.test(root.headers["content-type"]||""))throw new Error("The start URL did not return an HTML page.");
     const base=new URL(root.url),rootPage=pageData(root.body,root.url);rootPage.depth=0;
-    const robots=await safeGet(base.origin+"/robots.txt").catch(()=>null);
     const sitemapRefs=[...(robots?.body||"").matchAll(/^\s*Sitemap:\s*(\S+)/gim)].map(m=>m[1]);
     const sitemapQueue=[base.origin+"/sitemap.xml",...sitemapRefs];
     const sitemapSeen=new Set(),sitemapPages=new Set();
@@ -281,8 +344,8 @@ export default async function handler(req,res,env={}){
     const requestedLimit=Number(crawlOptions.pageLimit??8), requestedDepth=Number(crawlOptions.maxDepth??1);
     const pageLimit=[8,15,25].includes(requestedLimit)?Math.min(requestedLimit,MAX_PAGES):8;
     const maxDepth=[1,2,3].includes(requestedDepth)?Math.min(requestedDepth,MAX_DEPTH):1;
-    const seen=new Set([root.url]),queue=[];
-    const enqueue=(url,depth)=>{try{const u=new URL(url);if(u.origin!==base.origin||depth>maxDepth||seen.has(u.toString())||queue.length+pages.length>=pageLimit)return;seen.add(u.toString());queue.push({url:u.toString(),depth})}catch{}};
+    const seen=new Set([normalizeCrawlUrl(root.url)]),queue=[];
+    const enqueue=(rawUrl,depth)=>{try{const normalized=normalizeCrawlUrl(rawUrl,base.origin);if(!normalized)return;const u=new URL(normalized);if(u.origin!==base.origin||depth>maxDepth||seen.has(normalized)||queue.length+pages.length>=pageLimit||!robotsAllows(u.pathname+u.search,robotsRules))return;seen.add(normalized);queue.push({url:normalized,depth})}catch{}};
     const pages=[rootPage],failures=[];
     for(const url of sitemapPages)enqueue(url,1);
     for(const url of rootPage.links)enqueue(url,1);
@@ -296,7 +359,7 @@ export default async function handler(req,res,env={}){
         const r=await safeGet(item.url);
         if(r.status>=200&&r.status<300&&/(text\/html|application\/xhtml\+xml)/i.test(r.headers["content-type"]||"")){
           const page=pageData(r.body,r.url);page.depth=item.depth;pages.push(page);
-          if(item.depth<maxDepth)for(const child of page.links)enqueue(child,item.depth+1);
+          if(item.depth<maxDepth)for(const child of crawlableLinks(r.body,r.url))enqueue(child,item.depth+1);
         }else failures.push({url:item.url,depth:item.depth,status:r.status});
       }catch{failures.push({url:item.url,depth:item.depth,status:0})}
       if(internal){const done=pages.length+failures.length;await writeJobProgress(jobId,workerToken,Math.min(92,15+Math.round(done/pageLimit*77)),"Scanned "+done+" of up to "+pageLimit+" pages")}
