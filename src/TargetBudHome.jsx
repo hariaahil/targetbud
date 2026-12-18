@@ -45,9 +45,9 @@ function Header() {
           <div className="nav-product-group"><small>FREE TOOLS</small><strong>Quick marketing utilities</strong><p>Social captions, hashtags and marketing ROI calculations.</p><a href="/tools" onClick={closeMenu}>Browse free tools <span>↗</span></a></div>
         </div>}
       </div>
+      <a href="/#tools" onClick={closeMenu}>Tools</a>
       <a href="/#features" onClick={closeMenu}>Features</a>
       <a href="/tools" onClick={closeMenu}>Free tools</a>
-      <a href="/#analyze" onClick={closeMenu}>SEO Analyzer</a>
     </nav>
     <a className="nav-cta" href="https://insights.targetbud.com/">Open SEO Workspace <span>↗</span></a>
   </header>;
@@ -147,6 +147,15 @@ function Home() {
       </div>
     </section>
     <section className="tb-sem-trust"><span>BUILT FOR THE WORK THAT MOVES SEARCH PERFORMANCE</span><div><b>Audit</b><i/> <b>Research</b><i/> <b>Analyze</b><i/> <b>Improve</b><i/> <b>Track</b></div></section>
+    <section className="tb-home-tools" id="tools">
+      <div className="tb-home-tools-head"><div><span className="section-kicker">START WITH THE ESSENTIALS</span><h2>Three tools. <em>Clear next steps.</em></h2></div><p>Start with a website audit, then explore keyword positions and backlinks from one SEO workspace.</p></div>
+      <div className="tb-home-tools-grid">
+        <article className="tb-home-tool-card"><span className="tb-home-tool-icon">◎</span><small>TECHNICAL SEO</small><h3>Site Audit</h3><p>Check page SEO, crawlability signals, sitemap discovery and sampled internal links. Run a deeper crawl when your quota is available.</p><a href="https://seo.targetbud.com/#seo-site-audit">Open Site Audit <b>↗</b></a></article>
+        <article className="tb-home-tool-card"><span className="tb-home-tool-icon">⌕</span><small>SEARCH PERFORMANCE</small><h3>Keyword Tracking</h3><p>Set up keyword position tracking and review available ranking history. Search-volume and ranking data depend on a configured provider.</p><a href="https://seo.targetbud.com/?tool=position#seo-suite">Open Keyword Tracking <b>↗</b></a></article>
+        <article className="tb-home-tool-card"><span className="tb-home-tool-icon">⛓</span><small>OFF-PAGE SEO</small><h3>Backlinks</h3><p>Explore backlink and referring-domain monitoring. Provider-backed link metrics appear only when a supported data source is configured.</p><a href="https://seo.targetbud.com/?tool=backlinks#seo-suite">Open Backlink Analysis <b>↗</b></a></article>
+      </div>
+      <p className="tb-home-tools-note">Data transparency: TargetBud does not invent keyword volumes, ranking positions or backlink counts when provider data is unavailable.</p>
+    </section>
     <section className="tb-sem-features" id="features">
       <div className="tb-sem-section-head"><div><span className="section-kicker">ONE SEO TOOLKIT</span><h2>Everything you need to<br/><em>make smarter SEO moves.</em></h2></div><p>Bring the essential parts of search optimization together. Start with a clear view of your website, then focus on the opportunities that matter.</p></div>
       <div className="tb-sem-feature-grid">{capabilities.map(([icon,title,desc])=><article key={title}><span>{icon}</span><h3>{title}</h3><p>{desc}</p><a href="/#analyze">Explore in SEO Analyzer <b>↗</b></a></article>)}</div>
