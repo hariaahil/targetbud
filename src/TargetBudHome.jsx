@@ -69,7 +69,33 @@ function ToolCard({ tool }) {
 
 function Home() {
   const [submittedDomain, setSubmittedDomain] = useState("");
-  const [showMaintenance, setShowMaintenance] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState(null);
+  const [analysisError, setAnalysisError] = useState("");
+  const handleAnalyze = async event => {
+    event.preventDefault();
+    if (!submittedDomain.trim() || isAnalyzing) return;
+    setIsAnalyzing(true);
+    setAnalysisError("");
+    setAnalysisResult(null);
+    try {
+      const entered = submittedDomain.trim();
+      const target = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(entered) ? entered : "https://" + entered);
+      if (!["http:", "https:"].includes(target.protocol)) throw new Error("Enter a website using HTTP or HTTPS.");
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url: target.toString() })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "The website could not be analyzed. Please try again.");
+      setAnalysisResult(payload);
+    } catch (error) {
+      setAnalysisError(error.message || "The website could not be analyzed. Please try again.");
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
   const capabilities = [
     ["◎", "Site audit", "Find technical and on-page issues that can affect how search engines understand your website."],
     ["⌕", "Keyword research", "Discover search terms and content opportunities relevant to your audience."],
@@ -84,10 +110,17 @@ function Home() {
         <span className="tb-sem-eyebrow"><i/> THE SEO WORKSPACE FOR GROWING BUSINESSES</span>
         <h1>Grow your search visibility. <em>Own your next move.</em></h1>
         <p>Audit your website, uncover search opportunities and understand what to improve — with practical SEO tools in one workspace.</p>
-        <form className="tb-domain-analyze" id="analyze" onSubmit={event => { event.preventDefault(); if (submittedDomain.trim()) setShowMaintenance(true); }}>
+        <form className="tb-domain-analyze" id="analyze" onSubmit={handleAnalyze} aria-busy={isAnalyzing}>
           <label htmlFor="tb-domain-input">Enter your website domain</label>
-          <div className="tb-domain-analyze-row"><input id="tb-domain-input" type="text" inputMode="url" autoComplete="url" placeholder="example.com" value={submittedDomain} onChange={event => { setSubmittedDomain(event.target.value); setShowMaintenance(false); }} required /><button className="button button-primary" type="submit">Analyze <span>↗</span></button></div>
-          {showMaintenance && <div className="tb-maintenance-notice" role="status"><strong>We’re working on something better!</strong><span>TargetBud is currently under maintenance. Our free tools will be available soon. Please check back shortly.</span></div>}
+          <div className="tb-domain-analyze-row"><input id="tb-domain-input" type="text" inputMode="url" autoComplete="url" placeholder="example.com" value={submittedDomain} onChange={event => { setSubmittedDomain(event.target.value); setAnalysisError(""); setAnalysisResult(null); }} required /><button className="button button-primary" type="submit" disabled={isAnalyzing}>{isAnalyzing ? "Analyzing…" : "Analyze"} <span>↗</span></button></div>
+          {isAnalyzing && <p className="tb-analysis-status" role="status">Fetching the page and checking its on-page SEO signals…</p>}
+          {analysisError && <div className="tb-analysis-error" role="alert">{analysisError}</div>}
+          {analysisResult && <section className="tb-analysis-results" aria-live="polite" aria-label="SEO analysis results">
+            <div className="tb-analysis-results-head"><div><strong>Page SEO checks</strong><span>{analysisResult.url}</span></div><span>{analysisResult.checks.filter(check => check.status === "good").length} of {analysisResult.checks.length} checks passed</span></div>
+            <div className="tb-analysis-page-details"><div><small>HTTP status</small><b>{analysisResult.page.status}</b></div><div><small>H1 headings</small><b>{analysisResult.page.h1Count}</b></div><div><small>Images</small><b>{analysisResult.page.imageCount}</b></div><div><small>Images missing alt</small><b>{analysisResult.page.imagesWithoutAlt}</b></div></div>
+            <ul className="tb-analysis-checks">{analysisResult.checks.map(check => <li key={check.issueKey}><span className={"tb-check-dot tb-check-" + check.status} aria-hidden="true"/><div><strong>{check.name}</strong><small>{check.detail}</small></div><b>{check.status === "good" ? "Passed" : check.status === "bad" ? "Issue" : "Review"}</b></li>)}</ul>
+            <small className="tb-analysis-disclaimer">This is a single-page diagnostic based on the HTML returned to the crawler, not a Google ranking score or a full-site crawl.</small>
+          </section>}
         </form>
         <div className="tb-sem-actions"><a className="button button-quiet" href="#features">Explore features <span>↓</span></a></div>
         <div className="tb-sem-proof"><span>✓ Practical SEO insights</span><span>✓ Clear recommendations</span><span>✓ Free tools to get started</span></div>
