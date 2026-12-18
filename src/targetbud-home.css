@@ -121,3 +121,23 @@
   .nav-product-group>p{min-height:0}
   .header nav .nav-product-group>a{padding:0;border:0}
 }
+
+
+/* Homepage tools entry point */
+.tb-home-tools{max-width:1280px;margin:0 auto;padding:82px 36px 76px;scroll-margin-top:90px}
+.tb-home-tools-head{display:grid;grid-template-columns:1fr .65fr;gap:50px;align-items:end;margin-bottom:30px}
+.tb-home-tools-head h2{margin:13px 0 0;font:750 clamp(34px,4vw,50px)/1.1 Inter,sans-serif;letter-spacing:-2px;color:#101828}
+.tb-home-tools-head h2 em{font-family:Georgia,serif;font-style:normal;font-weight:400;color:#155eef}
+.tb-home-tools-head>p{margin:0;color:#667085;font-size:13px;line-height:1.85}
+.tb-home-tools-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.tb-home-tool-card{display:flex;flex-direction:column;min-height:285px;padding:24px;border:1px solid #eaecf0;border-radius:13px;background:#fff;transition:border-color .18s,box-shadow .18s,transform .18s}
+.tb-home-tool-card:hover{border-color:#b2ccff;box-shadow:0 12px 32px rgba(16,24,40,.07);transform:translateY(-2px)}
+.tb-home-tool-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:11px;background:#eff6ff;color:#155eef;font-size:21px}
+.tb-home-tool-card>small{margin-top:18px;color:#667085;font-size:9px;font-weight:750;letter-spacing:1px}
+.tb-home-tool-card h3{margin:8px 0;color:#101828;font-size:19px;letter-spacing:-.4px}
+.tb-home-tool-card p{margin:0 0 18px;color:#667085;font-size:11px;line-height:1.8}
+.tb-home-tool-card>a{display:flex;justify-content:space-between;gap:10px;margin-top:auto;padding-top:14px;border-top:1px solid #eaecf0;color:#155eef;font-size:11px;font-weight:750}
+.tb-home-tool-card>a:hover{text-decoration:underline}
+.tb-home-tools-note{margin:16px 0 0;color:#667085;font-size:10px;line-height:1.7}
+@media(max-width:900px){.tb-home-tools-head{grid-template-columns:1fr;gap:12px}.tb-home-tools-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tb-home-tool-card:last-child{grid-column:1/-1}}
+@media(max-width:600px){.tb-home-tools{padding:65px 22px}.tb-home-tools-grid{grid-template-columns:1fr}.tb-home-tool-card:last-child{grid-column:auto}.tb-home-tool-card{min-height:0;padding:21px}.tb-home-tools-head h2{font-size:35px}.nav-product-menu{margin-top:8px}}
