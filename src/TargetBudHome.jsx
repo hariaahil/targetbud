@@ -242,7 +242,8 @@ export default function TargetBudHome() {
   useEffect(() => { trackPageView(); }, []);
   const path = window.location.pathname.replace(/\/$/, "") || "/";
   let page;
-  if (path === "/") page = <Home />;\n  else if (path === "/report") page = <ReportPage />;
+  if (path === "/") page = <Home />;
+  else if (path === "/report") page = <ReportPage />;
   else if (["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy", "/about", "/contact"].includes(path)) page = <ContentPage type={path.slice(1)} />;
   else if (path.startsWith("/tools") || path === "/blog" || path === "/browser-mcp") {
     window.location.replace("/");
