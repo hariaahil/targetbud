@@ -3,7 +3,7 @@ const CONCURRENCY = 4;
 const MAX_HTML_BYTES = 1_000_000;
 const FETCH_TIMEOUT_MS = 6000;
 const MAX_REDIRECTS = 4;
-const USER_AGENT = "TargetBudSiteCrawler/1.0 (+https://targetbud.com)";
+const USER_AGENT = "TargetBudBot (+https://targetbud.com)";
 
 function target(raw) {
   if (typeof raw !== "string" || !raw.trim() || raw.length > 2048) throw new Error("Enter a valid public website domain.");
@@ -68,14 +68,14 @@ async function limitedText(response) {
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
   return new TextDecoder().decode(bytes);
 }
-async function fetchPage(raw, origin, retries = 1) {
+async function fetchPage(raw, origin, signal, retries = 1) {
   let lastError;
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       let url = target(raw);
       if (url.origin !== origin) throw new Error("Cross-origin page URL was blocked.");
       for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-        const response = await fetch(url.toString(), { redirect: "manual", headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml;q=0.9" }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+        const response = await fetch(url.toString(), { redirect: "manual", headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml;q=0.9" }, signal: signal ? AbortSignal.any([AbortSignal.timeout(FETCH_TIMEOUT_MS), signal]) : AbortSignal.timeout(FETCH_TIMEOUT_MS) });
         if ([301,302,303,307,308].includes(response.status)) {
           const location = response.headers.get("location"); await response.body?.cancel();
           if (!location || hop === MAX_REDIRECTS) throw new Error("Redirect limit exceeded.");
@@ -135,6 +135,7 @@ export async function crawlWebsite(rawDomain, seedUrls = [], options = {}) {
   const pages = []; const canonicalMap = {}; const aliases = [];
   let blockedCount = 0, discoveredLinks = 0;
   while (queue.length && pages.length < maxPages) {
+    if (options.signal?.aborted) throw new Error("Crawl cancelled.");
     const batch = [];
     while (queue.length && batch.length < CONCURRENCY && pages.length + batch.length < maxPages) {
       const next = queue.shift(); queued.delete(next);
@@ -143,7 +144,8 @@ export async function crawlWebsite(rawDomain, seedUrls = [], options = {}) {
       visited.add(next); batch.push(next);
     }
     if (!batch.length) continue;
-    const results = await Promise.all(batch.map(url => fetchPage(url, origin)));
+    if (options.signal?.aborted) throw new Error("Crawl cancelled.");
+    const results = await Promise.all(batch.map(url => fetchPage(url, origin, options.signal)));
     for (const page of results) {
       pages.push({ ...page, links: undefined });
       if (page.canonical) {
