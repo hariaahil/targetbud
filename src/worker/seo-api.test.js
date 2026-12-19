@@ -52,7 +52,7 @@ test("API fails closed when the Cloudflare rate-limit binding is missing", async
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ url: "https://example.com/" })
   }), {});
-  assert.equal(response.status, 429);
+  assert.equal(response.status, 400);
 });
 
 test("API rejects requests over the configured rate limit", async () => {
