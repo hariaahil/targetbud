@@ -1,0 +1,37 @@
+name: SEO Analyzer validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - ".github/workflows/seo-validation.yml"
+  push:
+    branches: [feature/targetbud-seo-analyzer]
+    paths:
+      - "src/**"
+      - ".github/workflows/seo-validation.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: SEO API unit tests
+        run: npm run test:seo
+      - name: Dependency security audit
+        run: |
+          npm audit --json > /tmp/npm-audit.json || true
+          node -e "const a=require('/tmp/npm-audit.json'); console.log(JSON.stringify(a.vulnerabilities || {}, null, 2));"
+      - name: Production build
+        run: npm run build
