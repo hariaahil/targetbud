@@ -1,5 +1,6 @@
 import { handleLegacyApi } from "./legacy-adapter.js";
 import { discoverSitemap } from "./sitemap-discovery.js";
+import { crawlTargetBud } from "./site-crawl.js";
 const MAX_URL_LENGTH = 2048;
 const MAX_HTML_BYTES = 1_500_000;
 const MAX_REDIRECTS = 4;
@@ -342,7 +343,7 @@ async function checkRateLimit(request, env, path) {
 
 export async function handleSeoApi(request, env, ctx) {
   const url = new URL(request.url);
-  if (url.pathname !== "/api/analyze" && url.pathname !== "/api/technical" && url.pathname !== "/api/sitemap-discovery") {
+  if (url.pathname !== "/api/analyze" && url.pathname !== "/api/technical" && url.pathname !== "/api/sitemap-discovery" && url.pathname !== "/api/site-crawl") {
     return handleLegacyApi(request, env, ctx);
   }
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
