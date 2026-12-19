@@ -126,6 +126,8 @@ The connected **TargetBud Browser MCP** is an approved, available project tool. 
 
 ## 12. Verified production launch scope
 
+Release validation is run by Cloudflare Workers Builds so deployment does not depend on GitHub Actions billing.
+
 - The marketing site advertises only the live SEO Analyzer, Caption & Hashtag Generator, and Marketing ROI Calculator.
 - The Insights sidebar exposes Projects, Dashboard, Site Audit, and On-page tools only.
 - On-page tools are limited to the verified Content Optimizer and Local SEO checklist.
