@@ -1,5 +1,6 @@
 import { handleLegacyApi } from "./legacy-adapter.js";
 import { discoverSitemap } from "./sitemap-discovery.js";
+import { crawlWebsite } from "./website-crawl.js";
 const MAX_URL_LENGTH = 2048;
 const MAX_HTML_BYTES = 1_500_000;
 const MAX_REDIRECTS = 4;
@@ -342,7 +343,7 @@ async function checkRateLimit(request, env, path) {
 
 export async function handleSeoApi(request, env, ctx) {
   const url = new URL(request.url);
-  if (url.pathname !== "/api/analyze" && url.pathname !== "/api/technical" && url.pathname !== "/api/sitemap-discovery") {
+  if (url.pathname !== "/api/analyze" && url.pathname !== "/api/technical" && url.pathname !== "/api/sitemap-discovery" && url.pathname !== "/api/website-crawl") {
     return handleLegacyApi(request, env, ctx);
   }
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
@@ -353,6 +354,11 @@ export async function handleSeoApi(request, env, ctx) {
     if (!await checkRateLimit(request, env, url.pathname)) return json({ error: "Too many requests. Please wait and try again." }, 429);
     if (url.pathname === "/api/sitemap-discovery") {
       const result = await discoverSitemap(body?.domain ?? body?.url);
+      return json(result);
+    }
+    if (url.pathname === "/api/website-crawl") {
+      if (!Array.isArray(body?.urls) || body.urls.length > 10000) return json({ error: "Run sitemap discovery first and provide its URL list." }, 400);
+      const result = await crawlWebsite(body?.domain, body.urls, { maxPages: body?.maxPages, signal: request.signal });
       return json(result);
     }
     if (url.pathname === "/api/analyze") {

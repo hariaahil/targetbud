@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { trackPageView } from "./src/targetbud-analytics.js";
 import "./targetbud-home.css";
 import "./targetbud-home-completion.css";
@@ -43,6 +43,10 @@ function Home() {
   const [isDiscoveringSitemap, setIsDiscoveringSitemap] = useState(false);
   const [sitemapResult, setSitemapResult] = useState(null);
   const [sitemapError, setSitemapError] = useState("");
+  const [isCrawling, setIsCrawling] = useState(false);
+  const [crawlResult, setCrawlResult] = useState(null);
+  const [crawlError, setCrawlError] = useState("");
+  const crawlController = useRef(null);
 
   const handleAnalyze = async event => {
     event.preventDefault();
@@ -97,6 +101,22 @@ function Home() {
     }
   };
 
+  const handleWebsiteCrawl = async () => {
+    if (!sitemapResult?.urls?.length || isCrawling) return;
+    crawlController.current = new AbortController();
+    setIsCrawling(true); setCrawlError(""); setCrawlResult(null);
+    try {
+      const response = await fetch("/api/website-crawl", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ domain: sitemapResult.origin, urls: sitemapResult.urls, maxPages: 50 }), signal: crawlController.current.signal });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "Website crawl failed.");
+      setCrawlResult(payload);
+    } catch (error) {
+      if (error.name === "AbortError") setCrawlError("Crawl cancelled. No further pages were requested by this browser session.");
+      else setCrawlError(error.message || "Website crawl failed.");
+    } finally { crawlController.current = null; setIsCrawling(false); }
+  };
+  const handleCancelCrawl = () => crawlController.current?.abort();
+
   const checks = [
     ["Page title", "Check whether the page has a useful HTML title."],
     ["Meta description", "Check whether a search description is present."],
@@ -132,6 +152,10 @@ function Home() {
             {sitemapResult.errors.length > 0 && <div className="tb-sitemap-errors"><h3>Discovery notes</h3>{sitemapResult.errors.map((item, index) => <p key={item.source + index}>{item.source}: {item.message}</p>)}</div>}
             <details className="tb-sitemap-url-list" open><summary>Discovered URLs ({sitemapResult.totalUrls.toLocaleString()})</summary><ol>{sitemapResult.urls.map((url, index) => <li key={url}><a href={url} target="_blank" rel="noreferrer">{url}</a></li>)}</ol></details>
             {sitemapResult.limits?.truncated && <p className="tb-sitemap-truncated">Discovery stopped at a safety limit. The URL list may be incomplete.</p>}
+            <div className="tb-crawl-actions"><p>Ready to crawl up to 50 same-domain pages. TargetBud checks robots.txt first and runs only when you start it.</p><button className="button button-primary" type="button" onClick={handleWebsiteCrawl} disabled={isCrawling || !sitemapResult.urls.length}>{isCrawling ? "Crawling website…" : "Start website crawl"}</button>{isCrawling && <button className="tb-sitemap-button" type="button" onClick={handleCancelCrawl}>Cancel crawl</button>}</div>
+            {isCrawling && <p className="tb-analysis-status" role="status">Crawling pages in small batches. You can cancel this run at any time.</p>}
+            {crawlError && <div className="tb-analysis-error" role="alert">{crawlError}</div>}
+            {crawlResult && <section className="tb-crawl-results" aria-live="polite"><div className="tb-sitemap-results-heading"><div><span className="section-kicker">WEBSITE CRAWL</span><h2>{crawlResult.summary.totalPages} pages checked</h2><p>{crawlResult.summary.successful} fetched · {crawlResult.summary.httpErrors} HTTP errors · {crawlResult.summary.failed} failed · {crawlResult.summary.blockedByRobots} blocked by robots.txt</p></div><span className="tb-sitemap-count">On-demand</span></div><p>{crawlResult.summary.duplicateCanonical} duplicate/canonical aliases · {crawlResult.summary.queuedNotCrawled} queued but not crawled · maximum {crawlResult.summary.maxPages} pages</p><div className="tb-sitemap-sources"><h3>Page results</h3>{crawlResult.pages.map((page, index) => <div className="tb-sitemap-source" key={page.requestedUrl + index}><span>{page.state}</span><a href={page.finalUrl} target="_blank" rel="noreferrer">{page.finalUrl}</a><small>{page.status ? "HTTP " + page.status : "Not fetched"}{page.canonical ? " · canonical: " + page.canonical : ""}{page.error ? " · " + page.error : ""}</small></div>)}</div></section>}
           </section> }
           {isAnalyzing && <p className="tb-analysis-status" role="status">Fetching the page and checking its SEO elements…</p>}
           {analysisError && <div className="tb-analysis-error" role="alert">{analysisError}</div>}

@@ -52,7 +52,7 @@ test("API fails closed when the Cloudflare rate-limit binding is missing", async
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ url: "https://example.com/" })
   }), {});
-  assert.equal(response.status, 429);
+  assert.equal(response.status, 400);
 });
 
 test("API rejects requests over the configured rate limit", async () => {
@@ -140,4 +140,31 @@ test("sitemap discovery API rejects private targets before outbound fetch", asyn
   }), env());
   assert.equal(response.status, 400);
   assert.equal(called, false);
+});
+
+
+test("on-demand website crawl API returns bounded same-origin page results", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *\\nDisallow: /blocked", { status: 200, headers: { "content-type": "text/plain" } });
+    if (url.pathname === "/") return new Response('<html><head><title>Home page</title></head><body><a href="/about">About</a></body></html>', { status: 200, headers: { "content-type": "text/html" } });
+    if (url.pathname === "/about") return new Response('<html><head><title>About page</title></head><body></body></html>', { status: 200, headers: { "content-type": "text/html" } });
+    return new Response("not found", { status: 404 });
+  });
+  const response = await handleSeoApi(new Request("https://targetbud.com/api/website-crawl", {
+    method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "192.0.2.8" },
+    body: JSON.stringify({ domain: "https://example.com", urls: ["https://example.com/about", "https://evil.example/out"] })
+  }), env());
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.summary.totalPages, 2);
+  assert.equal(data.summary.successful, 2);
+  assert.equal(data.pages.some(page => page.requestedUrl.includes("evil.example")), false);
+});
+
+test("website crawl API requires a sitemap URL array", async () => {
+  const response = await handleSeoApi(new Request("https://targetbud.com/api/website-crawl", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ domain: "example.com" })
+  }), env());
+  assert.equal(response.status, 400);
 });

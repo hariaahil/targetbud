@@ -85,3 +85,13 @@
 .tb-sitemap-url-list li{padding:5px 0;color:#667085;font-size:11px;overflow-wrap:anywhere}
 .tb-sitemap-truncated{margin:12px 0 0;color:#9a3412;font-size:11px}
 @media(max-width:640px){.tb-sitemap-results{padding:14px}.tb-sitemap-results-heading{flex-direction:column}.tb-sitemap-results-heading h2{font-size:19px}.tb-sitemap-source{grid-template-columns:1fr}.tb-sitemap-source small{grid-column:1}}
+
+
+/* Phase 2 on-demand crawl results */
+.tb-crawl-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:20px;padding:18px;border:1px solid var(--tb-border,#dce4ef);border-radius:14px;background:var(--tb-surface,#f8fafc)}
+.tb-crawl-actions p{flex:1 1 100%;margin:0;color:var(--tb-muted,#64748b);font-size:14px;line-height:1.55}
+.tb-crawl-results{margin-top:18px;padding:18px;border:1px solid var(--tb-border,#dce4ef);border-radius:14px;background:var(--tb-surface,#fff)}
+.tb-crawl-results>p{color:var(--tb-muted,#64748b);font-size:13px}
+.tb-crawl-results .tb-sitemap-source{align-items:flex-start}
+.tb-crawl-results .tb-sitemap-source small{overflow-wrap:anywhere}
+@media(max-width:640px){.tb-crawl-actions{align-items:stretch}.tb-crawl-actions .button,.tb-crawl-actions .tb-sitemap-button{width:100%}.tb-crawl-results{padding:12px}}
