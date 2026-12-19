@@ -1,0 +1,123 @@
+name: TargetBud Cloudflare production release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - ".github/workflows/targetbud-cloudflare-production.yml"
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Type DEPLOY to approve deployment of main to the existing TargetBud1 Worker"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: targetbud-cloudflare-production
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirm_production == 'DEPLOY')
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: src
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run SEO and Worker tests
+        run: npm run test:seo
+
+      - name: Check API syntax
+        run: find api server/api worker -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
+      - name: Build production assets
+        run: npm run build
+
+      - name: Validate Cloudflare Worker deployment bundle
+        run: npx wrangler deploy --dry-run --config wrangler.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Verify required deployment credentials are configured
+        shell: bash
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+          GOOGLE_TOKEN_ENCRYPTION_KEY: ${{ secrets.GOOGLE_TOKEN_ENCRYPTION_KEY }}
+        run: |
+          set -euo pipefail
+          for name in CF_TOKEN CF_ACCOUNT SUPABASE_SERVICE_ROLE_KEY CRON_SECRET OPENROUTER_API_KEY GOOGLE_OAUTH_CLIENT_SECRET GOOGLE_TOKEN_ENCRYPTION_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Required GitHub production secret is missing: $name"
+              exit 1
+            fi
+          done
+
+      - name: Bind server-only secrets to the existing TargetBud1 Worker
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+          GOOGLE_TOKEN_ENCRYPTION_KEY: ${{ secrets.GOOGLE_TOKEN_ENCRYPTION_KEY }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$SUPABASE_SERVICE_ROLE_KEY" | npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY --config wrangler.jsonc
+          printf '%s' "$CRON_SECRET" | npx wrangler secret put CRON_SECRET --config wrangler.jsonc
+          printf '%s' "$OPENROUTER_API_KEY" | npx wrangler secret put OPENROUTER_API_KEY --config wrangler.jsonc
+          printf '%s' "$GOOGLE_OAUTH_CLIENT_SECRET" | npx wrangler secret put GOOGLE_OAUTH_CLIENT_SECRET --config wrangler.jsonc
+          printf '%s' "$GOOGLE_TOKEN_ENCRYPTION_KEY" | npx wrangler secret put GOOGLE_TOKEN_ENCRYPTION_KEY --config wrangler.jsonc
+
+      - name: Deploy the existing TargetBud1 Worker
+        run: npm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Verify deployed Worker health
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(curl --silent --show-error --fail https://targetbud1.thari6262.workers.dev/health)"
+          echo "$response" | node --input-type=module -e '
+            let raw = "";
+            for await (const chunk of process.stdin) raw += chunk;
+            const health = JSON.parse(raw);
+            if (health.ok !== true || health.ready !== true ||
+                (health.missingSecrets || []).length !== 0) {
+              console.error("Worker health check failed:", health);
+              process.exit(1);
+            }
+            console.log("TargetBud1 Worker is healthy and required secrets are present.");
+          '
