@@ -356,7 +356,7 @@ export async function handleSeoApi(request, env, ctx) {
       const result = await discoverSitemap(body?.domain ?? body?.url);
       return json(result);
     }
-    if (url.pathname === "/api/analyze") {
+    if (url.pathname === "/api/site-crawl") {\n      const result = await crawlTargetBud(body?.url || "https://targetbud.com", request.signal);\n      return json(result);\n    }\n    if (url.pathname === "/api/analyze") {
       const target = parseTarget(body?.url);
       const page = await safeGet(target.toString());
       return json(analyzeHtml(page.html, page.url, page.headers, page.status));
@@ -367,7 +367,7 @@ export async function handleSeoApi(request, env, ctx) {
     const message = error?.name === "TimeoutError" || error?.name === "AbortError"
       ? "The website took too long to respond. Please try again."
       : error.message || "Unable to analyze this website.";
-    const status = /publicly accessible|Only public|standard ports|public HTTP\(S\) domains|website domain|valid domain|complete URL|valid website URL|credentials|redirected too many|HTTP \d+|did not return an HTML|exceeds the analysis size|unsupported URL/i.test(message) ? 400 : 502;
+    const status = /publicly accessible|Only public|standard ports|public HTTP\(S\) domains|website domain|valid domain|complete URL|valid website URL|canonical https|credentials|redirected too many|HTTP \d+|did not return an HTML|exceeds the analysis size|unsupported URL/i.test(message) ? 400 : 502;
     return json({ error: message }, status);
   }
 }
