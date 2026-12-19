@@ -30,38 +30,30 @@ function Brand() {
 }
 
 function Header() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [productsOpen, setProductsOpen] = useState(false);
-  const closeMenu = () => { setMenuOpen(false); setProductsOpen(false); };
   return <header className="header">
     <Brand />
-    <button className="menu" type="button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? "×" : "☰"}</button>
-    <nav className={menuOpen ? "nav-open" : ""} aria-label="Main navigation">
-      <div className="nav-products">
-        <button className="nav-product-trigger" type="button" aria-expanded={productsOpen} onClick={() => setProductsOpen(value => !value)}>Products <span aria-hidden="true">⌄</span></button>
-        {productsOpen && <div className="nav-product-menu">
-          <div className="nav-product-group"><small>SEO WORKSPACE</small><strong>Research, audit and improve</strong><p>Site Audit · Domain Overview · Keywords · Rank Tracking · Competitors · Backlinks</p><a href="https://insights.targetbud.com/" onClick={closeMenu}>Explore SEO workspace <span>↗</span></a></div>
-          <div className="nav-product-group"><small>WEBSITE BUILDER</small><strong>Build your online presence</strong><p>Create and manage a business website with SiteForge.</p><a href="https://site.targetbud.com/" onClick={closeMenu}>Open SiteForge <span>↗</span></a></div>
-          <div className="nav-product-group"><small>FREE TOOLS</small><strong>Quick marketing utilities</strong><p>Social captions, hashtags and marketing ROI calculations.</p><a href="/tools" onClick={closeMenu}>Browse free tools <span>↗</span></a></div>
-        </div>}
-      </div>
-      <a href="/#tools" onClick={closeMenu}>Tools</a>
-      <a href="/#features" onClick={closeMenu}>Features</a>
-      <a href="/tools" onClick={closeMenu}>Free tools</a>
+    <nav aria-label="Main navigation">
+      <a href="/#how-it-works">How it works</a>
+      <a href="/#checks">What we check</a>
+      <a href="/#faq">FAQ</a>
     </nav>
-    <a className="nav-cta" href="https://insights.targetbud.com/">Open SEO Workspace <span>↗</span></a>
+    <a className="nav-cta" href="/#analyze">Run free audit <span>↗</span></a>
   </header>;
 }
 
 function Footer() {
-  return <footer className="footer">
-    <div className="footer-main">
-      <div className="footer-brand"><Brand /><p>Practical SEO tools to understand, improve and grow your search visibility.</p></div>
-      <div><b>Product</b><a href="/#analyze">SEO Analyzer</a><a href="/tools">Free tools</a></div>
-      <div><b>Legal</b><a href="/privacy-policy">Privacy policy</a><a href="/terms">Terms of service</a><a href="/disclaimer">Disclaimer</a><a href="/cookie-policy">Cookie policy</a></div>
-      <div><b>Contact</b><a href="mailto:hello@targetbud.com">hello@targetbud.com</a></div>
+  return <footer className="tb-simple-footer">
+    <div className="tb-simple-footer-inner">
+      <Brand />
+      <p>Free website SEO auditing. Find issues. Improve your website.</p>
+      <div className="tb-simple-footer-links">
+        <span>© {new Date().getFullYear()} TargetBud</span>
+        <a href="/about">About</a>
+        <a href="/contact">Contact</a>
+        <a href="/privacy-policy">Privacy</a>
+        <a href="/terms">Terms</a>
+      </div>
     </div>
-    <div className="footer-bottom"><span>© {new Date().getFullYear()} TargetBud. All rights reserved.</span><span>Make search work harder for your business.</span></div>
   </footer>;
 }
 
@@ -81,6 +73,7 @@ function Home() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState(null);
   const [analysisError, setAnalysisError] = useState("");
+
   const handleAnalyze = async event => {
     event.preventDefault();
     if (!submittedDomain.trim() || isAnalyzing) return;
@@ -90,78 +83,121 @@ function Home() {
     try {
       const entered = submittedDomain.trim();
       const target = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(entered) ? entered : "https://" + entered);
-      if (!["http:", "https:"].includes(target.protocol)) throw new Error("Enter a website using HTTP or HTTPS.");
+      if (!["http:", "https:"].includes(target.protocol)) throw new Error("Enter a public website using HTTP or HTTPS.");
       const response = await fetch("/api/analyze", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ url: target.toString() })
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || "The website could not be analyzed. Please try again.");
+      if (!response.ok) throw new Error(payload.error || "The page could not be analyzed. Please try again.");
       setAnalysisResult(payload);
     } catch (error) {
-      setAnalysisError(error.message || "The website could not be analyzed. Please try again.");
+      setAnalysisError(error.message || "The page could not be analyzed. Please try again.");
     } finally {
       setIsAnalyzing(false);
     }
   };
-  const capabilities = [
-    ["◎", "Site audit", "Find technical and on-page issues that can affect how search engines understand your website."],
-    ["⌕", "Keyword research", "Discover search terms and content opportunities relevant to your audience."],
-    ["◉", "Competitor research", "Review competing websites and identify opportunities to strengthen your search strategy."],
-    ["↗", "Rank tracking", "Keep an eye on keyword positions and visibility trends over time."],
-    ["⛓", "Backlink analysis", "Understand referring domains and the links pointing to your website."],
-    ["✳", "On-page SEO", "Review page elements and get practical recommendations for improvement."]
+
+  const checks = [
+    ["Page title", "Check whether the page has a useful HTML title."],
+    ["Meta description", "Check whether a search description is present."],
+    ["H1 heading", "Review the primary heading structure."],
+    ["Canonical URL", "Check for a canonical link element."],
+    ["Robots directive", "Identify a noindex instruction."],
+    ["Open Graph tags", "Check social sharing title and description."],
+    ["Mobile viewport", "Check for a responsive viewport declaration."],
+    ["Image alt attributes", "Identify images without an alt attribute."],
+    ["Structured data", "Detect JSON-LD structured data."],
+    ["HTML language", "Check whether the document language is declared."]
   ];
-  return <main className="tb-sem-home">
-    <section className="tb-sem-hero">
-      <div className="tb-sem-hero-copy">
-        <span className="tb-sem-eyebrow"><i/> THE SEO WORKSPACE FOR GROWING BUSINESSES</span>
-        <h1>Grow your search visibility. <em>Own your next move.</em></h1>
-        <p>Audit your website, uncover search opportunities and understand what to improve — with practical SEO tools in one workspace.</p>
+
+  return <main className="tb-stage-one">
+    <section className="tb-stage-hero">
+      <div className="tb-stage-hero-copy">
+        <span className="tb-stage-eyebrow"><i /> FREE WEBSITE SEO AUDIT</span>
+        <h1>Find what's holding your website back.</h1>
+        <p>Check a public website page for common technical and on-page SEO issues. Get clear results you can act on.</p>
         <form className="tb-domain-analyze" id="analyze" onSubmit={handleAnalyze} aria-busy={isAnalyzing}>
-          <label htmlFor="tb-domain-input">Enter your website domain</label>
-          <div className="tb-domain-analyze-row"><input id="tb-domain-input" type="text" inputMode="url" autoComplete="url" placeholder="example.com" value={submittedDomain} onChange={event => { setSubmittedDomain(event.target.value); setAnalysisError(""); setAnalysisResult(null); }} required /><button className="button button-primary" type="submit" disabled={isAnalyzing}>{isAnalyzing ? "Analyzing…" : "Analyze"} <span>↗</span></button></div>
-          {isAnalyzing && <p className="tb-analysis-status" role="status">Fetching the page and checking its on-page SEO signals…</p>}
+          <label htmlFor="tb-domain-input">Enter a website URL</label>
+          <div className="tb-domain-analyze-row">
+            <input id="tb-domain-input" type="text" inputMode="url" autoComplete="url" placeholder="https://example.com" value={submittedDomain} onChange={event => { setSubmittedDomain(event.target.value); setAnalysisError(""); setAnalysisResult(null); }} required />
+            <button className="button button-primary" type="submit" disabled={isAnalyzing}>{isAnalyzing ? "Checking…" : "Run free audit"} <span>↗</span></button>
+          </div>
+          <p className="tb-stage-form-note">Free to use · No registration required · Public pages only</p>
+          {isAnalyzing && <p className="tb-analysis-status" role="status">Fetching the page and checking its SEO elements…</p>}
           {analysisError && <div className="tb-analysis-error" role="alert">{analysisError}</div>}
-          {analysisResult && <section className="tb-analysis-results" aria-live="polite" aria-label="SEO analysis results">
-            <div className="tb-analysis-results-head"><div><strong>Page SEO checks</strong><span>{analysisResult.url}</span></div><span>{analysisResult.checks.filter(check => check.status === "good").length} of {analysisResult.checks.length} checks passed</span></div>
-            <div className="tb-analysis-page-details"><div><small>HTTP status</small><b>{analysisResult.page.status}</b></div><div><small>H1 headings</small><b>{analysisResult.page.h1Count}</b></div><div><small>Images</small><b>{analysisResult.page.imageCount}</b></div><div><small>Images missing alt</small><b>{analysisResult.page.imagesWithoutAlt}</b></div></div>
-            <ul className="tb-analysis-checks">{analysisResult.checks.map(check => <li key={check.issueKey}><span className={"tb-check-dot tb-check-" + check.status} aria-hidden="true"/><div><strong>{check.name}</strong><small>{check.detail}</small></div><b>{check.status === "good" ? "Passed" : check.status === "bad" ? "Issue" : "Review"}</b></li>)}</ul>
-            <small className="tb-analysis-disclaimer">This is a single-page diagnostic based on the HTML returned to the crawler, not a Google ranking score or a full-site crawl.</small>
+          {analysisResult && <section className="tb-analysis-results" aria-live="polite" aria-label="SEO audit results">
+            <div className="tb-analysis-results-head">
+              <div><strong>Page SEO results</strong><span>{analysisResult.url}</span></div>
+              <span>{analysisResult.checks.filter(check => check.status === "good").length} of {analysisResult.checks.length} checks passed</span>
+            </div>
+            <div className="tb-analysis-page-details">
+              <div><small>HTTP status</small><b>{analysisResult.page.status}</b></div>
+              <div><small>H1 headings</small><b>{analysisResult.page.h1Count}</b></div>
+              <div><small>Images</small><b>{analysisResult.page.imageCount}</b></div>
+              <div><small>Missing alt</small><b>{analysisResult.page.imagesWithoutAlt}</b></div>
+            </div>
+            <ul className="tb-analysis-checks">{analysisResult.checks.map(check => <li key={check.issueKey || check.name}>
+              <span className={"tb-check-dot tb-check-" + check.status} aria-hidden="true" />
+              <div><strong>{check.name}</strong><small>{check.detail}</small></div>
+              <b>{check.status === "good" ? "Passed" : check.status === "bad" ? "Issue" : "Review"}</b>
+            </li>)}</ul>
+            <small className="tb-analysis-disclaimer">This result checks the URL entered. It is a diagnostic of returned page HTML, not a Google ranking score or a full-site crawl.</small>
           </section>}
         </form>
-        <div className="tb-sem-actions"><a className="button button-quiet" href="#features">Explore features <span>↓</span></a></div>
-        <div className="tb-sem-proof"><span>✓ Practical SEO insights</span><span>✓ Clear recommendations</span><span>✓ Free tools to get started</span></div>
       </div>
-      <div className="tb-sem-visual" aria-label="Illustration of an SEO analytics dashboard">
-        <div className="tb-sem-window">
-          <div className="tb-sem-window-top"><span/><span/><span/><b>TargetBud · SEO Overview</b><small>WORKSPACE PREVIEW</small></div>
-          <div className="tb-sem-window-body">
-            <div className="tb-sem-window-title"><div><small>WEBSITE PERFORMANCE</small><strong>Your SEO, at a glance.</strong></div><span>SEO OVERVIEW</span></div>
-            <div className="tb-sem-metrics"><div><small>Site health</small><b>Audit</b><i>Find issues</i></div><div><small>Keywords</small><b>Research</b><i>Find demand</i></div><div><small>Visibility</small><b>Track</b><i>Measure change</i></div></div>
-            <div className="tb-sem-chart"><div><span>Search visibility</span><b>Understand performance trends</b></div><svg viewBox="0 0 520 120" role="img" aria-label="Illustrative upward trend line"><path d="M0 96 C45 88 55 78 90 84 S145 68 180 72 S230 55 260 61 S315 37 350 48 S405 20 440 30 S485 12 520 8" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/><path d="M0 96 C45 88 55 78 90 84 S145 68 180 72 S230 55 260 61 S315 37 350 48 S405 20 440 30 S485 12 520 8 L520 120 L0 120Z" fill="currentColor" opacity=".08"/></svg><small>Illustrative dashboard preview · not live performance data</small></div>
-          </div>
+      <div className="tb-stage-hero-art" aria-hidden="true">
+        <div className="tb-stage-report">
+          <div className="tb-stage-report-top"><span> TARGETBUD / PAGE AUDIT</span><b>SEO CHECK</b></div>
+          <div className="tb-stage-report-title">Your page. Clearly checked.</div>
+          <div className="tb-stage-report-row"><span>Page title</span><b>✓</b></div>
+          <div className="tb-stage-report-row"><span>Meta description</span><b>✓</b></div>
+          <div className="tb-stage-report-row"><span>Heading structure</span><b>✓</b></div>
+          <div className="tb-stage-report-row"><span>Mobile viewport</span><b>✓</b></div>
+          <div className="tb-stage-report-row"><span>Image alt attributes</span><b>!</b></div>
+          <small>Illustrative report preview</small>
         </div>
-        <div className="tb-sem-float"><b>One workspace.</b><span>Clearer SEO decisions.</span></div>
       </div>
     </section>
-    <section className="tb-sem-trust"><span>BUILT FOR THE WORK THAT MOVES SEARCH PERFORMANCE</span><div><b>Audit</b><i/> <b>Research</b><i/> <b>Analyze</b><i/> <b>Improve</b><i/> <b>Track</b></div></section>
-    <section className="tb-home-tools" id="tools">
-      <div className="tb-home-tools-head"><div><span className="section-kicker">START WITH THE ESSENTIALS</span><h2>Three tools. <em>Clear next steps.</em></h2></div><p>Start with a website audit, then explore keyword positions and backlinks from one SEO workspace.</p></div>
-      <div className="tb-home-tools-grid">
-        <article className="tb-home-tool-card"><span className="tb-home-tool-icon">◎</span><small>TECHNICAL SEO</small><h3>Site Audit</h3><p>Check page SEO, crawlability signals, sitemap discovery and sampled internal links. Run a deeper crawl when your quota is available.</p><a href="https://seo.targetbud.com/#seo-site-audit">Open Site Audit <b>↗</b></a></article>
-        <article className="tb-home-tool-card"><span className="tb-home-tool-icon">⌕</span><small>SEARCH PERFORMANCE</small><h3>Keyword Tracking</h3><p>Set up keyword position tracking and review available ranking history. Search-volume and ranking data depend on a configured provider.</p><a href="https://seo.targetbud.com/?tool=position#seo-suite">Open Keyword Tracking <b>↗</b></a></article>
-        <article className="tb-home-tool-card"><span className="tb-home-tool-icon">⛓</span><small>OFF-PAGE SEO</small><h3>Backlinks</h3><p>Explore backlink and referring-domain monitoring. Provider-backed link metrics appear only when a supported data source is configured.</p><a href="https://seo.targetbud.com/?tool=backlinks#seo-suite">Open Backlink Analysis <b>↗</b></a></article>
+
+    <section className="tb-stage-checks" id="checks">
+      <div className="tb-stage-section-heading">
+        <span className="section-kicker">WHAT THE AUDIT CHECKS</span>
+        <h2>Essential on-page SEO signals.</h2>
+        <p>The current public check inspects the HTML returned for the URL you submit.</p>
       </div>
-      <p className="tb-home-tools-note">Data transparency: TargetBud does not invent keyword volumes, ranking positions or backlink counts when provider data is unavailable.</p>
+      <div className="tb-stage-check-grid">{checks.map(([name, description]) => <article key={name}>
+        <span aria-hidden="true">✓</span><div><h3>{name}</h3><p>{description}</p></div>
+      </article>)}</div>
     </section>
-    <section className="tb-sem-features" id="features">
-      <div className="tb-sem-section-head"><div><span className="section-kicker">ONE SEO TOOLKIT</span><h2>Everything you need to<br/><em>make smarter SEO moves.</em></h2></div><p>Bring the essential parts of search optimization together. Start with a clear view of your website, then focus on the opportunities that matter.</p></div>
-      <div className="tb-sem-feature-grid">{capabilities.map(([icon,title,desc])=><article key={title}><span>{icon}</span><h3>{title}</h3><p>{desc}</p><a href="/#analyze">Explore in SEO Analyzer <b>↗</b></a></article>)}</div>
+
+    <section className="tb-stage-how" id="how-it-works">
+      <div className="tb-stage-section-heading">
+        <span className="section-kicker">HOW IT WORKS</span>
+        <h2>A simple check. Clear next steps.</h2>
+      </div>
+      <div className="tb-stage-steps">
+        <article><b>01</b><h3>Enter your URL</h3><p>Submit a publicly accessible website page.</p></article>
+        <article><b>02</b><h3>Run the audit</h3><p>TargetBud retrieves the page and checks its on-page SEO elements.</p></article>
+        <article><b>03</b><h3>Review the results</h3><p>See which checks passed and which items may need attention.</p></article>
+      </div>
     </section>
-    <section className="tb-sem-workflow"><div><span className="section-kicker">FROM INSIGHT TO ACTION</span><h2>Know what to fix.<br/><em>Know what to do next.</em></h2><p>Turn website checks and search insights into a focused plan. TargetBud helps make SEO easier to understand, so you can spend less time guessing and more time improving.</p><a className="button button-primary" href="/#analyze">Start with SEO Analyzer <span>↗</span></a></div><div className="tb-sem-steps"><article><b>01</b><div><h3>Analyze</h3><p>Review your website and understand its current SEO foundations.</p></div></article><article><b>02</b><div><h3>Discover</h3><p>Explore keywords, competitors and opportunities for growth.</p></div></article><article><b>03</b><div><h3>Improve</h3><p>Prioritize changes and monitor progress over time.</p></div></article></div></section>
-    <section className="tb-sem-bottom"><span className="section-kicker">MAKE YOUR NEXT MOVE COUNT</span><h2>Better SEO starts with<br/><em>a clearer picture.</em></h2><p>Explore the TargetBud SEO workspace and take the next step with confidence.</p><a className="button button-primary" href="/#analyze">Open TargetBud SEO <span>↗</span></a></section>
+
+    <section className="tb-stage-faq" id="faq">
+      <div className="tb-stage-section-heading">
+        <span className="section-kicker">FAQ</span>
+        <h2>Frequently asked questions.</h2>
+      </div>
+      <details><summary>Is the website SEO audit free?</summary><p>Yes. The public page audit is free to use.</p></details>
+      <details><summary>Do I need to create an account?</summary><p>No account is required to run this public page check.</p></details>
+      <details><summary>Does this check my entire website?</summary><p>The current homepage tool checks the URL you submit. It does not claim to crawl every page of your website.</p></details>
+      <details><summary>Does the result affect my Google ranking?</summary><p>No. TargetBud reports technical page signals; it does not change your website or provide a Google ranking score.</p></details>
+    </section>
+    <section className="tb-stage-final-cta">
+      <h2>Start with a clearer view of your page.</h2>
+      <a className="button button-primary" href="/#analyze">Run free SEO audit <span>↗</span></a>
+    </section>
   </main>;
 }
 
