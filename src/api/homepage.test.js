@@ -8,31 +8,31 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const component = await readFile(path.join(root, "../TargetBudHome.jsx"), "utf8");
 const html = await readFile(path.join(root, "../index.html"), "utf8");
 
-test("homepage communicates TargetBud's digital marketing purpose", () => {
-  assert.match(component, /DIGITAL MARKETING, MADE PRACTICAL/);
-  assert.match(component, /Make your next/);
-  assert.match(component, /growth move/);
-  assert.match(html, /Build a website, improve search visibility and explore practical digital marketing tools with TargetBud/);
+test("homepage is focused on the free public website SEO audit", () => {
+  assert.match(component, /Find what's holding your website back/);
+  assert.match(component, /Run free audit/);
+  assert.match(component, /What the audit checks/);
+  assert.match(component, /How it works/);
+  assert.match(html, /Free Website SEO Audit Tool \| TargetBud/);
 });
 
-test("homepage links to the live SEO Analyzer and tools directory", () => {
-  assert.match(component, /https:\/\/seo\.targetbud\.com\//);
-  assert.match(component, /href="\/tools"/);
-  assert.match(component, /Open SEO Analyzer/);
+test("homepage exposes only the Stage 1 audit navigation", () => {
+  assert.match(component, /href="\/#how-it-works"/);
+  assert.match(component, /href="\/#checks"/);
+  assert.match(component, /href="\/#faq"/);
+  assert.doesNotMatch(component, /Open SiteForge|Browser MCP|Keyword Research|Backlink Explorer|Rank Tracking|Coming soon/);
 });
 
-test("homepage labels upcoming tools honestly", () => {
-  assert.match(component, /Coming soon/);
-  assert.match(component, /Coming soon/);
-  assert.match(component, /In the roadmap/);
-  assert.match(component, /status-soon/);
-  assert.match(component, /url \? <a className="card-link"/);
+test("homepage preserves the public page analyzer and describes its scope accurately", () => {
+  assert.match(component, /fetch\("\/api\/analyze"/);
+  assert.match(component, /This result checks the URL you entered/);
+  assert.match(component, /does not claim to crawl every page/);
 });
 
-test("homepage navigation and interactive tool filters have accessible controls", () => {
-  assert.match(component, /aria-label="Main navigation"/);
-  assert.match(component, /aria-expanded=\{menuOpen\}/);
-  assert.match(component, /type="button"/);
+test("footer retains compact legal and contact navigation", () => {
+  assert.match(component, /href="\/privacy-policy"/);
+  assert.match(component, /href="\/terms"/);
+  assert.match(component, /href="\/contact"/);
 });
 
 test("homepage includes responsive and reduced-motion styling", async () => {
