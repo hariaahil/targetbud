@@ -179,7 +179,8 @@ function extractInternalLinks(html, base, limit = 8) {
 function parseRobotsRules(text, agent = "Googlebot") {
   const groups = [];
   let current = null;
-  for (const rawLine of String(text || "").split(/\r?\n/)) {
+  for (const rawLine of String(text || "").split(/\r?
+/)) {
     const line = rawLine.split("#", 1)[0].trim();
     const separator = line.indexOf(":");
     if (!line || separator < 0) continue;
@@ -356,7 +357,11 @@ export async function handleSeoApi(request, env, ctx) {
       const result = await discoverSitemap(body?.domain ?? body?.url);
       return json(result);
     }
-    if (url.pathname === "/api/site-crawl") {\n      const result = await crawlTargetBud(body?.url || "https://targetbud.com", request.signal);\n      return json(result);\n    }\n    if (url.pathname === "/api/analyze") {
+    if (url.pathname === "/api/site-crawl") {
+      const result = await crawlTargetBud(body?.url || "https://targetbud.com", request.signal);
+      return json(result);
+    }
+    if (url.pathname === "/api/analyze") {
       const target = parseTarget(body?.url);
       const page = await safeGet(target.toString());
       return json(analyzeHtml(page.html, page.url, page.headers, page.status));
