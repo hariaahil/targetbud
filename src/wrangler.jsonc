@@ -3,6 +3,16 @@
   "name": "targetbud1",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-10",
+  "keep_vars": true,
+  "secrets": {
+    "required": [
+      "SUPABASE_SERVICE_ROLE_KEY",
+      "GOOGLE_OAUTH_CLIENT_SECRET",
+      "GOOGLE_TOKEN_ENCRYPTION_KEY",
+      "CRON_SECRET",
+      "OPENROUTER_API_KEY"
+    ]
+  },
   "browser": {
     "binding": "BROWSER"
   },
@@ -27,13 +37,11 @@
       }
     }
   ],
-  // Replace the placeholders below with your testing values.
-  // For production, use Cloudflare Worker secrets instead of plain-text vars.
   "vars": {
     "TARGETBUD_ENV": "production",
     "SUPABASE_URL": "https://essqrkverkwwznymhsms.supabase.co",
-    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzc3Fya3Zlcmt3d3pueW1oc21zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MDYyNDIsImV4cCI6MjExMjM4MjI0Mn0.8xPfq5hRRhk_6Gjc3QnMuVEwgrfnTTDcCxGxUtD8xak",
-    "GOOGLE_OAUTH_CLIENT_ID": "66777263443-stcqduc4ag10ma3urhutsf47keg4kmi4.apps.googleusercontent.com",
+    "SUPABASE_ANON_KEY": "PUBLIC_SUPABASE_ANON_KEY_SET_IN_CLOUDFLARE",
+    "GOOGLE_OAUTH_CLIENT_ID": "GOOGLE_OAUTH_CLIENT_ID_SET_IN_CLOUDFLARE",
     "GOOGLE_OAUTH_REDIRECT_URI": "https://insights.targetbud.com/api/seo-google-callback"
   },
   "triggers": {
