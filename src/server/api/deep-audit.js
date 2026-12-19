@@ -92,7 +92,7 @@ function schemaDiagnostics(html){
   return {nodes,syntaxErrors:errors,knownTypeNodes:nodes.filter(n=>n.knownType).length,missingRequired:nodes.flatMap(n=>n.missingRequired.map(property=>({type:n.type,property})))};
 }
 export function extractBrowserRunHtml(payload) {
-  if (typeof payload === "string" && /<(?:!doctype\\s+html|html|head|body)\\b/i.test(payload)) return payload;
+  if (typeof payload === "string" && /<(?:!doctype\s+html|html|head|body)\b/i.test(payload)) return payload;
   if (!payload || typeof payload !== "object") return null;
   const candidates = [
     payload.html,
@@ -105,7 +105,7 @@ export function extractBrowserRunHtml(payload) {
     payload.data?.result
   ];
   return candidates.find(value => typeof value === "string" &&
-    /<(?:!doctype\\s+html|html|head|body)\\b/i.test(value)) || null;
+    /<(?:!doctype\s+html|html|head|body)\b/i.test(value)) || null;
 }
 
 async function renderWithBrowserRun(env, url) {
