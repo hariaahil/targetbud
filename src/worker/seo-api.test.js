@@ -89,7 +89,7 @@ test("page analyzer reports HTML 404 status instead of rejecting the page", asyn
 test("technical audit checks Googlebot robots rules and avoids duplicate HTTP status", async t => {
   t.mock.method(globalThis, "fetch", async input => {
     const url = new URL(String(input));
-    if (url.pathname === "/robots.txt") return new Response("User-agent: *\\nDisallow: /blocked", { status: 200, headers: { "content-type": "text/plain" } });
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *\nDisallow: /blocked", { status: 200, headers: { "content-type": "text/plain" } });
     if (url.pathname === "/sitemap.xml") return new Response('<?xml version="1.0"?><urlset><url><loc>https://example.com/</loc></url></urlset>', { status: 200, headers: { "content-type": "application/xml" } });
     if (url.pathname === "/blocked") return new Response("not found", { status: 404, headers: { "content-type": "text/plain" } });
     return new Response('<html><head><title>Example Home</title></head><body><a href="/blocked">Blocked</a></body></html>', { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
