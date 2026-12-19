@@ -22,7 +22,8 @@ test("homepage links to the live SEO Analyzer and tools directory", () => {
 });
 
 test("homepage lists only tools available in production", () => {
-  assert.equal((component.match(/Available now/g) || []).length, 3);
+  const toolCatalog = component.slice(component.indexOf("const tools = ["), component.indexOf("const posts = ["));
+  assert.equal((toolCatalog.match(/"Available now"/g) || []).length, 3);
   assert.doesNotMatch(component, /Coming soon/);
   assert.doesNotMatch(component, /Keyword Research|Competitor Analysis|Backlink Explorer|Rank Tracking/);
   assert.match(component, /In the roadmap/);
