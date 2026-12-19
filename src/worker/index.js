@@ -89,6 +89,8 @@ export default {
       const missing = [];
       if (!env.SUPABASE_SERVICE_ROLE_KEY) missing.push("SUPABASE_SERVICE_ROLE_KEY");
       if (!env.CRON_SECRET) missing.push("CRON_SECRET");
+      if (!env.GOOGLE_OAUTH_CLIENT_SECRET) missing.push("GOOGLE_OAUTH_CLIENT_SECRET");
+      if (!env.GOOGLE_TOKEN_ENCRYPTION_KEY) missing.push("GOOGLE_TOKEN_ENCRYPTION_KEY");
       return json({
         ok: true,
         ready: missing.length === 0,
