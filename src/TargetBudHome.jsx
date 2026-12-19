@@ -40,6 +40,9 @@ function Home() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState(null);
   const [analysisError, setAnalysisError] = useState("");
+  const [isDiscoveringSitemap, setIsDiscoveringSitemap] = useState(false);
+  const [sitemapResult, setSitemapResult] = useState(null);
+  const [sitemapError, setSitemapError] = useState("");
 
   const handleAnalyze = async event => {
     event.preventDefault();
@@ -73,6 +76,27 @@ function Home() {
     }
   };
 
+  const handleSitemapDiscovery = async () => {
+    if (!submittedDomain.trim() || isDiscoveringSitemap) return;
+    setIsDiscoveringSitemap(true);
+    setSitemapError("");
+    setSitemapResult(null);
+    try {
+      const response = await fetch("/api/sitemap-discovery", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ domain: submittedDomain.trim() })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "Sitemap discovery failed. Please try again.");
+      setSitemapResult(payload);
+    } catch (error) {
+      setSitemapError(error.message || "Sitemap discovery failed. Please try again.");
+    } finally {
+      setIsDiscoveringSitemap(false);
+    }
+  };
+
   const checks = [
     ["Page title", "Check whether the page has a useful HTML title."],
     ["Meta description", "Check whether a search description is present."],
@@ -99,6 +123,16 @@ function Home() {
             <button className="button button-primary" type="submit" disabled={isAnalyzing}>{isAnalyzing ? "Checking…" : "Run free audit"} <span>↗</span></button>
           </div>
           <p className="tb-stage-form-note">Free to use · No registration required · Public pages only</p>
+          <button className="tb-sitemap-button" type="button" onClick={handleSitemapDiscovery} disabled={!submittedDomain.trim() || isDiscoveringSitemap}>{isDiscoveringSitemap ? "Discovering sitemap…" : "Discover sitemap URLs"}</button>
+          {isDiscoveringSitemap && <p className="tb-analysis-status" role="status">Checking robots.txt and sitemap files. This runs only when you request it.</p>}
+          {sitemapError && <div className="tb-analysis-error" role="alert">{sitemapError}</div>}
+          {sitemapResult && <section className="tb-sitemap-results" aria-live="polite">
+            <div className="tb-sitemap-results-heading"><div><span className="section-kicker">SITEMAP DISCOVERY</span><h2>{sitemapResult.totalUrls.toLocaleString()} URLs discovered</h2><p>{sitemapResult.domain} · {sitemapResult.sitemapSources.length} sitemap documents checked</p></div><span className="tb-sitemap-count">{sitemapResult.robots?.found ? "robots.txt found" : "robots.txt not found"}</span></div>
+            <div className="tb-sitemap-sources"><h3>Sitemap sources</h3>{sitemapResult.sitemapSources.map((source, index) => <div className="tb-sitemap-source" key={source.url + index}><span>{source.type}</span><a href={source.url} target="_blank" rel="noreferrer">{source.url}</a><small>HTTP {source.status} · {source.discoveredUrls} URLs</small></div>)}</div>
+            {sitemapResult.errors.length > 0 && <div className="tb-sitemap-errors"><h3>Discovery notes</h3>{sitemapResult.errors.map((item, index) => <p key={item.source + index}>{item.source}: {item.message}</p>)}</div>}
+            <details className="tb-sitemap-url-list" open><summary>Discovered URLs ({sitemapResult.totalUrls.toLocaleString()})</summary><ol>{sitemapResult.urls.map((url, index) => <li key={url}><a href={url} target="_blank" rel="noreferrer">{url}</a></li>)}</ol></details>
+            {sitemapResult.limits?.truncated && <p className="tb-sitemap-truncated">Discovery stopped at a safety limit. The URL list may be incomplete.</p>}
+          </section> }
           {isAnalyzing && <p className="tb-analysis-status" role="status">Fetching the page and checking its SEO elements…</p>}
           {analysisError && <div className="tb-analysis-error" role="alert">{analysisError}</div>}
 
