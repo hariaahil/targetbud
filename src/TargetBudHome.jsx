@@ -101,6 +101,33 @@ function Home() {
     }
   };
 
+  const handleSiteCrawl = async () => {
+    if (isCrawling) return;
+    const controller = new AbortController();
+    setCrawlController(controller);
+    setIsCrawling(true);
+    setCrawlError("");
+    setCrawlResult(null);
+    try {
+      const response = await fetch("/api/site-crawl", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url: "https://targetbud.com/" }),
+        signal: controller.signal
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "The site crawl could not be completed.");
+      setCrawlResult(payload);
+    } catch (error) {
+      setCrawlError(error.name === "AbortError"
+        ? "Crawl cancelled. No further pages will be requested."
+        : error.message || "The site crawl could not be completed.");
+    } finally {
+      setIsCrawling(false);
+      setCrawlController(null);
+    }
+  };
+
   const checks = [
     ["Page title", "Check whether the page has a useful HTML title."],
     ["Meta description", "Check whether a search description is present."],
