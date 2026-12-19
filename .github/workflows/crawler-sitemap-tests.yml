@@ -1,8 +1,8 @@
-name: Crawler sitemap tests
+name: Crawler URL discovery tests
 on:
   push:
     branches:
-      - feature/crawler-sitemap-step-1
+      - feature/crawler-url-discovery-step-2
     paths:
       - 'src/server/api/deep-audit.js'
       - 'src/server/api/deep-audit.sitemap.test.js'
@@ -13,7 +13,7 @@ on:
       - 'src/server/api/deep-audit.sitemap.test.js'
       - '.github/workflows/crawler-sitemap-tests.yml'
 jobs:
-  sitemap-tests:
+  crawler-url-tests:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -23,5 +23,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Run sitemap parser tests
+      - name: Run crawler URL discovery tests
         run: node --test server/api/deep-audit.sitemap.test.js
