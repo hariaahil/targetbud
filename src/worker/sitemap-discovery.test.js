@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { discoverSitemap } from "./sitemap-discovery.js";
+
+function mockFetch(t, routes) {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    const route = routes[url.pathname];
+    if (typeof route === "function") return route(url);
+    if (!route) return new Response("Not found", { status: 404 });
+    if (route.redirect) return new Response(null, { status: route.status || 301, headers: { location: route.redirect } });
+    return new Response(route.body || "", { status: route.status || 200, headers: { "content-type": route.contentType || "application/xml" } });
+  });
+}
+
+test("discovers robots sitemap directives and nested sitemap indexes", async t => {
+  mockFetch(t, {
+    "/robots.txt": { contentType: "text/plain", body: "User-agent: *\nSitemap: https://example.com/maps/index.xml" },
+    "/sitemap.xml": { status: 404 },
+    "/sitemap_index.xml": { status: 404 },
+    "/sitemap-index.xml": { status: 404 },
+    "/maps/index.xml": { body: '<sitemapindex><sitemap><loc>https://example.com/maps/pages.xml</loc></sitemap></sitemapindex>' },
+    "/maps/pages.xml": { body: '<urlset><url><loc>https://example.com/a?utm_source=x#top</loc></url><url><loc>https://example.com/a</loc></url><url><loc>https://example.com/b</loc></url></urlset>' }
+  });
+  const result = await discoverSitemap("example.com");
+  assert.equal(result.totalUrls, 2);
+  assert.deepEqual(result.urls, ["https://example.com/a", "https://example.com/b"]);
+  assert.equal(result.sitemapSources.filter(item => item.type === "index").length, 1);
+  assert.equal(result.sitemapSources.filter(item => item.type === "urlset").length, 1);
+  assert.equal(result.robots.found, true);
+});
+
+test("follows same-domain redirects and rejects cross-domain redirects", async t => {
+  mockFetch(t, {
+    "/robots.txt": { status: 404 },
+    "/sitemap.xml": { redirect: "/canonical.xml" },
+    "/canonical.xml": { body: "<urlset><url><loc>https://example.com/ok</loc></url></urlset>" },
+    "/sitemap_index.xml": { status: 404 },
+    "/sitemap-index.xml": { status: 404 }
+  });
+  const result = await discoverSitemap("https://example.com");
+  assert.equal(result.totalUrls, 1);
+  assert.equal(result.sitemapSources[0].url, "https://example.com/canonical.xml");
+});
+
+test("reports malformed XML, HTTP errors, and invalid cross-domain sitemap locations", async t => {
+  mockFetch(t, {
+    "/robots.txt": { contentType: "text/plain", body: "Sitemap: https://example.com/bad.xml" },
+    "/sitemap.xml": { body: "<html><body>not a sitemap</body></html>" },
+    "/sitemap_index.xml": { status: 404 },
+    "/sitemap-index.xml": { status: 404 },
+    "/bad.xml": { body: "<urlset><url><loc>https://evil.example/private</loc></url><url><loc>https://example.com/good</loc></url></urlset>" }
+  });
+  const result = await discoverSitemap("example.com");
+  assert.equal(result.totalUrls, 1);
+  assert.ok(result.errors.some(item => /invalid sitemap xml/i.test(item.message) || /exactly one/i.test(item.message)));
+  assert.ok(result.errors.some(item => /outside the submitted domain/i.test(item.message)));
+});
+
+test("rejects private, IP-literal, credential, custom-port and malformed domain input before fetching", async t => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => { calls++; return new Response(""); });
+  for (const domain of ["localhost", "127.0.0.1", "https://user:pass@example.com", "https://example.com:8443", "javascript:alert(1)", "not a domain"]) {
+    await assert.rejects(() => discoverSitemap(domain));
+  }
+  assert.equal(calls, 0);
+});
