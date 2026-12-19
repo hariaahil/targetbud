@@ -78,6 +78,33 @@ function attr(tag,key){const m=[...tag.matchAll(/([a-z:-]+)\s*=\s*(?:"([^"]*)"|'
 function title(html){return (html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim()}
 function meta(html,name){for(const t of html.match(/<meta\b[^>]*>/gi)||[])if(attr(t,"name").toLowerCase()===name)return attr(t,"content");return ""}
 function links(html,base){const out=new Set();for(const m of html.matchAll(/<a\b[^>]*href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>/gi)){try{const u=new URL(m[1]||m[2]||m[3],base);if(["http:","https:"].includes(u.protocol)){u.hash="";out.add(u.toString())}}catch{}}return [...out]}
+const TRACKING_QUERY_PARAM = /^(?:utm_.+|gclid|dclid|fbclid|msclkid|mc_cid|mc_eid|_ga)$/i;
+const NON_PAGE_EXTENSION = /\.(?:avif|bmp|css|csv|eot|gif|ico|jpe?g|js|map|mp3|mp4|mpeg|ogg|ogv|otf|pdf|png|pptx?|rar|rss|svg|tar|tiff?|ttf|webm|webp|woff2?|xlsx?|zip)$/i;
+
+export function normalizeCrawlUrl(raw, baseUrl, expectedOrigin) {
+  try {
+    const url = new URL(raw, baseUrl);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
+        (url.port && !((url.protocol === "http:" && url.port === "80") || (url.protocol === "https:" && url.port === "443"))) ||
+        url.origin !== expectedOrigin) return null;
+    url.hash = "";
+    const retained = [...url.searchParams.entries()].filter(([key]) => !TRACKING_QUERY_PARAM.test(key));
+    url.search = "";
+    for (const [key, value] of retained) url.searchParams.append(key, value);
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+export function isLikelyPageUrl(raw) {
+  try {
+    const url = new URL(raw);
+    return !NON_PAGE_EXTENSION.test(url.pathname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
 export function decodeSitemapXml(value) {
   return String(value ?? "")
     .replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
@@ -318,7 +345,7 @@ export default async function handler(req,res,env={}){
     const pageLimit=[8,15,25].includes(requestedLimit)?Math.min(requestedLimit,MAX_PAGES):8;
     const maxDepth=[1,2,3].includes(requestedDepth)?Math.min(requestedDepth,MAX_DEPTH):1;
     const seen=new Set([root.url]),queue=[];
-    const enqueue=(url,depth)=>{try{const u=new URL(url);if(u.origin!==base.origin||depth>maxDepth||seen.has(u.toString())||queue.length+pages.length>=pageLimit)return;seen.add(u.toString());queue.push({url:u.toString(),depth})}catch{}};
+    const enqueue=(url,depth)=>{const normalized=normalizeCrawlUrl(url,base.origin,base.origin);if(!normalized||!isLikelyPageUrl(normalized)||depth>maxDepth||seen.has(normalized)||queue.length+pages.length>=pageLimit)return;seen.add(normalized);queue.push({url:normalized,depth})};
     const pages=[rootPage],failures=[];
     for(const url of sitemapPages)enqueue(url,1);
     for(const url of rootPage.links)enqueue(url,1);
