@@ -166,5 +166,5 @@ test("website crawl API requires a sitemap URL array", async () => {
   const response = await handleSeoApi(new Request("https://targetbud.com/api/website-crawl", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ domain: "example.com" })
   }), env());
-  assert.equal(response.status, 429);
+  assert.equal(response.status, 400);
 });
