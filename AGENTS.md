@@ -123,3 +123,14 @@ The connected **TargetBud Browser MCP** is an approved, available project tool. 
 - Informational notices (such as absent pagination hints, optional social tags, recommended text lengths, and hreflang absence where variants are not established) and unavailable measurements (such as PageSpeed not configured) must not reduce Site Health.
 - Keep evidence and affected URL counts attached to issue records. Distinguish sampled checks, crawl limits, unsupported checks, and measured failures.
 - Test scoring, robots rules, sitemap discovery, and the live production crawl after every audit-engine change.
+
+## 12. Public website scope — Stage 1 only
+
+- The public marketing website at `https://targetbud.com/` is Stage 1: a free public website crawler and SEO audit.
+- Keep the homepage focused on the audit's primary action, the checks it actually performs, a short how-it-works explanation, a concise FAQ, and a compact footer.
+- Do not promote or link from the public homepage to SiteForge, Browser MCP, marketing utilities, keyword research, rank tracking, backlink tools, competitor tools, or other future products.
+- Do not advertise roadmap or coming-soon products on the public homepage.
+- Preserve the separate `insights.targetbud.com` application and its code; public homepage simplification must not delete or silently disable that separate product.
+- Do not claim a full-site crawl when the homepage action only runs the single-page analyzer. State the scope accurately until the multi-page crawler is connected and verified end-to-end.
+- Keep About, Contact, Privacy and Terms pages reachable. Keep the sitemap limited to real, reachable public pages; never include redirected tool routes, API endpoints, temporary reports, or separate subdomains.
+- Keep the public audit free and usable without login. Preserve public-only scanning and the existing request/rate/SSRF protections.
