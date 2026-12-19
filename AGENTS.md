@@ -123,3 +123,12 @@ The connected **TargetBud Browser MCP** is an approved, available project tool. 
 - Informational notices (such as absent pagination hints, optional social tags, recommended text lengths, and hreflang absence where variants are not established) and unavailable measurements (such as PageSpeed not configured) must not reduce Site Health.
 - Keep evidence and affected URL counts attached to issue records. Distinguish sampled checks, crawl limits, unsupported checks, and measured failures.
 - Test scoring, robots rules, sitemap discovery, and the live production crawl after every audit-engine change.
+
+## 12. Verified production launch scope
+
+- The marketing site advertises only the live SEO Analyzer, Caption & Hashtag Generator, and Marketing ROI Calculator.
+- The Insights sidebar exposes Projects, Dashboard, Site Audit, and On-page tools only.
+- On-page tools are limited to the verified Content Optimizer and Local SEO checklist.
+- Keep first-party audit history and connected Google Analytics / Search Console reporting; show only real connected data.
+- Keep provider-dependent keyword research, rank tracking, competitor research, backlinks, Google Business Profile, scheduled email reports, and agency features hidden until their full production workflows are configured and verified.
+- Never store server-side secrets in wrangler.jsonc or other tracked config. Bind them as Cloudflare Worker secrets from the approved production deployment workflow. Public client identifiers and Supabase anon keys may remain public configuration.
