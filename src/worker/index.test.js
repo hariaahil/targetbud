@@ -75,10 +75,15 @@ test("migrated API routes reject non-POST methods with a method error", async ()
   assert.equal((await response.json()).error, "Method not allowed.");
 });
 
-test("health endpoint is available without static assets", async () => {
-  const response = await worker.fetch(request("targetbud.com", "/health", "application/json"), {});
+test("health endpoint does not require a cron secret", async () => {
+  const response = await worker.fetch(request("targetbud.com", "/health", "application/json"), {
+    SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key"
+  });
+  const body = await response.json();
   assert.equal(response.status, 200);
-  assert.equal((await response.json()).ok, true);
+  assert.equal(body.ok, true);
+  assert.equal(body.ready, true);
+  assert.deepEqual(body.missingSecrets, []);
 });
 
 test("unknown hosts are rejected", async () => {

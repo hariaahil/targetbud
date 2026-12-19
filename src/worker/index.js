@@ -88,7 +88,6 @@ export default {
       }
       const missing = [];
       if (!env.SUPABASE_SERVICE_ROLE_KEY) missing.push("SUPABASE_SERVICE_ROLE_KEY");
-      if (!env.CRON_SECRET) missing.push("CRON_SECRET");
       return json({
         ok: true,
         ready: missing.length === 0,
@@ -141,23 +140,5 @@ export default {
       statusText: response.statusText,
       headers
     });
-  },
-
-  async scheduled(controller, env, ctx) {
-    if (!env.CRON_SECRET || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return;
-    const headers = { authorization: "Bearer " + env.CRON_SECRET };
-    let request = null;
-    if (controller.cron === "*/5 * * * *") {
-      request = new Request("https://seo.targetbud.com/api/seo-crawl-worker", {
-        method: "POST",
-        headers: { ...headers, "content-type": "application/json" },
-        body: "{}"
-      });
-    } else if (controller.cron === "0 2 * * *") {
-      request = new Request("https://seo.targetbud.com/api/seo-tracking", { headers });
-    } else if (controller.cron === "0 3 * * *") {
-      request = new Request("https://seo.targetbud.com/api/seo-report-delivery", { headers });
-    }
-    if (request) ctx.waitUntil(handleSeoApi(request, env, ctx));
   }
 };
