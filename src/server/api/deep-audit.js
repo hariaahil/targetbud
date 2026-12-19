@@ -78,6 +78,45 @@ function attr(tag,key){const m=[...tag.matchAll(/([a-z:-]+)\s*=\s*(?:"([^"]*)"|'
 function title(html){return (html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim()}
 function meta(html,name){for(const t of html.match(/<meta\b[^>]*>/gi)||[])if(attr(t,"name").toLowerCase()===name)return attr(t,"content");return ""}
 function links(html,base){const out=new Set();for(const m of html.matchAll(/<a\b[^>]*href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>/gi)){try{const u=new URL(m[1]||m[2]||m[3],base);if(["http:","https:"].includes(u.protocol)){u.hash="";out.add(u.toString())}}catch{}}return [...out]}
+export function decodeSitemapXml(value) {
+  return String(value ?? "")
+    .replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"').replace(/&apos;/gi, "'")
+    .replace(/&#(\d+);/g, (_, n) => {
+      const code = Number(n);
+      return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : "";
+    })
+    .replace(/&#x([\da-f]+);/gi, (_, n) => {
+      const code = parseInt(n, 16);
+      return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : "";
+    }).trim();
+}
+
+export function parseSitemapDocument(xml, sitemapUrl, expectedOrigin) {
+  const source = String(xml ?? "").replace(/^\uFEFF/, "").trim();
+  const isIndex = /<(?:[\w.-]+:)?sitemapindex\b/i.test(source);
+  const isUrlSet = /<(?:[\w.-]+:)?urlset\b/i.test(source);
+  if (isIndex === isUrlSet) return { type: "invalid", locations: [], invalidCount: 0 };
+  const locations = [];
+  let invalidCount = 0;
+  const locPattern = /<(?:[\w.-]+:)?loc\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?loc\s*>/gi;
+  for (const match of source.matchAll(locPattern)) {
+    const raw = decodeSitemapXml(match[1].replace(/<[^>]+>/g, "").trim());
+    try {
+      const target = new URL(raw, sitemapUrl);
+      if (!["http:", "https:"].includes(target.protocol) || target.username || target.password ||
+          (target.port && !((target.protocol === "http:" && target.port === "80") || (target.protocol === "https:" && target.port === "443"))) ||
+          target.origin !== expectedOrigin) {
+        invalidCount++;
+        continue;
+      }
+      target.hash = "";
+      locations.push(target.toString());
+    } catch { invalidCount++; }
+  }
+  return { type: isIndex ? "index" : "urlset", locations: [...new Set(locations)], invalidCount };
+}
+
 function schemaDiagnostics(html){
   const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(m=>/application\/ld\+json/i.test(m[1]));
   const required={
@@ -264,16 +303,13 @@ export default async function handler(req,res,env={}){
       const sitemapKey=sitemapUrl.toString();if(sitemapSeen.has(sitemapKey))continue;sitemapSeen.add(sitemapKey);sitemapDocumentsChecked++;
       const sitemapResponse=await safeGet(sitemapKey).catch(()=>null);
       if(!sitemapResponse||sitemapResponse.status<200||sitemapResponse.status>=300){sitemapFailedDocuments++;continue}
-      const isSitemapIndex=/<sitemapindex\b/i.test(sitemapResponse.body),isUrlSet=/<urlset\b/i.test(sitemapResponse.body);
-      if(!isSitemapIndex&&!isUrlSet){sitemapFailedDocuments++;continue}
+      const parsedSitemap=parseSitemapDocument(sitemapResponse.body,sitemapKey,base.origin);
+      if(parsedSitemap.type==="invalid"){sitemapFailedDocuments++;continue}
       sitemapValidDocuments++;
-      for(const match of sitemapResponse.body.matchAll(/<loc\b[^>]*>([\s\S]*?)<\/loc>/gi)){
-        const loc=match[1].replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").trim();
-        try{
-          const target=new URL(loc,sitemapKey);if(target.origin!==base.origin||!["http:","https:"].includes(target.protocol))continue;target.hash="";
-          if(isSitemapIndex){if(!sitemapSeen.has(target.toString())&&sitemapQueue.length<20)sitemapQueue.push(target.toString());}
-          else sitemapPages.add(target.toString());
-        }catch{}
+      for(const location of parsedSitemap.locations){
+        if(parsedSitemap.type==="index"){
+          if(!sitemapSeen.has(location)&&sitemapQueue.length<20)sitemapQueue.push(location);
+        }else sitemapPages.add(location);
         if(sitemapPages.size>=5000)break;
       }
     }

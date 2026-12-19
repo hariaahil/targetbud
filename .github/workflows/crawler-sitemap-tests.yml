@@ -1,0 +1,27 @@
+name: Crawler sitemap tests
+on:
+  push:
+    branches:
+      - feature/crawler-sitemap-step-1
+    paths:
+      - 'src/server/api/deep-audit.js'
+      - 'src/server/api/deep-audit.sitemap.test.js'
+      - '.github/workflows/crawler-sitemap-tests.yml'
+  pull_request:
+    paths:
+      - 'src/server/api/deep-audit.js'
+      - 'src/server/api/deep-audit.sitemap.test.js'
+      - '.github/workflows/crawler-sitemap-tests.yml'
+jobs:
+  sitemap-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run sitemap parser tests
+        run: node --test server/api/deep-audit.sitemap.test.js
