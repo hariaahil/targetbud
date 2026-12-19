@@ -17,13 +17,14 @@ test("crawls sitemap seeds and same-origin links, extracts canonical and reports
   mockFetch(t, {
     "/": { body: '<html><head><title>Home</title></head><body><a href="/about">About</a></body></html>' },
     "/about": { body: '<html><head><title>About</title><link rel="canonical" href="/canonical-about"></head><body></body></html>' },
-    "/canonical-about": { body: '<html><head><title>Canonical</title></head><body></body></html>' }
+    "/canonical-about": { body: '<html><head><title>Canonical</title><link rel="canonical" href="/canonical-about"></head><body></body></html>' }
   });
   const result = await crawlWebsite("https://example.com", ["https://example.com/about", "https://example.com/private"]);
   assert.equal(result.summary.totalPages, 3);
   assert.equal(result.summary.blockedByRobots, 1);
   assert.equal(result.pages.find(page => page.requestedUrl.endsWith("/about")).canonical, "https://example.com/canonical-about");
   assert.equal(result.pages.some(page => page.requestedUrl.endsWith("/canonical-about")), true);
+  assert.equal(result.summary.duplicateCanonical, 1);
 });
 
 test("rejects cross-origin seed URLs and redirects", async t => {
