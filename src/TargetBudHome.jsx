@@ -2,28 +2,6 @@ import React, { useEffect, useState } from "react";
 import { trackPageView } from "./src/targetbud-analytics.js";
 import "./targetbud-home.css";
 import "./targetbud-home-completion.css";
-import QuickMarketingTools from "./src/QuickMarketingTools.jsx";
-
-const SEO = "/#analyze";
-const SITEFORGE = "https://site.targetbud.com/";
-const BROWSER_MCP = "https://browsermcp.targetbud.com/mcp";
-const tools = [
-  ["SEO Analyzer", "SEO", "Audit your pages, find technical issues and get a clear list of improvements.", "◎", "Available now", SEO],
-  ["Keyword Research", "SEO", "Explore keyword ideas and understand what people are searching for.", "⌕", "Inside SEO Analyzer", SEO],
-  ["Competitor Analysis", "SEO", "Compare search visibility and uncover opportunities to improve.", "◉", "Inside SEO Analyzer", SEO],
-  ["Backlink Explorer", "SEO", "Review backlink and referring-domain insights where data is available.", "↗", "Inside SEO Analyzer", SEO],
-  ["Rank Tracking", "SEO", "Monitor tracked keywords and review search-result history where enabled.", "↗", "Inside SEO Analyzer", SEO],
-  ["Caption & Hashtag Generator", "Social", "Create editable social captions and topic-based hashtags for popular platforms.", "✳", "Available now", "/tools/social-caption-generator"],
-  ["Marketing ROI Calculator", "Analytics", "Calculate CTR, CPC, conversion rate, ROAS and campaign ROI instantly.", "↗", "Available now", "/tools/marketing-roi-calculator"],
-  ["AI Content Tools", "Content", "Plan useful content and turn research into a practical content workflow.", "✳", "Coming soon", null],
-  ["Social Media Management", "Social", "Organize publishing workflows and manage social channels.", "◉", "Coming soon", null],
-  ["Email Marketing", "Marketing", "Plan campaigns and improve the way you communicate with customers.", "✉", "Coming soon", null]
-];
-const posts = [
-  ["SEO BASICS", "A practical website SEO audit checklist", "The key things to review before you publish or improve a page.", "6 min read"],
-  ["TECHNICAL SEO", "Titles, descriptions and canonical URLs", "Understand the page signals that help search engines interpret your content.", "5 min read"],
-  ["CONTENT", "Create content around search intent", "Start with what your audience needs, then build content that answers it.", "7 min read"]
-];
 
 function Brand() {
   return <a className="brand" href="/" aria-label="TargetBud home"><img className="brand-logo" src="/favicon.svg" alt="" width="36" height="36" /><span>Target<span className="brand-accent">Bud</span></span></a>;
@@ -55,17 +33,6 @@ function Footer() {
       </div>
     </div>
   </footer>;
-}
-
-function ToolCard({ tool }) {
-  const [name, category, description, icon, status, url] = tool;
-  return <article className="tool-card">
-    <div className="tool-card-top"><span className="tool-icon" aria-hidden="true">{icon}</span><span className={"tool-status " + (url ? "status-live" : "status-soon")}>{status}</span></div>
-    <span className="tool-category">{category}</span>
-    <h3>{name}</h3>
-    <p>{description}</p>
-    {url ? <a className="card-link" href={url} {...(url.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>Open tool <span>↗</span></a> : <span className="card-coming">In the roadmap</span>}
-  </article>;
 }
 
 function Home() {
@@ -201,64 +168,17 @@ function Home() {
   </main>;
 }
 
-function BrowserMcpPage() {
-  const [copied, setCopied] = useState(false);
-  const copyEndpoint = async () => {
-    try {
-      await navigator.clipboard.writeText(BROWSER_MCP);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setCopied(false);
-    }
-  };
-  return <main className="inner-page browser-mcp-page">
-    <div className="section-kicker">TARGETBUD BROWSER MCP · PUBLIC PREVIEW</div>
-    <h1>Give your AI assistant<br /><em>a browser to work with.</em></h1>
-    <p className="inner-lead">TargetBud Browser MCP connects compatible AI clients to a controlled browser session, so they can open public websites, inspect page content and perform supported interactions.</p>
-    <section className="mcp-endpoint-card">
-      <div><span className="mcp-label">REMOTE MCP ENDPOINT</span><code>{BROWSER_MCP}</code></div>
-      <button className="button button-primary mcp-copy-button" type="button" onClick={copyEndpoint}>{copied ? "Endpoint copied" : "Copy endpoint"} <span aria-hidden="true">{copied ? "✓" : "↗"}</span></button>
-    </section>
-    <div className="mcp-feature-grid">
-      <article><span>01</span><h2>Browse public pages</h2><p>Navigate to public HTTP and HTTPS websites and inspect their visible content.</p></article>
-      <article><span>02</span><h2>Understand page structure</h2><p>Capture page snapshots and screenshots to help an AI assistant reason about what is on screen.</p></article>
-      <article><span>03</span><h2>Interact within limits</h2><p>Use supported click, fill and keyboard actions on permitted public pages.</p></article>
-    </div>
-    <section className="mcp-safety">
-      <h2>Built with clear safety boundaries.</h2>
-      <p>Public Preview is intended for public website research and QA. It blocks private or local network destinations and sensitive workflows. It does not support logging in, entering sensitive credentials, making payments, publishing content, sending messages or deleting data. Availability is subject to service quotas and fair-use limits.</p>
-      <a className="inline-link" href="/contact">Questions about connecting? Contact us <span>→</span></a>
-    </section>
-    <a className="mcp-back-link" href="/">← Back to TargetBud</a>
-  </main>;
-}
-
-function Tools() {
-  const liveTools = tools.filter(tool => tool[4] === "Available now");
-  return <main className="inner-page">
-    <div className="section-kicker">TARGETBUD FREE TOOLS</div>
-    <h1>Practical tools for<br/><em>better marketing.</em></h1>
-    <p className="inner-lead">Start with a task and use a focused tool to take the next step.</p>
-    <div className="tools-grid">{liveTools.map(tool => <ToolCard key={tool[0]} tool={tool}/>)}</div>
-  </main>;
-}
-
-function Blog() {
-  return <main className="inner-page"><div className="section-kicker">THE TARGETBUD JOURNAL</div><h1>Learn what helps<br /><em>you grow.</em></h1><p className="inner-lead">Practical guides about SEO, websites and digital marketing.</p>{posts.map((post, index) => <article className="blog-row" key={post[1]}><span>0{index + 1} · {post[0]} · {post[3]}</span><h2>{post[1]}</h2><p>{post[2]}</p></article>)}</main>;
-}
-
 const legal = {
   about: ["ABOUT TARGETBUD", "Digital marketing, made more accessible.", "TargetBud brings practical digital marketing tools together in one place. Our goal is to make useful workflows easier to discover and use, whether you're improving a website, learning SEO or building your online presence.", [["Our approach", "We focus on clear, useful tools that help people understand a task and take the next step. We introduce products progressively and improve them based on real use."], ["Free to use", "TargetBud tools are free to use for now. We aim to keep the experience accessible while growing a sustainable platform."], ["A growing platform", "SEO Analyzer is our first product. More digital marketing tools will be added over time, each with a clear purpose and a direct path to its workspace."]]],
-  "privacy-policy": ["LEGAL", "Privacy policy.", "This policy explains how TargetBud may handle information when you visit our website or use its tools.", [["Information you provide", "If you contact us or create an account in a tool, we may process details you submit, such as your email address and message."], ["Usage and technical information", "Hosting and security services may process basic browser, device, request and diagnostic data to operate and protect the service."], ["Cookies and advertising", "TargetBud may use cookies for essential operation, preferences, measurement and, if enabled, advertising. Google and other advertising providers may use cookies subject to their policies and applicable consent choices."], ["Third-party services", "Individual tools may connect to services such as Google Search Console or other data providers when you choose to enable them. Their own privacy terms apply."], ["Your choices", "Contact hello@targetbud.com with privacy questions or requests."]]],
-  terms: ["LEGAL", "Terms of service.", "By using TargetBud, you agree to use the website and tools responsibly and lawfully.", [["Use of tools", "TargetBud provides digital marketing utilities and information for general assistance. You are responsible for reviewing results and deciding what actions to take."], ["No guarantees", "SEO metrics and recommendations are informational. We do not guarantee rankings, traffic, revenue or business outcomes."], ["Acceptable use", "Do not violate laws, disrupt systems, attempt unauthorized access, overload endpoints or scan websites without appropriate authorization."], ["Availability", "Features may change or be temporarily unavailable. Some integrations depend on external providers and may require separate accounts or credentials."], ["Contact", "Questions: hello@targetbud.com"]]],
+  "privacy-policy": ["LEGAL", "Privacy policy.", "This policy explains how TargetBud may handle information when you visit our website or use its tools.", [["Information you provide", "If you contact us or create an account in a tool, we may process details you submit, such as your email address and message."], ["Usage and technical information", "Hosting and security services may process basic browser, device, request and diagnostic data to operate and protect the service."], ["Cookies and advertising", "TargetBud may use cookies for essential operation, preferences, measurement and, if enabled, advertising. Google and other advertising providers may use cookies subject to their policies and applicable consent choices."], ["Third-party services", "Individual tools may connect to services such as Google Search Console or other data providers when you choose to enable them. Their own privacy terms apply."], ["Your choices", "Contact hariaahil@gmail.com with privacy questions or requests."]]],
+  terms: ["LEGAL", "Terms of service.", "By using TargetBud, you agree to use the website and tools responsibly and lawfully.", [["Use of tools", "TargetBud provides digital marketing utilities and information for general assistance. You are responsible for reviewing results and deciding what actions to take."], ["No guarantees", "SEO metrics and recommendations are informational. We do not guarantee rankings, traffic, revenue or business outcomes."], ["Acceptable use", "Do not violate laws, disrupt systems, attempt unauthorized access, overload endpoints or scan websites without appropriate authorization."], ["Availability", "Features may change or be temporarily unavailable. Some integrations depend on external providers and may require separate accounts or credentials."], ["Contact", "Questions: hariaahil@gmail.com"]]],
   disclaimer: ["LEGAL", "Important disclaimer.", "TargetBud provides digital marketing tools and educational information for general informational purposes.", [["SEO results", "An audit score is a checklist-based diagnostic, not a Google ranking score. Recommendations do not guarantee improved rankings or traffic."], ["Third-party data", "Keyword volumes, backlink metrics, competitor estimates and search results may be supplied by third parties and may be incomplete."], ["Your responsibility", "Review recommendations before making website changes. You are responsible for your content, website, permissions and business decisions."]]],
-  "cookie-policy": ["LEGAL", "Cookie policy.", "This page describes how cookies and similar technologies may be used on TargetBud.", [["Essential technologies", "Some cookies or storage may be needed for security, preferences, account sessions and basic functionality."], ["Analytics", "If enabled, analytics tools may use cookies to understand site usage and improve the experience."], ["Advertising", "If AdSense is enabled, Google and partners may use cookies to serve or measure advertising, subject to consent requirements and user settings."], ["Managing choices", "Manage cookies through browser settings. Where required, TargetBud will provide consent controls for non-essential technologies."], ["Updates", "Questions: hello@targetbud.com"]]]
+  "cookie-policy": ["LEGAL", "Cookie policy.", "This page describes how cookies and similar technologies may be used on TargetBud.", [["Essential technologies", "Some cookies or storage may be needed for security, preferences, account sessions and basic functionality."], ["Analytics", "If enabled, analytics tools may use cookies to understand site usage and improve the experience."], ["Advertising", "If AdSense is enabled, Google and partners may use cookies to serve or measure advertising, subject to consent requirements and user settings."], ["Managing choices", "Manage cookies through browser settings. Where required, TargetBud will provide consent controls for non-essential technologies."], ["Updates", "Questions: hariaahil@gmail.com"]]]
 };
 
 function ContentPage({ type }) {
   let data = legal[type];
-  if (type === "contact") data = ["GET IN TOUCH", "We'd love to hear from you.", "Questions, feedback or a tool idea? Reach out and tell us how we can improve TargetBud.", [["Email", "hello@targetbud.com"], ["Product feedback", "Tell us which tool you were using, what you expected and what happened."]]];
+  if (type === "contact") data = ["GET IN TOUCH", "We'd love to hear from you.", "Questions, feedback or a tool idea? Reach out and tell us how we can improve TargetBud.", [["Email", "hariaahil@gmail.com"], ["Product feedback", "Tell us which tool you were using, what you expected and what happened."]]];
   const title = data[1];
   return <main className="inner-page"><div className="section-kicker">{data[0]}</div><h1>{title}</h1><p className="inner-lead">{data[2]}</p>{type === "contact" && <a className="button button-primary contact-button" href="mailto:hello@targetbud.com?subject=TargetBud%20enquiry">Email hello@targetbud.com ↗</a>}{data[3].map(section => <section className="prose-block" key={section[0]}><h2>{section[0]}</h2><p>{section[1]}</p></section>)}</main>;
 }
@@ -268,10 +188,8 @@ export default function TargetBudHome() {
   const path = window.location.pathname.replace(/\/$/, "") || "/";
   let page;
   if (path === "/") page = <Home />;
-  else if (path === "/tools") page = <Tools />;
-  else if (path === "/tools/social-caption-generator" || path === "/tools/marketing-roi-calculator") page = <QuickMarketingTools />;
-  else if (["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy"].includes(path)) page = <ContentPage type={path.slice(1)} />;
-  else if (path === "/blog" || path === "/about" || path === "/contact" || path === "/browser-mcp") {
+  else if (["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy", "/about", "/contact"].includes(path)) page = <ContentPage type={path.slice(1)} />;
+  else if (path.startsWith("/tools") || path === "/blog" || path === "/browser-mcp") {
     window.location.replace("/");
     page = <Home />;
   } else page = <Home />;
