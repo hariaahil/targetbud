@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "targetbud-browser-mcp",
+  "main": "src/index.js",
+  "workers_dev": true,
+  "preview_urls": false,
+  "compatibility_date": "2026-12-14",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "BROWSER_SESSIONS",
+        "class_name": "BrowserSession"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["BrowserSession"]
+    }
+  ],
+  "vars": {
+    "MCP_RESOURCE": "https://browsermcp.targetbud.com/mcp",
+    "LOCAL_BROWSER_URL": "https://browser-runtime.targetbud.com"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

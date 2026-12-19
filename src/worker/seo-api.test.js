@@ -1,0 +1,107 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { handleSeoApi } from "./seo-api.js";
+
+function env(allowed = true) {
+  return { SEO_RATE_LIMITER: { async limit() { return { success: allowed }; } } };
+}
+
+test("page analyzer returns core SEO checks from a public HTML page", async t => {
+  t.mock.method(globalThis, "fetch", async () => new Response(
+    '<!doctype html><html lang="en"><head><title>Example Website Home</title><meta name="description" content="A useful description for a sample website that is long enough to be checked by the analyzer."><meta name="viewport" content="width=device-width"><meta property="og:title" content="Example"><link rel="canonical" href="https://example.com/"></head><body><h1>Welcome</h1><img src="/a.png" alt="Example"></body></html>',
+    { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+  ));
+  const response = await handleSeoApi(new Request("https://seo.targetbud.com/api/analyze", {
+    method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "192.0.2.1" },
+    body: JSON.stringify({ url: "https://example.com/" })
+  }), env());
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.page.title, "Example Website Home");
+  assert.equal(data.page.h1Count, 1);
+  assert.ok(data.checks.some(item => item.name === "Mobile viewport" && item.status === "good"));
+});
+
+test("private and non-domain URL targets are rejected before fetch", async t => {
+  let called = false;
+  t.mock.method(globalThis, "fetch", async () => { called = true; return new Response("no"); });
+  const response = await handleSeoApi(new Request("https://seo.targetbud.com/api/analyze", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ url: "http://127.0.0.1/admin" })
+  }), env());
+  assert.equal(response.status, 400);
+  assert.equal(called, false);
+});
+
+test("redirects are checked and cannot point to a private or local host", async t => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    calls += 1;
+    return new Response(null, { status: 302, headers: { location: "http://localhost/admin" } });
+  });
+  const response = await handleSeoApi(new Request("https://seo.targetbud.com/api/analyze", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ url: "https://example.com/" })
+  }), env());
+  assert.equal(response.status, 400);
+  assert.equal(calls, 1);
+});
+
+test("API fails closed when the Cloudflare rate-limit binding is missing", async () => {
+  const response = await handleSeoApi(new Request("https://seo.targetbud.com/api/analyze", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ url: "https://example.com/" })
+  }), {});
+  assert.equal(response.status, 429);
+});
+
+test("API rejects requests over the configured rate limit", async () => {
+  const response = await handleSeoApi(new Request("https://seo.targetbud.com/api/analyze", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ url: "https://example.com/" })
+  }), env(false));
+  assert.equal(response.status, 429);
+});
+
+test("API enforces a streamed JSON request-body ceiling", async () => {
+  const response = await handleSeoApi(new Request("https://seo.targetbud.com/api/analyze", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ url: "https://example.com/", extra: "x".repeat(9000) })
+  }), env());
+  assert.equal(response.status, 413);
+});
+
+test("page analyzer reports HTML 404 status instead of rejecting the page", async t => {
+  t.mock.method(globalThis, "fetch", async () => new Response(
+    '<html><head><title>Not Found</title></head><body><h1>Not Found</h1></body></html>',
+    { status: 404, headers: { "content-type": "text/html; charset=utf-8" } }
+  ));
+  const response = await handleSeoApi(new Request("https://seo.targetbud.com/api/analyze", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ url: "https://example.com/missing" })
+  }), env());
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.page.status, 404);
+  assert.equal(data.checks.find(item => item.name === "Page HTTP status").status, "bad");
+});
+
+test("technical audit checks Googlebot robots rules and avoids duplicate HTTP status", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *\\nDisallow: /blocked", { status: 200, headers: { "content-type": "text/plain" } });
+    if (url.pathname === "/sitemap.xml") return new Response('<?xml version="1.0"?><urlset><url><loc>https://example.com/</loc></url></urlset>', { status: 200, headers: { "content-type": "application/xml" } });
+    if (url.pathname === "/blocked") return new Response("not found", { status: 404, headers: { "content-type": "text/plain" } });
+    return new Response('<html><head><title>Example Home</title></head><body><a href="/blocked">Blocked</a></body></html>', { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+  });
+  const response = await handleSeoApi(new Request("https://seo.targetbud.com/api/technical", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: "https://example.com/" })
+  }), env());
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.checks.some(item => item.name === "Page HTTP status"), false);
+  assert.equal(data.checks.find(item => item.name === "Robots directives").severity, "warning");
+  assert.match(data.checks.find(item => item.name === "Robots directives").detail, /disallowed for Googlebot/i);
+  assert.equal(data.sitemap.valid, true);
+  assert.equal(data.sitemap.discoveredUrlCount, 1);
+});
