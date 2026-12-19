@@ -107,7 +107,7 @@ function Home() {
   return <main className="tb-sem-home">
     <section className="tb-sem-hero">
       <div className="tb-sem-hero-copy">
-        <span className="tb-sem-eyebrow"><i/> THE SEO WORKSPACE FOR GROWING BUSINESSES</span>
+        <span className="tb-sem-eyebrow"><i/> DIGITAL MARKETING, MADE PRACTICAL</span>
         <h1>Grow your search visibility. <em>Own your next move.</em></h1>
         <p>Audit your website, improve on-page content, and review connected Google Analytics and Search Console data in one workspace.</p>
         <form className="tb-domain-analyze" id="analyze" onSubmit={handleAnalyze} aria-busy={isAnalyzing}>
