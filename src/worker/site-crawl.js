@@ -1,0 +1,267 @@
+const ORIGIN = "https://targetbud.com";
+const USER_AGENT = "TargetBudSEOAnalyzer/1.0 (+https://targetbud.com)";
+const MAX_PAGES = 100;
+const CONCURRENCY = 3;
+const MAX_HTML_BYTES = 1_000_000;
+const TIMEOUT_MS = 8_000;
+const MAX_REDIRECTS = 4;
+
+function normalizeUrl(raw, base = ORIGIN) {
+  const url = new URL(raw, base);
+  if (url.origin !== ORIGIN || url.protocol !== "https:" || url.username || url.password || url.port) {
+    throw new Error("Only canonical https://targetbud.com URLs can be crawled.");
+  }
+  url.hash = "";
+  url.hostname = "targetbud.com";
+  return url;
+}
+
+function robotsRules(text) {
+  const groups = [];
+  let group = null;
+  for (const raw of String(text || "").split(/\r?\n/)) {
+    const line = raw.split("#", 1)[0].trim();
+    const i = line.indexOf(":");
+    if (!line || i < 0) continue;
+    const key = line.slice(0, i).trim().toLowerCase();
+    const value = line.slice(i + 1).trim();
+    if (key === "user-agent" && value) {
+      if (!group || group.rules.length) { group = { agents: [], rules: [] }; groups.push(group); }
+      group.agents.push(value.toLowerCase());
+    } else if ((key === "allow" || key === "disallow") && group) {
+      group.rules.push({ allow: key === "allow", path: value });
+    }
+  }
+  const exact = groups.filter(g => g.agents.includes("targetbudseoanalyzer"));
+  const selected = exact.length ? exact : groups.filter(g => g.agents.includes("*"));
+  return selected.flatMap(g => g.rules);
+}
+
+function allowedByRobots(url, rules) {
+  const path = url.pathname + url.search;
+  let best = null;
+  for (const rule of rules) {
+    if (!rule.path) continue;
+    const escaped = rule.path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\\*/g, ".*");
+    let match = false;
+    try { match = new RegExp("^" + escaped).test(path); } catch {}
+    if (match && (!best || rule.path.length > best.path.length ||
+      (rule.path.length === best.path.length && rule.allow && !best.allow))) best = rule;
+  }
+  return !best || best.allow;
+}
+
+async function readHtml(response) {
+  const reader = response.body?.getReader();
+  if (!reader) return "";
+  const chunks = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_HTML_BYTES) {
+        await reader.cancel();
+        throw new Error("Page exceeded the 1 MB HTML limit.");
+      }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder().decode(bytes);
+}
+
+function decode(value) {
+  return value.replace(/&amp;/g, "&").replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
+}
+
+function tagAttributes(tag) {
+  const attrs = {};
+  for (const m of tag.matchAll(/([a-z:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
+    attrs[m[1].toLowerCase()] = decode(m[2] ?? m[3] ?? m[4] ?? "");
+  }
+  return attrs;
+}
+
+function inspectPage(html, finalUrl, headers, status) {
+  const title = decode(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]*>/g, " ") || "").replace(/\s+/g, " ");
+  const descriptionTag = [...html.matchAll(/<meta\b[^>]*>/gi)].map(m => tagAttributes(m[0])).find(a => (a.name || "").toLowerCase() === "description");
+  const robotsTag = [...html.matchAll(/<meta\b[^>]*>/gi)].map(m => tagAttributes(m[0])).find(a => (a.name || "").toLowerCase() === "robots");
+  const canonicalTag = [...html.matchAll(/<link\b[^>]*>/gi)].map(m => tagAttributes(m[0])).find(a => (a.rel || "").toLowerCase().split(/\s+/).includes("canonical"));
+  let canonical = "";
+  let canonicalSameOrigin = false;
+  if (canonicalTag?.href) {
+    try {
+      const candidate = normalizeUrl(canonicalTag.href, finalUrl);
+      canonical = candidate.toString();
+      canonicalSameOrigin = true;
+    } catch { canonical = canonicalTag.href.slice(0, 500); }
+  }
+  const links = new Set();
+  for (const m of html.matchAll(/<a\b[^>]*href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>/gi)) {
+    const raw = (m[1] || m[2] || m[3] || "").trim();
+    if (!raw || /^(mailto:|tel:|javascript:|data:)/i.test(raw)) continue;
+    try {
+      const target = normalizeUrl(raw, finalUrl);
+      if (!/\.(?:pdf|jpg|jpeg|png|gif|webp|svg|zip|xml|json|css|js|ico|woff2?)(?:$|\?)/i.test(target.pathname)) links.add(target.toString());
+    } catch {}
+  }
+  return {
+    url: finalUrl, status, title, description: descriptionTag?.content || "",
+    canonical, canonicalSameOrigin,
+    noindex: /noindex/i.test(robotsTag?.content || "") || /noindex/i.test(headers.get("x-robots-tag") || ""),
+    links: [...links]
+  };
+}
+
+async function fetchPage(rawUrl, requestSignal) {
+  let url = normalizeUrl(rawUrl);
+  let redirects = 0;
+  const visited = new Set();
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (visited.has(url.toString())) throw new Error("Redirect loop detected.");
+    visited.add(url.toString());
+    let response;
+    let lastError;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const signal = requestSignal ? AbortSignal.any([requestSignal, AbortSignal.timeout(TIMEOUT_MS)]) : AbortSignal.timeout(TIMEOUT_MS);
+        response = await fetch(url.toString(), {
+          method: "GET", redirect: "manual",
+          headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml;q=0.9" },
+          signal
+        });
+        if (![408, 425, 429, 500, 502, 503, 504].includes(response.status) || attempt === 1) break;
+        await response.body?.cancel();
+      } catch (error) {
+        lastError = error;
+        if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user.");
+        if (attempt === 1) throw error;
+      }
+    }
+    if (!response) throw lastError || new Error("Page request failed.");
+    if ([301,302,303,307,308].includes(response.status)) {
+      const location = response.headers.get("location");
+      await response.body?.cancel();
+      if (!location || hop === MAX_REDIRECTS) throw new Error("Redirect limit exceeded.");
+      url = normalizeUrl(location, url);
+      redirects++;
+      continue;
+    }
+    const contentType = response.headers.get("content-type") || "";
+    if (response.status >= 200 && response.status < 300 && !/text\/html|application\/xhtml\+xml/i.test(contentType)) {
+      await response.body?.cancel();
+      return { url: url.toString(), status: response.status, error: "Skipped: response is not HTML.", redirects };
+    }
+    if (response.status < 200 || response.status >= 300) {
+      await response.body?.cancel();
+      return { url: url.toString(), status: response.status, error: "HTTP " + response.status, redirects };
+    }
+    const html = await readHtml(response);
+    return { ...inspectPage(html, url.toString(), response.headers, response.status), redirects };
+  }
+  throw new Error("Unable to retrieve page.");
+}
+
+async function loadRobots(requestSignal) {
+  const signal = requestSignal ? AbortSignal.any([requestSignal, AbortSignal.timeout(TIMEOUT_MS)]) : AbortSignal.timeout(TIMEOUT_MS);
+  const response = await fetch(ORIGIN + "/robots.txt", {
+    headers: { "user-agent": USER_AGENT }, redirect: "error", signal
+  });
+  if (response.status === 404) return { found: false, rules: [], status: 404 };
+  if (!response.ok) throw new Error("robots.txt returned HTTP " + response.status + "; crawl stopped for safety.");
+  const text = await response.text();
+  if (text.length > 100_000) throw new Error("robots.txt exceeded the 100 KB safety limit.");
+  return { found: true, rules: robotsRules(text), status: response.status };
+}
+
+async function runPool(items, concurrency, worker) {
+  let next = 0;
+  const results = new Array(items.length);
+  const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await worker(items[index], index);
+    }
+  });
+  await Promise.all(runners);
+  return results;
+}
+
+export async function crawlTargetBud(requestedUrl, requestSignal) {
+  const start = normalizeUrl(requestedUrl || ORIGIN);
+  const robots = await loadRobots(requestSignal);
+  const seed = [start.toString()];
+  const queue = [...seed];
+  const queued = new Set(seed);
+  const visited = new Set();
+  const pages = [];
+  const canonicalOwners = new Map();
+  const sitemap = await (await import("./sitemap-discovery.js")).discoverSitemap(ORIGIN);
+  for (const candidate of sitemap.urls) {
+    try {
+      const url = normalizeUrl(candidate);
+      if (!queued.has(url.toString()) && queue.length < MAX_PAGES) {
+        queued.add(url.toString());
+        queue.push(url.toString());
+      }
+    } catch { /* Ignore off-origin sitemap locations. */ }
+  }
+  const errors = [];
+  while (queue.length && pages.length < MAX_PAGES) {
+    if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user.");
+    const batch = [];
+    while (queue.length && batch.length < CONCURRENCY && pages.length + batch.length < MAX_PAGES) {
+      const next = queue.shift();
+      if (visited.has(next)) continue;
+      visited.add(next);
+      const url = normalizeUrl(next);
+      if (!allowedByRobots(url, robots.rules)) {
+        pages.push({ url: next, status: 0, state: "blocked", error: "Disallowed by robots.txt." });
+      } else batch.push(next);
+    }
+    const results = await runPool(batch, CONCURRENCY, async pageUrl => {
+      try { return await fetchPage(pageUrl, requestSignal); }
+      catch (error) { return { url: pageUrl, status: 0, error: error.message || "Fetch failed." }; }
+    });
+    for (const result of results) {
+      const page = { ...result, state: result.error ? "failed" : "crawled" };
+      if (result.canonical && result.canonicalSameOrigin) {
+        const owner = canonicalOwners.get(result.canonical);
+        if (owner) page.duplicateOf = owner;
+        else canonicalOwners.set(result.canonical, result.url);
+      }
+      pages.push(page);
+      if (result.error) errors.push({ url: result.url, message: result.error });
+      for (const link of result.links || []) {
+        if (queue.length + visited.size >= MAX_PAGES) break;
+        if (!queued.has(link) && !visited.has(link)) {
+          try {
+            const normalized = normalizeUrl(link);
+            if (allowedByRobots(normalized, robots.rules)) {
+              queued.add(normalized.toString());
+              queue.push(normalized.toString());
+            }
+          } catch { /* Never follow off-origin links. */ }
+        }
+      }
+    }
+  }
+  return {
+    domain: "targetbud.com", origin: ORIGIN, checkedAt: new Date().toISOString(),
+    summary: {
+      discovered: queued.size, crawled: pages.filter(p => p.state === "crawled").length,
+      blocked: pages.filter(p => p.state === "blocked").length,
+      failed: pages.filter(p => p.state === "failed").length,
+      duplicates: pages.filter(p => p.duplicateOf).length,
+      limit: MAX_PAGES, truncated: queue.length > 0
+    },
+    robots: { found: robots.found, status: robots.status, rulesChecked: robots.rules.length },
+    sitemap: { discovered: sitemap.totalUrls, sourcesChecked: sitemap.sitemapSources.length },
+    pages, errors
+  };
+}

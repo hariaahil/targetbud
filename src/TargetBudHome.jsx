@@ -43,6 +43,10 @@ function Home() {
   const [isDiscoveringSitemap, setIsDiscoveringSitemap] = useState(false);
   const [sitemapResult, setSitemapResult] = useState(null);
   const [sitemapError, setSitemapError] = useState("");
+  const [isCrawling, setIsCrawling] = useState(false);
+  const [crawlResult, setCrawlResult] = useState(null);
+  const [crawlError, setCrawlError] = useState("");
+  const [crawlController, setCrawlController] = useState(null);
 
   const handleAnalyze = async event => {
     event.preventDefault();
@@ -97,6 +101,33 @@ function Home() {
     }
   };
 
+  const handleSiteCrawl = async () => {
+    if (isCrawling) return;
+    const controller = new AbortController();
+    setCrawlController(controller);
+    setIsCrawling(true);
+    setCrawlError("");
+    setCrawlResult(null);
+    try {
+      const response = await fetch("/api/site-crawl", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url: "https://targetbud.com/" }),
+        signal: controller.signal
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "The site crawl could not be completed.");
+      setCrawlResult(payload);
+    } catch (error) {
+      setCrawlError(error.name === "AbortError"
+        ? "Crawl cancelled. No further pages will be requested."
+        : error.message || "The site crawl could not be completed.");
+    } finally {
+      setIsCrawling(false);
+      setCrawlController(null);
+    }
+  };
+
   const checks = [
     ["Page title", "Check whether the page has a useful HTML title."],
     ["Meta description", "Check whether a search description is present."],
@@ -124,6 +155,14 @@ function Home() {
           </div>
           <p className="tb-stage-form-note">Free to use · No registration required · Public pages only</p>
           <button className="tb-sitemap-button" type="button" onClick={handleSitemapDiscovery} disabled={!submittedDomain.trim() || isDiscoveringSitemap}>{isDiscoveringSitemap ? "Discovering sitemap…" : "Discover sitemap URLs"}</button>
+          <button className="tb-sitemap-button" type="button" onClick={handleSiteCrawl} disabled={isCrawling}>{isCrawling ? "Crawling targetbud.com…" : "Run full-site crawl (targetbud.com)"}</button>
+          {isCrawling && <div className="tb-analysis-status" role="status">Crawling up to 100 pages with three concurrent requests. You can cancel this run. <button type="button" onClick={() => crawlController?.abort()}>Cancel crawl</button></div>}
+          {crawlError && <div className="tb-analysis-error" role="alert">{crawlError}</div>}
+          {crawlResult && <section className="tb-sitemap-results" aria-live="polite">
+            <div className="tb-sitemap-results-heading"><div><span className="section-kicker">ON-DEMAND SITE CRAWL</span><h2>{crawlResult.summary.crawled} pages crawled</h2><p>{crawlResult.domain} · {crawlResult.summary.discovered} URLs discovered</p></div><span className="tb-sitemap-count">{crawlResult.summary.truncated ? "Page limit reached" : "Crawl complete"}</span></div>
+            <div className="tb-sitemap-sources"><h3>Crawl summary</h3><p>{crawlResult.summary.blocked} blocked · {crawlResult.summary.failed} failed · {crawlResult.summary.duplicates} canonical duplicates</p><p>robots.txt: {crawlResult.robots.found ? "found" : "not found"} · Sitemap URLs: {crawlResult.sitemap.discovered}</p></div>
+            <details className="tb-sitemap-url-list" open><summary>Page results ({crawlResult.pages.length})</summary><ol>{crawlResult.pages.map((page, index) => <li key={page.url + index}><a href={page.url} target="_blank" rel="noreferrer">{page.url}</a> — {page.state} {page.status ? "(HTTP " + page.status + ")" : ""}{page.duplicateOf ? " · duplicate of " + page.duplicateOf : ""}{page.error ? " · " + page.error : ""}</li>)}</ol></details>
+          </section>}
           {isDiscoveringSitemap && <p className="tb-analysis-status" role="status">Checking robots.txt and sitemap files. This runs only when you request it.</p>}
           {sitemapError && <div className="tb-analysis-error" role="alert">{sitemapError}</div>}
           {sitemapResult && <section className="tb-sitemap-results" aria-live="polite">

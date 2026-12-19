@@ -139,3 +139,11 @@ The connected **TargetBud Browser MCP** is an approved, available project tool. 
 - Do not claim a full-site crawl when the homepage action only runs the single-page analyzer. State the scope accurately until the multi-page crawler is connected and verified end-to-end.
 - Keep About, Contact, Privacy and Terms pages reachable. Keep the sitemap limited to real, reachable public pages; never include redirected tool routes, API endpoints, temporary reports, or separate subdomains.
 - Keep the public audit free and usable without login. Preserve public-only scanning and the existing request/rate/SSRF protections.
+
+
+## 13. Phase 2 crawl boundary
+
+- The Phase 2 full-site crawler is available only for the canonical `https://targetbud.com` origin.
+- Do not crawl `www.targetbud.com`, `insights.targetbud.com`, `seo.targetbud.com`, SiteForge hosts, or any other subdomain. Revalidate every discovered URL, redirect, and canonical URL against the exact origin.
+- Crawl only after an explicit user action. Do not add scheduled/background crawls, queues, cron triggers, recurring jobs, or report delivery.
+- Respect `robots.txt`, enforce bounded page count/concurrency/response size/timeouts, and support request cancellation.
