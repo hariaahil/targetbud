@@ -4,15 +4,11 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-12-10",
   "keep_vars": true,
-  "secrets": {
-    "required": [
-      "SUPABASE_SERVICE_ROLE_KEY",
-      "GOOGLE_OAUTH_CLIENT_SECRET",
-      "GOOGLE_TOKEN_ENCRYPTION_KEY",
-      "CRON_SECRET",
-      "OPENROUTER_API_KEY"
-    ]
-  },
+  // Keep these encrypted values in Cloudflare Worker Secrets.
+  // Set them with Cloudflare Dashboard or: wrangler secret put <NAME>
+  // Required names: SUPABASE_SERVICE_ROLE_KEY, GOOGLE_OAUTH_CLIENT_SECRET,
+  // GOOGLE_TOKEN_ENCRYPTION_KEY, CRON_SECRET, OPENROUTER_API_KEY.
+  // Never put secret values in this file or commit them to Git.
   "browser": {
     "binding": "BROWSER"
   },
