@@ -25,8 +25,8 @@ test("homepage exposes only the Stage 1 audit navigation", () => {
 
 test("homepage preserves the public page analyzer and describes its scope accurately", () => {
   assert.match(component, /fetch\("\/api\/analyze"/);
-  assert.match(component, /This result checks the URL entered/);
-  assert.match(component, /does not claim to crawl every page/);
+  assert.match(component, /The current homepage tool checks the URL you submit/);
+  assert.match(component, /does not claim that every page/);
 });
 
 test("footer retains compact legal and contact navigation", () => {
