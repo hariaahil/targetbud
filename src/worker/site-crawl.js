@@ -19,8 +19,7 @@ function normalizeUrl(raw, base = ORIGIN) {
 function robotsRules(text) {
   const groups = [];
   let group = null;
-  for (const raw of String(text || "").split(/\r?
-/)) {
+  for (const raw of String(text || "").split(/\r?\n/)) {
     const line = raw.split("#", 1)[0].trim();
     const i = line.indexOf(":");
     if (!line || i < 0) continue;
