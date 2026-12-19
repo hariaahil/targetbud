@@ -1188,3 +1188,8 @@ After both are set, push a new commit to `feature/site` or manually run the **Si
 ## Phase 1 — on-demand sitemap discovery
 
 The public TargetBud homepage includes a separate **Discover sitemap URLs** action backed by `POST /api/sitemap-discovery`. It checks `robots.txt`, common sitemap paths, sitemap index files and nested sitemaps, then displays the sitemap sources, URL inventory, totals and discovery errors. Results are same-origin only, deduplicated, and bounded to 50 sitemap documents and 10,000 URLs. This feature is on-demand; it does not start a page crawl or add scheduled/background jobs. See `docs/SITEMAP_DISCOVERY_PHASE1.md` for API behavior and safety limits.
+
+
+## Phase 2 — on-demand website crawl
+
+The homepage now offers **Start website crawl** after Phase 1 sitemap discovery. The `POST /api/website-crawl` endpoint crawls the homepage and discovered sitemap URLs, follows same-origin internal links, checks robots.txt, and reports page statuses, canonical aliases, HTTP errors and blocked URLs. The crawl is explicitly user-triggered and bounded to 50 pages with four concurrent requests, a 6-second per-request timeout and a 1 MB HTML response limit. Cross-origin URLs and redirects are rejected. The public TargetBud crawl is restricted to exactly `https://targetbud.com` and never scans TargetBud subdomains. No scheduled/background jobs are added. See `docs/WEBSITE_CRAWL_PHASE2.md`.
