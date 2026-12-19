@@ -139,6 +139,7 @@ test("full-site crawl caps work at 100 pages and three concurrent fetches", asyn
   const result = await crawlTargetBud("https://targetbud.com/");
   assert.equal(result.summary.crawled, 100);
   assert.equal(result.summary.limit, 100);
+  assert.equal(result.summary.discovered, 151);
   assert.equal(result.summary.truncated, true);
   assert.ok(maxConcurrentPages <= 3);
   assert.ok(maxConcurrentPages > 1);
