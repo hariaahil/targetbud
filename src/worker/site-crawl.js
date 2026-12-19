@@ -170,9 +170,9 @@ async function fetchPage(rawUrl, requestSignal) {
 async function loadRobots(requestSignal) {
   const signal = requestSignal ? AbortSignal.any([requestSignal, AbortSignal.timeout(TIMEOUT_MS)]) : AbortSignal.timeout(TIMEOUT_MS);
   const response = await fetch(ORIGIN + "/robots.txt", {
-    headers: { "user-agent": USER_AGENT }, redirect: "error", signal
+    headers: { "user-agent": USER_AGENT }, redirect: "manual", signal
   });
-  if (response.status === 404) return { found: false, rules: [], status: 404 };
+  if ([301, 302, 303, 307, 308].includes(response.status)) {\n    await response.body?.cancel();\n    throw new Error("robots.txt redirects are not followed; crawl stopped for safety.");\n  }\n  if (response.status === 404) return { found: false, rules: [], status: 404 };
   if (!response.ok) throw new Error("robots.txt returned HTTP " + response.status + "; crawl stopped for safety.");
   const text = await response.text();
   if (text.length > 100_000) throw new Error("robots.txt exceeded the 100 KB safety limit.");
