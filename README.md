@@ -1193,3 +1193,8 @@ The public TargetBud homepage includes a separate **Discover sitemap URLs** acti
 ## Phase 2 — on-demand website crawler
 
 Phase 2 adds a bounded, user-triggered crawl for the canonical `https://targetbud.com` website. It follows same-origin sitemap and HTML links, respects `robots.txt`, reports HTTP/fetch failures, records canonical duplicates, and supports request cancellation. Limits: 100 URLs, 3 concurrent requests, 8-second page timeout, one transient retry, and 1 MB HTML per page. No scheduled/background crawl or cron configuration is used. See [`docs/PHASE_2_ON_DEMAND_CRAWLER.md`](docs/PHASE_2_ON_DEMAND_CRAWLER.md).
+
+
+## Phase 7 — Production hardening and QA
+
+The Phase 7 security, authorization, rate-limit, sitemap stress, concurrent-user, database review and release-gate checklist is maintained in [`docs/PHASE_7_PRODUCTION_HARDENING.md`](docs/PHASE_7_PRODUCTION_HARDENING.md). Focused deterministic tests run with `cd src && npm run test:phase7`; the complete SEO/Worker suite runs with `cd src && npm run test:seo`. The accompanying Supabase policy optimization is a reviewable migration and must be validated on a preview database before production application.

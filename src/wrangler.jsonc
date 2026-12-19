@@ -4,14 +4,44 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-12-10",
   "keep_vars": true,
-  "browser": { "binding": "BROWSER" },
-  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": true },
+  "browser": {
+    "binding": "BROWSER"
+  },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
   "previews": {},
-  "compatibility_flags": ["global_fetch_strictly_public", "nodejs_compat", "nodejs_compat_populate_process_env"],
-  "ratelimits": [{ "name": "SEO_RATE_LIMITER", "namespace_id": "2026121101", "simple": { "limit": 12, "period": 60 } }],
+  "compatibility_flags": [
+    "global_fetch_strictly_public",
+    "nodejs_compat",
+    "nodejs_compat_populate_process_env"
+  ],
+  "ratelimits": [
+    {
+      "name": "SEO_RATE_LIMITER",
+      "namespace_id": "2026121101",
+      "simple": {
+        "limit": 12,
+        "period": 60
+      }
+    }
+  ],
   "vars": {
     "TARGETBUD_ENV": "production",
     "SUPABASE_URL": "https://essqrkverkwwznymhsms.supabase.co",
     "GOOGLE_OAUTH_REDIRECT_URI": "https://insights.targetbud.com/api/seo-google-callback"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.01
+    }
   }
 }

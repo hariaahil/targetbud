@@ -27,6 +27,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Phase 7 hardening, concurrency and stress tests
+        run: npm run test:phase7
       - name: SEO API unit tests
         run: npm run test:seo
       - name: API syntax checks
