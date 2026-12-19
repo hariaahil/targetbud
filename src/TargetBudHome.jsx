@@ -46,7 +46,13 @@ function Home() {
     if (!submittedDomain.trim() || isAnalyzing) return;
     setIsAnalyzing(true);
     setAnalysisError("");
-    setAnalysisResult(null);
+    const reportId = (window.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2));
+    const reportTab = window.open("/report?reportId=" + encodeURIComponent(reportId), "_blank");
+    if (!reportTab) {
+      setAnalysisError("Please allow pop-ups for TargetBud to open your audit report in a new tab.");
+      setIsAnalyzing(false);
+      return;
+    }
     try {
       const entered = submittedDomain.trim();
       const target = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(entered) ? entered : "https://" + entered);
@@ -58,9 +64,10 @@ function Home() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || "The page could not be analyzed. Please try again.");
-      setAnalysisResult(payload);
+      localStorage.setItem("targetbud-report-" + reportId, JSON.stringify({ status: "complete", createdAt: Date.now(), result: payload }));
+      reportTab.focus();
     } catch (error) {
-      setAnalysisError(error.message || "The page could not be analyzed. Please try again.");
+      localStorage.setItem("targetbud-report-" + reportId, JSON.stringify({ status: "error", createdAt: Date.now(), error: error.message || "The page could not be analyzed. Please try again." }));
     } finally {
       setIsAnalyzing(false);
     }
@@ -94,24 +101,7 @@ function Home() {
           <p className="tb-stage-form-note">Free to use · No registration required · Public pages only</p>
           {isAnalyzing && <p className="tb-analysis-status" role="status">Fetching the page and checking its SEO elements…</p>}
           {analysisError && <div className="tb-analysis-error" role="alert">{analysisError}</div>}
-          {analysisResult && <section className="tb-analysis-results" aria-live="polite" aria-label="SEO audit results">
-            <div className="tb-analysis-results-head">
-              <div><strong>Page SEO results</strong><span>{analysisResult.url}</span></div>
-              <span>{analysisResult.checks.filter(check => check.status === "good").length} of {analysisResult.checks.length} checks passed</span>
-            </div>
-            <div className="tb-analysis-page-details">
-              <div><small>HTTP status</small><b>{analysisResult.page.status}</b></div>
-              <div><small>H1 headings</small><b>{analysisResult.page.h1Count}</b></div>
-              <div><small>Images</small><b>{analysisResult.page.imageCount}</b></div>
-              <div><small>Missing alt</small><b>{analysisResult.page.imagesWithoutAlt}</b></div>
-            </div>
-            <ul className="tb-analysis-checks">{analysisResult.checks.map(check => <li key={check.issueKey || check.name}>
-              <span className={"tb-check-dot tb-check-" + check.status} aria-hidden="true" />
-              <div><strong>{check.name}</strong><small>{check.detail}</small></div>
-              <b>{check.status === "good" ? "Passed" : check.status === "bad" ? "Issue" : "Review"}</b>
-            </li>)}</ul>
-            <small className="tb-analysis-disclaimer">This result checks the URL entered. It is a diagnostic of returned page HTML, not a Google ranking score or a full-site crawl.</small>
-          </section>}
+
         </form>
       </div>
       <div className="tb-stage-hero-art" aria-hidden="true">
@@ -168,6 +158,71 @@ function Home() {
   </main>;
 }
 
+
+function ReportPage() {
+  const reportId = new URLSearchParams(window.location.search).get("reportId") || "";
+  const [record, setRecord] = useState(() => {
+    try { return reportId ? JSON.parse(localStorage.getItem("targetbud-report-" + reportId) || "null") : null; }
+    catch { return null; }
+  });
+  useEffect(() => {
+    if (!reportId) return;
+    const timer = window.setInterval(() => {
+      try {
+        const next = JSON.parse(localStorage.getItem("targetbud-report-" + reportId) || "null");
+        if (next) { setRecord(next); if (next.status !== "pending") window.clearInterval(timer); }
+      } catch { /* Ignore an incomplete local report record. */ }
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [reportId]);
+  if (!reportId) return <main className="tb-report-shell"><h1>Audit report not found</h1><p>Start a new audit from the TargetBud homepage.</p><a className="button button-primary" href="/">Run an audit</a></main>;
+  if (!record || record.status === "pending") return <main className="tb-report-shell"><div className="tb-report-loading"><span className="tb-report-spinner" /><h1>Preparing your audit report</h1><p>TargetBud is checking the submitted page. This usually takes a few moments.</p></div></main>;
+  if (record.status === "error") return <main className="tb-report-shell"><div className="tb-report-error"><h1>We couldn't complete this audit</h1><p>{record.error}</p><a className="button button-primary" href="/">Try another URL</a></div></main>;
+  const result = record.result || {};
+  const checks = Array.isArray(result.checks) ? result.checks : [];
+  const good = checks.filter(item => item.status === "good").length;
+  const bad = checks.filter(item => item.status === "bad").length;
+  const review = checks.length - good - bad;
+  const score = checks.length ? Math.round(good / checks.length * 100) : 0;
+  const groups = [
+    { title: "Passed", count: good, status: "good", description: "Checks that met the tested condition." },
+    { title: "Needs attention", count: bad, status: "bad", description: "Findings that need a fix." },
+    { title: "Review", count: review, status: "review", description: "Checks that need manual review or have a non-pass result." }
+  ];
+  return <main className="tb-report-shell">
+    <div className="tb-report-topline"><div><span className="tb-stage-eyebrow"><i /> TARGETBUD / PAGE AUDIT</span><h1>SEO audit report</h1><p className="tb-report-url">{result.url}</p></div><a className="tb-report-new" href="/">＋ New audit</a></div>
+    <section className="tb-report-overview">
+      <article className="tb-report-score-card">
+        <div className="tb-report-ring" style={{ "--score": score }}><div><strong>{score}</strong><span> / 100</span></div></div>
+        <div><span className="tb-report-kicker">PAGE CHECK SCORE</span><h2>{score >= 80 ? "Good page health" : score >= 50 ? "Room to improve" : "Needs attention"}</h2><p>Calculated as passed checks divided by total checks. This is a TargetBud diagnostic, not a Google ranking score.</p></div>
+      </article>
+      <div className="tb-report-stat-grid">{groups.map(group => <article className={"tb-report-stat tb-report-stat-" + group.status} key={group.status}><span>{group.title}</span><strong>{group.count}</strong><small>{group.description}</small></article>)}</div>
+    </section>
+    <section className="tb-report-section">
+      <div className="tb-report-section-head"><div><span className="tb-report-kicker">AUDIT BREAKDOWN</span><h2>Results at a glance</h2></div><span>{good} of {checks.length} checks passed</span></div>
+      <div className="tb-report-breakdown">
+        <div className="tb-report-donut" style={{ "--good": (good / Math.max(checks.length,1))*100, "--bad": (bad / Math.max(checks.length,1))*100 }}><div><strong>{checks.length}</strong><small>Total checks</small></div></div>
+        <div className="tb-report-legend">{groups.map(group => <div key={group.status}><i className={"tb-report-legend-" + group.status}/><span>{group.title}</span><b>{group.count}</b></div>)}</div>
+      </div>
+    </section>
+    <section className="tb-report-section">
+      <div className="tb-report-section-head"><div><span className="tb-report-kicker">PAGE DETAILS</span><h2>Technical snapshot</h2></div><span>HTTP {result.page?.status ?? "—"}</span></div>
+      <div className="tb-report-metrics">
+        {[["H1 headings",result.page?.h1Count],["Images",result.page?.imageCount],["Images missing alt",result.page?.imagesWithoutAlt]].map(([label,value])=><article key={label}><span>{label}</span><strong>{value ?? "—"}</strong></article>)}
+      </div>
+    </section>
+    <section className="tb-report-section">
+      <div className="tb-report-section-head"><div><span className="tb-report-kicker">DETAILED FINDINGS</span><h2>What we checked</h2><p>Each result includes the evidence returned by the page analyzer.</p></div></div>
+      <div className="tb-report-findings">{checks.map((check,index)=><article className={"tb-report-finding tb-report-finding-" + check.status} key={check.issueKey || check.name || index}>
+        <span className="tb-report-finding-icon">{check.status === "good" ? "✓" : check.status === "bad" ? "!" : "?"}</span>
+        <div className="tb-report-finding-copy"><div><h3>{check.name}</h3><span className={"tb-report-status tb-report-status-" + check.status}>{check.status === "good" ? "Passed" : check.status === "bad" ? "Issue found" : "Review"}</span></div><p>{check.detail}</p></div>
+      </article>)}</div>
+    </section>
+    <p className="tb-report-disclaimer">This report analyzes the submitted URL and the HTML returned for that page. It is not a full-site crawl, Google ranking score, or guarantee of search performance. Report data is stored in this browser for up to 30 minutes.</p>
+    <div className="tb-report-bottom"><a className="button button-primary" href="/">Audit another page <span>↗</span></a><span>Generated by TargetBud</span></div>
+  </main>;
+}
+
 const legal = {
   about: ["ABOUT TARGETBUD", "A straightforward website SEO audit.", "TargetBud helps website owners identify common technical and on-page SEO issues on publicly accessible pages. The goal is simple: make page-level SEO checks clear and easy to act on.", [["Our approach", "We show the checks performed and the findings returned for the URL you submit. Results are diagnostic guidance, not a Google ranking score."], ["Free to use", "The public page audit is free to use and does not require an account."], ["Current scope", "The public homepage currently checks the submitted page. It does not claim that every page on a website has been crawled."]]],
   "privacy-policy": ["LEGAL", "Privacy policy.", "This policy explains how TargetBud may handle information when you visit our website or use its tools.", [["Information you provide", "If you contact us or create an account in a tool, we may process details you submit, such as your email address and message."], ["Usage and technical information", "Hosting and security services may process basic browser, device, request and diagnostic data to operate and protect the service."], ["Cookies and advertising", "TargetBud may use cookies for essential operation, preferences, measurement and, if enabled, advertising. Google and other advertising providers may use cookies subject to their policies and applicable consent choices."], ["Third-party services", "Individual tools may connect to services such as Google Search Console or other data providers when you choose to enable them. Their own privacy terms apply."], ["Your choices", "Contact hariaahil@gmail.com with privacy questions or requests."]]],
@@ -187,7 +242,7 @@ export default function TargetBudHome() {
   useEffect(() => { trackPageView(); }, []);
   const path = window.location.pathname.replace(/\/$/, "") || "/";
   let page;
-  if (path === "/") page = <Home />;
+  if (path === "/") page = <Home />;\n  else if (path === "/report") page = <ReportPage />;
   else if (["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy", "/about", "/contact"].includes(path)) page = <ContentPage type={path.slice(1)} />;
   else if (path.startsWith("/tools") || path === "/blog" || path === "/browser-mcp") {
     window.location.replace("/");
