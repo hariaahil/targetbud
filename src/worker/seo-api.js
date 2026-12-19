@@ -358,7 +358,7 @@ export async function handleSeoApi(request, env, ctx) {
     }
     if (url.pathname === "/api/website-crawl") {
       if (!Array.isArray(body?.urls) || body.urls.length > 10000) return json({ error: "Run sitemap discovery first and provide its URL list." }, 400);
-      const result = await crawlWebsite(body?.domain, body.urls, { maxPages: body?.maxPages });
+      const result = await crawlWebsite(body?.domain, body.urls, { maxPages: body?.maxPages, signal: request.signal });
       return json(result);
     }
     if (url.pathname === "/api/analyze") {
