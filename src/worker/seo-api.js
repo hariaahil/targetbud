@@ -179,8 +179,7 @@ function extractInternalLinks(html, base, limit = 8) {
 function parseRobotsRules(text, agent = "Googlebot") {
   const groups = [];
   let current = null;
-  for (const rawLine of String(text || "").split(/\r?
-/)) {
+  for (const rawLine of String(text || "").split(/\r?\n/)) {
     const line = rawLine.split("#", 1)[0].trim();
     const separator = line.indexOf(":");
     if (!line || separator < 0) continue;
