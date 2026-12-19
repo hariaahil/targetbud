@@ -29,6 +29,11 @@ The user expects the assistant to own the work end-to-end: inspect the current i
 - If a build is queued, running, or failed, continue checking and fixing it rather than saying the work is complete.
 - Keep progress updates short. Report blockers only when user action is genuinely required.
 
+## 3A. Execution model
+
+- TargetBud's audit and SEO analysis work is on-demand: run only in response to an explicit user action or API request.
+- Do not add scheduled/background crawls, tracking refreshes, report delivery jobs, cron triggers, or cron-secret configuration unless the user explicitly changes this product decision.
+
 ## 4. Product workflow — preserve the journey
 
 The core journey is:
