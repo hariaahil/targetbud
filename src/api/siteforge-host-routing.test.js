@@ -1,0 +1,95 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+
+const here = dirname(fileURLToPath(import.meta.url));
+import { getAppForHost } from "../siteforge-host-routing.js";
+import { chooseStore } from "../src/siteforge-store-routing.js";
+
+test("routes the new public SiteForge domain to SiteForge", () => {
+  assert.equal(getAppForHost("site.targetbud.com"), "siteforge");
+});
+
+test("keeps the existing SiteForge domain working", () => {
+  assert.equal(getAppForHost("siteforge.targetbud.com"), "siteforge");
+});
+
+test("keeps the TargetBud apex and www domains on the marketing homepage", () => {
+  assert.equal(getAppForHost("targetbud.com"), "targetbud");
+  assert.equal(getAppForHost("www.targetbud.com"), "targetbud");
+});
+
+test("normalizes case and a trailing DNS dot", () => {
+  assert.equal(getAppForHost("SITE.TARGETBUD.COM."), "siteforge");
+});
+
+test("SiteForge host overrides TargetBud homepage metadata", async () => {
+  const source = await readFile(resolve(here, "../targetbud-entry.jsx"), "utf8");
+  assert.match(source, /SiteForge — AI Website Builder \| TargetBud/);
+  assert.match(source, /https:\/\/site\.targetbud\.com\//);
+  assert.match(source, /meta\[name="description"\]/);
+});
+
+
+test("SiteForge builder exports a component and safely handles unavailable browser storage", async () => {
+  const source = await readFile(resolve(here, "../src/main.jsx"), "utf8");
+  assert.match(source, /export default App;/);
+  assert.match(source, /function safeStorageGet/);
+  assert.match(source, /function safeStorageSet/);
+  assert.match(source, /function safeStorageRemove/);
+  assert.equal([...source.matchAll(/localStorage\./g)].length, 3);
+  assert.doesNotMatch(source, /createRoot/);
+});
+
+test("SiteForge entrypoint catches import and render failures with debug-only details", async () => {
+  const source = await readFile(resolve(here, "../targetbud-entry.jsx"), "utf8");
+  assert.match(source, /SiteForgeErrorBoundary/);
+  assert.match(source, /new URLSearchParams\(window\.location\.search\)\.get\("debug"\) === "1"/);
+  assert.match(source, /import\("\.\/src\/main\.jsx"\)/);
+});
+
+
+test("SiteForge panel stylesheet is loaded by the host entrypoint, not the lazy app chunk", async () => {
+  const app = await readFile(resolve(here, "../src/main.jsx"), "utf8");
+  const entry = await readFile(resolve(here, "../targetbud-entry.jsx"), "utf8");
+  assert.doesNotMatch(app, /import["']\.\/style\.css["']/);
+  assert.match(entry, /import ["']\.\/src\/style\.css["']/);
+});
+
+
+test("Vercel serves SiteForge client routes through the SPA entry without rewriting API or assets", async () => {
+  const config = JSON.parse(await readFile(resolve(here, "../vercel.json"), "utf8"));
+  const sources = (config.rewrites || []).map((rewrite) => rewrite.source);
+  for (const route of ["/templates", "/signup", "/login", "/dashboard", "/builder/:path*", "/preview/:path*", "/site/:path*"]) {
+    assert.ok(sources.includes(route), `Missing SPA rewrite for ${route}`);
+  }
+  assert.ok(!sources.some((route) => route.startsWith("/api/")));
+  assert.ok(!sources.some((route) => route.startsWith("/assets/")));
+});
+
+
+test("public storefront grants expose only display fields and keep internal product cost private", async () => {
+  const sql = await readFile(resolve(here, "../supabase/siteforge-public-content-column-grants.sql"), "utf8");
+  assert.match(sql, /GRANT SELECT \(id, tenant_id, name, slug, status, theme_config\)[\s\S]*?public\.stores TO anon/);
+  assert.match(sql, /GRANT SELECT \(id, tenant_id, store_id, title, description, images, seo, status\)[\s\S]*?public\.products TO anon/);
+  assert.match(sql, /GRANT SELECT \(id, tenant_id, product_id, title, price_minor, is_default\)[\s\S]*?public\.product_variants TO anon/);
+  assert.doesNotMatch(sql, /GRANT SELECT \([^)]*cost_minor/i);
+});
+
+
+test("builder deep links select the requested website rather than the first workspace", () => {
+  const stores = [{ id: "store-a" }, { id: "store-b" }];
+  assert.equal(chooseStore(stores, "store-b", "store-a").id, "store-b");
+  assert.equal(chooseStore(stores, null, "store-b").id, "store-b");
+  assert.equal(chooseStore(stores, null, null).id, "store-a");
+  assert.equal(chooseStore(stores, "missing-store", "store-a"), null);
+  assert.equal(chooseStore([], null, null), null);
+});
+
+test("unauthenticated builder access returns to the requested builder after login", async () => {
+  const source = await readFile(resolve(here, "../src/main.jsx"), "utf8");
+  assert.match(source, /go\("\/login\?next="\+encodeURIComponent\(path\)\)/);
+  assert.match(source, /next&&next\.startsWith\("\/builder\/"\)\?next:"\/dashboard"/);
+});
