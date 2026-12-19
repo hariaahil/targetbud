@@ -39,7 +39,7 @@ function normalizeLocation(raw, base, origin) {
 }
 
 function isWellFormedXml(source) {
-  const xml = source.replace(/<!--[\\s\\S]*?-->/g, "").replace(/<!\\[CDATA\\[[\\s\\S]*?\\]\\]>/g, "").replace(/<\\?[\\s\\S]*?\\?>/g, "");
+  const xml = source.replace(/<!--[\s\S]*?-->/g, "").replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "").replace(/<\?[\s\S]*?\?>/g, "");
   const stack = [];
   let roots = 0;
   for (const match of xml.matchAll(/<([^>]+)>/g)) {
@@ -47,8 +47,8 @@ function isWellFormedXml(source) {
     if (!token || token.startsWith("!") || token.startsWith("?")) continue;
     const closing = token.startsWith("/");
     const selfClosing = token.endsWith("/");
-    const name = token.replace(/^\\//, "").replace(/\\/$/, "").trim().split(/\\s+/)[0];
-    if (!/^[A-Za-z_][\\w.:-]*$/.test(name)) return false;
+    const name = token.replace(/^\//, "").replace(/\/$/, "").trim().split(/\s+/)[0];
+    if (!/^[A-Za-z_][\w.:-]*$/.test(name)) return false;
     if (closing) {
       if (stack.pop() !== name) return false;
     } else if (!selfClosing) {
