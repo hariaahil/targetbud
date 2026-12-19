@@ -62,6 +62,15 @@ The Phase 7 suite covers:
 
 These are deterministic automated tests, not a claim of a live multi-account browser test or a production load test.
 
+
+### Worker secret classification — release blocker
+
+A read-only inspection of the active Worker version metadata showed that sensitive bindings `SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_TOKEN_ENCRYPTION_KEY` and `OPENROUTER_API_KEY` are currently stored as `plain_text` bindings rather than encrypted Worker secrets. The internal `CRON_SECRET` binding is also a known placeholder, not a usable secret. Do not copy credential values into Git, issues, logs or this document. Before production approval, rotate the affected credentials with their respective providers, store them as Cloudflare Worker secrets (for example, via `wrangler secret put`), remove the corresponding plain-text bindings, and verify the new Worker version no longer exposes them in version metadata. This branch does not rotate or change production credentials.
+
+### Observability
+
+The feature branch enables Workers Logs and sampled Traces in `src/wrangler.jsonc` (100% log sampling and 1% trace sampling). This setting is staged for preview verification; it has not been deployed to production.
+
 ## Release gates
 
 ### Security and authorization
