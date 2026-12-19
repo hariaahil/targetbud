@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { trackPageView } from "./src/targetbud-analytics.js";
 import "./targetbud-home.css";
 import "./targetbud-home-completion.css";
@@ -43,6 +43,10 @@ function Home() {
   const [isDiscoveringSitemap, setIsDiscoveringSitemap] = useState(false);
   const [sitemapResult, setSitemapResult] = useState(null);
   const [sitemapError, setSitemapError] = useState("");
+  const [isCrawling, setIsCrawling] = useState(false);
+  const [crawlResult, setCrawlResult] = useState(null);
+  const [crawlError, setCrawlError] = useState("");
+  const crawlController = useRef(null);
 
   const handleAnalyze = async event => {
     event.preventDefault();
@@ -96,6 +100,22 @@ function Home() {
       setIsDiscoveringSitemap(false);
     }
   };
+
+  const handleWebsiteCrawl = async () => {
+    if (!sitemapResult?.urls?.length || isCrawling) return;
+    crawlController.current = new AbortController();
+    setIsCrawling(true); setCrawlError(""); setCrawlResult(null);
+    try {
+      const response = await fetch("/api/website-crawl", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ domain: sitemapResult.origin, urls: sitemapResult.urls, maxPages: 50 }), signal: crawlController.current.signal });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "Website crawl failed.");
+      setCrawlResult(payload);
+    } catch (error) {
+      if (error.name === "AbortError") setCrawlError("Crawl cancelled. No further pages were requested by this browser session.");
+      else setCrawlError(error.message || "Website crawl failed.");
+    } finally { crawlController.current = null; setIsCrawling(false); }
+  };
+  const handleCancelCrawl = () => crawlController.current?.abort();
 
   const checks = [
     ["Page title", "Check whether the page has a useful HTML title."],
