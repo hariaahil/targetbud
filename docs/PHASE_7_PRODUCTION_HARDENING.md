@@ -58,14 +58,14 @@ The Phase 7 suite covers:
 - A 150-URL crawl remains bounded to 100 pages and no more than 3 simultaneous page fetches.
 - 25 concurrent authenticated project-list requests remain isolated by user ID.
 - Project listing retains its 20-row bound and owner/recent ordering.
-- Cross-owner project update/delete requests return not found when the owner filter matches no row.
+- Cross-owner project update/delete requests return not found when the owner filter matches no row.\n- The internal crawl worker rejects the deployed placeholder, missing and short shared secrets before touching the database.
 
 These are deterministic automated tests, not a claim of a live multi-account browser test or a production load test.
 
 
 ### Worker secret classification — release blocker
 
-A read-only inspection of the active Worker version metadata showed that sensitive bindings `SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_TOKEN_ENCRYPTION_KEY` and `OPENROUTER_API_KEY` are currently stored as `plain_text` bindings rather than encrypted Worker secrets. The internal `CRON_SECRET` binding is also a known placeholder, not a usable secret. Do not copy credential values into Git, issues, logs or this document. Before production approval, rotate the affected credentials with their respective providers, store them as Cloudflare Worker secrets (for example, via `wrangler secret put`), remove the corresponding plain-text bindings, and verify the new Worker version no longer exposes them in version metadata. This branch does not rotate or change production credentials.
+A read-only inspection of the active Worker version metadata showed that sensitive bindings `SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_TOKEN_ENCRYPTION_KEY` and `OPENROUTER_API_KEY` are currently stored as `plain_text` bindings rather than encrypted Worker secrets. The internal `CRON_SECRET` binding is also a known placeholder, not a usable secret. The Phase 7 branch now rejects this placeholder and any internal worker token shorter than 32 characters; this means the worker route will remain disabled after the branch is deployed until a real secret is provisioned. Do not copy credential values into Git, issues, logs or this document. Before production approval, rotate the affected credentials with their respective providers, store them as Cloudflare Worker secrets (for example, via `wrangler secret put`), remove the corresponding plain-text bindings, and verify the new Worker version no longer exposes them in version metadata. This branch does not rotate or change production credentials.
 
 ### Observability
 
