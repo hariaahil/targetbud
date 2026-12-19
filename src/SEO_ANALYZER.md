@@ -373,3 +373,8 @@ This section supersedes all older Vercel deployment instructions above.
 - Keep optional paid integrations (SERP/backlink providers, Browserless, Resend, PageSpeed API) disabled until credentials, quotas and costs are approved. Missing optional integrations must show an honest Coming Soon/unconfigured state, never fabricated data.
 - The SEO branch review found that the feature code, tests, SQL migrations and analyzer UI are already present on `main`. The only branch-only files were stale Vercel configuration files and the launch notes; do not copy the Vercel files. Preserve the useful launch notes here and in the root README.
 - No DNS changes or production Worker deployment are authorized by this handoff. Test both hostnames and every enabled API before production routing.
+
+
+## Phase 1 — public sitemap discovery
+
+`POST /api/sitemap-discovery` is a separate on-demand endpoint used by the public homepage. It accepts a domain, reads `robots.txt`, checks common sitemap paths, follows sitemap indexes and nested sitemap references, and returns a deduplicated same-origin URL inventory with per-document status and parsing errors. It is intentionally separate from the existing single-page analyzer. It does not fetch the discovered HTML pages or produce a site-wide SEO report; those belong to later phases. Safety limits: 50 sitemap documents, 10,000 URLs, 2 MB per document, 8-second fetch timeout, same-origin-only sitemap locations and manually revalidated redirects. No scheduled/background processing is introduced.

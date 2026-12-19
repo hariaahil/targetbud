@@ -1,0 +1,210 @@
+const MAX_DOCUMENTS = 50;
+const MAX_URLS = 10000;
+const MAX_XML_BYTES = 2_000_000;
+const MAX_REDIRECTS = 4;
+const FETCH_TIMEOUT_MS = 8000;
+const USER_AGENT = "TargetBudSitemapDiscovery/1.0 (+https://targetbud.com)";
+const TRACKING_PARAM = /^(?:utm_.+|gclid|dclid|fbclid|msclkid|mc_cid|mc_eid|_ga)$/i;
+
+function domainTarget(raw) {
+  if (typeof raw !== "string" || !raw.trim() || raw.length > 2048) throw new Error("Enter a website domain.");
+  const input = raw.trim();
+  let url;
+  try { url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(input) ? input : "https://" + input); }
+  catch { throw new Error("Enter a valid domain, such as example.com."); }
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
+      (url.port && !((url.protocol === "http:" && url.port === "80") || (url.protocol === "https:" && url.port === "443"))) ||
+      !host.includes(".") || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+      host.endsWith(".internal") || host.endsWith(".test") || host.endsWith(".invalid") ||
+      host.endsWith(".example") || host.endsWith(".onion") || host.endsWith(".arpa") ||
+      /^[0-9.]+$/.test(host) || host.includes(":")) {
+    throw new Error("Only public HTTP(S) domains on standard ports are supported.");
+  }
+  return { origin: url.origin, hostname: host };
+}
+
+function normalizeLocation(raw, base, origin) {
+  try {
+    const url = new URL(raw, base);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
+        (url.port && !((url.protocol === "http:" && url.port === "80") || (url.protocol === "https:" && url.port === "443"))) ||
+        url.origin !== origin) return null;
+    url.hash = "";
+    const retained = [...url.searchParams.entries()].filter(([key]) => !TRACKING_PARAM.test(key));
+    url.search = "";
+    for (const [key, value] of retained) url.searchParams.append(key, value);
+    return url.toString();
+  } catch { return null; }
+}
+
+function isWellFormedXml(source) {
+  const xml = source.replace(/<!--[\s\S]*?-->/g, "").replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "").replace(/<\?[\s\S]*?\?>/g, "");
+  const stack = [];
+  let roots = 0;
+  for (const match of xml.matchAll(/<([^>]+)>/g)) {
+    const token = match[1].trim();
+    if (!token || token.startsWith("!") || token.startsWith("?")) continue;
+    const closing = token.startsWith("/");
+    const selfClosing = token.endsWith("/");
+    const name = token.replace(/^\//, "").replace(/\/$/, "").trim().split(/\s+/)[0];
+    if (!/^[A-Za-z_][\w.:-]*$/.test(name)) return false;
+    if (closing) {
+      if (stack.pop() !== name) return false;
+    } else if (!selfClosing) {
+      if (stack.length === 0) roots++;
+      stack.push(name);
+    } else if (stack.length === 0) roots++;
+  }
+  return roots === 1 && stack.length === 0;
+}
+
+function parseXml(xml, sourceUrl, origin) {
+  const source = String(xml || "").replace(/^\uFEFF/, "").trim();
+  if (!source || /<!DOCTYPE|<!ENTITY/i.test(source)) return { type: "invalid", locations: [], invalidCount: 0, error: "Unsafe or empty XML document." };
+  if (!isWellFormedXml(source)) return { type: "invalid", locations: [], invalidCount: 0, error: "Sitemap XML is malformed or has mismatched tags." };
+  const rootMatches = [...source.matchAll(/<(?:([\w.-]+):)?(sitemapindex|urlset)\b[^>]*>/gi)];
+  if (rootMatches.length !== 1) return { type: "invalid", locations: [], invalidCount: 0, error: "XML does not contain exactly one sitemapindex or urlset root." };
+  const root = rootMatches[0][2].toLowerCase();
+  const closing = new RegExp("</(?:[\\w.-]+:)?" + root + "\\s*>", "i");
+  if (!closing.test(source)) return { type: "invalid", locations: [], invalidCount: 0, error: "Sitemap XML root is not closed." };
+  const locations = [];
+  let invalidCount = 0;
+  const locPattern = /<(?:[\w.-]+:)?loc\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?loc\s*>/gi;
+  for (const match of source.matchAll(locPattern)) {
+    const raw = match[1].replace(/<[^>]+>/g, "").trim()
+      .replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+      .replace(/&quot;/gi, '"').replace(/&apos;/gi, "'")
+      .replace(/&#(\d+);/g, (_, n) => { const cp = Number(n); return cp > 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff) ? String.fromCodePoint(cp) : ""; })
+      .replace(/&#x([\da-f]+);/gi, (_, n) => { const cp = parseInt(n, 16); return cp > 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff) ? String.fromCodePoint(cp) : ""; }).trim();
+    const normalized = normalizeLocation(raw, sourceUrl, origin);
+    if (normalized) locations.push(normalized);
+    else invalidCount++;
+  }
+  return { type: root === "sitemapindex" ? "index" : "urlset", locations: [...new Set(locations)], invalidCount };
+}
+
+async function readLimited(response) {
+  const reader = response.body?.getReader();
+  if (!reader) return "";
+  const chunks = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_XML_BYTES) {
+        await reader.cancel();
+        throw new Error("Sitemap response exceeds the 2 MB size limit.");
+      }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder().decode(bytes);
+}
+
+async function fetchText(rawUrl, origin) {
+  let url = new URL(rawUrl);
+  if (url.origin !== origin) throw new Error("Cross-domain sitemap source is not allowed.");
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    const response = await fetch(url.toString(), {
+      method: "GET",
+      redirect: "manual",
+      headers: { "user-agent": USER_AGENT, accept: "text/plain,application/xml,text/xml;q=0.9,*/*;q=0.2" },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+    });
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get("location");
+      await response.body?.cancel();
+      if (!location || hop === MAX_REDIRECTS) throw new Error("Redirect limit exceeded.");
+      const next = new URL(location, url);
+      if (next.origin !== origin) throw new Error("Redirect left the submitted domain and was blocked.");
+      url = next;
+      continue;
+    }
+    const body = await readLimited(response);
+    return { status: response.status, body, url: url.toString(), contentType: response.headers.get("content-type") || "" };
+  }
+  throw new Error("Unable to fetch sitemap resource.");
+}
+
+export async function discoverSitemap(rawDomain) {
+  const { origin, hostname } = domainTarget(rawDomain);
+  const errors = [];
+  const robotsUrl = origin + "/robots.txt";
+  let robots = { url: robotsUrl, status: 0, found: false, sitemapDirectives: [] };
+  let robotsText = "";
+  try {
+    const result = await fetchText(robotsUrl, origin);
+    robots.status = result.status;
+    robots.url = result.url;
+    if (result.status >= 200 && result.status < 300) {
+      robots.found = true;
+      robotsText = result.body;
+      robots.sitemapDirectives = [...robotsText.matchAll(/^\s*Sitemap\s*:\s*(\S+)/gim)].map(match => match[1]);
+    } else if (result.status !== 404) errors.push({ source: robotsUrl, message: "robots.txt returned HTTP " + result.status + "." });
+  } catch (error) {
+    errors.push({ source: robotsUrl, message: error.message || "Could not retrieve robots.txt." });
+  }
+
+  const queue = [origin + "/sitemap.xml", origin + "/sitemap_index.xml", origin + "/sitemap-index.xml", ...robots.sitemapDirectives];
+  const queued = new Set();
+  const seen = new Set();
+  const urls = new Set();
+  const documents = [];
+  while (queue.length && documents.length < MAX_DOCUMENTS && urls.size < MAX_URLS) {
+    const candidate = queue.shift();
+    const sitemapUrl = normalizeLocation(candidate, origin, origin);
+    if (!sitemapUrl || queued.has(sitemapUrl) || seen.has(sitemapUrl)) {
+      if (!sitemapUrl) errors.push({ source: String(candidate).slice(0, 500), message: "Sitemap source is outside the submitted domain or is not a valid public HTTP(S) URL." });
+      continue;
+    }
+    queued.add(sitemapUrl);
+    seen.add(sitemapUrl);
+    try {
+      const response = await fetchText(sitemapUrl, origin);
+      if (response.status < 200 || response.status >= 300) {
+        documents.push({ url: response.url, status: response.status, type: "unavailable", discoveredUrls: 0, invalidLocations: 0 });
+        errors.push({ source: response.url, message: "Sitemap returned HTTP " + response.status + "." });
+        continue;
+      }
+      const parsed = parseXml(response.body, response.url, origin);
+      if (parsed.type === "invalid") {
+        documents.push({ url: response.url, status: response.status, type: "invalid", discoveredUrls: 0, invalidLocations: 0 });
+        errors.push({ source: response.url, message: parsed.error || "Invalid sitemap XML." });
+        continue;
+      }
+      let added = 0;
+      for (const location of parsed.locations) {
+        if (parsed.type === "index") {
+          if (!queued.has(location) && queue.length < MAX_DOCUMENTS * 2) queue.push(location);
+        } else if (!urls.has(location) && urls.size < MAX_URLS) {
+          urls.add(location);
+          added++;
+        }
+      }
+      documents.push({ url: response.url, status: response.status, type: parsed.type, discoveredUrls: added, invalidLocations: parsed.invalidCount });
+      if (parsed.invalidCount) errors.push({ source: response.url, message: parsed.invalidCount + " sitemap location(s) were invalid or outside the submitted domain." });
+    } catch (error) {
+      documents.push({ url: sitemapUrl, status: 0, type: "error", discoveredUrls: 0, invalidLocations: 0 });
+      errors.push({ source: sitemapUrl, message: error.message || "Sitemap could not be retrieved." });
+    }
+  }
+  const truncated = queue.length > 0 || urls.size >= MAX_URLS || documents.length >= MAX_DOCUMENTS;
+  if (truncated) errors.push({ source: origin, message: "Discovery reached a safety limit (" + MAX_DOCUMENTS + " sitemap documents or " + MAX_URLS + " URLs). Results may be incomplete." });
+  if (!documents.some(item => item.type === "urlset" || item.type === "index")) errors.push({ source: origin, message: "No valid same-domain sitemap was found. Add a Sitemap directive to robots.txt or publish /sitemap.xml." });
+  return {
+    domain: hostname,
+    origin,
+    robots,
+    sitemapSources: documents,
+    totalUrls: urls.size,
+    urls: [...urls],
+    errors,
+    limits: { maxDocuments: MAX_DOCUMENTS, maxUrls: MAX_URLS, truncated }
+  };
+}

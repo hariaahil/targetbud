@@ -1183,3 +1183,8 @@ After both are set, push a new commit to `feature/site` or manually run the **Si
 5. AI visibility, citations and brand mentions still need a real data provider. Scheduled reports still require verified delivery configuration.
 
 **Next engineering priority:** implement account-owned cloud project persistence, then test owner isolation and project CRUD before connecting every dashboard module to the selected project.
+
+
+## Phase 1 — on-demand sitemap discovery
+
+The public TargetBud homepage includes a separate **Discover sitemap URLs** action backed by `POST /api/sitemap-discovery`. It checks `robots.txt`, common sitemap paths, sitemap index files and nested sitemaps, then displays the sitemap sources, URL inventory, totals and discovery errors. Results are same-origin only, deduplicated, and bounded to 50 sitemap documents and 10,000 URLs. This feature is on-demand; it does not start a page crawl or add scheduled/background jobs. See `docs/SITEMAP_DISCOVERY_PHASE1.md` for API behavior and safety limits.

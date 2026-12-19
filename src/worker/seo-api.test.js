@@ -105,3 +105,39 @@ test("technical audit checks Googlebot robots rules and avoids duplicate HTTP st
   assert.equal(data.sitemap.valid, true);
   assert.equal(data.sitemap.discoveredUrlCount, 1);
 });
+
+
+test("sitemap discovery API returns robots sources and deduplicated nested sitemap URLs", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    const routes = {
+      "/robots.txt": new Response("User-agent: *\\nSitemap: https://example.com/sitemap-index.xml", { status: 200, headers: { "content-type": "text/plain" } }),
+      "/sitemap.xml": new Response("not found", { status: 404 }),
+      "/sitemap_index.xml": new Response("not found", { status: 404 }),
+      "/sitemap-index.xml": new Response("<sitemapindex><sitemap><loc>https://example.com/pages.xml</loc></sitemap></sitemapindex>", { status: 200 }),
+      "/pages.xml": new Response("<urlset><url><loc>https://example.com/a?utm_source=test#top</loc></url><url><loc>https://example.com/a</loc></url><url><loc>https://example.com/b</loc></url></urlset>", { status: 200 })
+    };
+    return routes[url.pathname] || new Response("not found", { status: 404 });
+  });
+  const response = await handleSeoApi(new Request("https://seo.targetbud.com/api/sitemap-discovery", {
+    method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "192.0.2.4" },
+    body: JSON.stringify({ domain: "example.com" })
+  }), env());
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.totalUrls, 2);
+  assert.deepEqual(data.urls, ["https://example.com/a", "https://example.com/b"]);
+  assert.equal(data.robots.found, true);
+  assert.equal(data.sitemapSources.find(item => item.type === "index").url, "https://example.com/sitemap-index.xml");
+});
+
+test("sitemap discovery API rejects private targets before outbound fetch", async t => {
+  let called = false;
+  t.mock.method(globalThis, "fetch", async () => { called = true; return new Response(""); });
+  const response = await handleSeoApi(new Request("https://seo.targetbud.com/api/sitemap-discovery", {
+    method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "192.0.2.5" },
+    body: JSON.stringify({ domain: "127.0.0.1" })
+  }), env());
+  assert.equal(response.status, 400);
+  assert.equal(called, false);
+});
