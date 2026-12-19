@@ -202,6 +202,7 @@ export async function crawlTargetBud(requestedUrl, requestSignal) {
   const seed = [start.toString()];
   const queue = [...seed];
   const queued = new Set(seed);
+  const omitted = new Set();
   const visited = new Set();
   const pages = [];
   const canonicalOwners = new Map();
@@ -209,9 +210,14 @@ export async function crawlTargetBud(requestedUrl, requestSignal) {
   for (const candidate of sitemap.urls) {
     try {
       const url = normalizeUrl(candidate);
-      if (!queued.has(url.toString()) && queue.length < MAX_PAGES) {
-        queued.add(url.toString());
-        queue.push(url.toString());
+      const normalized = url.toString();
+      if (!queued.has(normalized)) {
+        if (queue.length < MAX_PAGES) {
+          queued.add(normalized);
+          queue.push(normalized);
+        } else {
+          omitted.add(normalized);
+        }
       }
     } catch { /* Ignore off-origin sitemap locations. */ }
   }
@@ -242,27 +248,29 @@ export async function crawlTargetBud(requestedUrl, requestSignal) {
       pages.push(page);
       if (result.error) errors.push({ url: result.url, message: result.error });
       for (const link of result.links || []) {
-        if (queue.length + visited.size >= MAX_PAGES) break;
-        if (!queued.has(link) && !visited.has(link)) {
-          try {
-            const normalized = normalizeUrl(link);
-            if (allowedByRobots(normalized, robots.rules)) {
-              queued.add(normalized.toString());
-              queue.push(normalized.toString());
-            }
-          } catch { /* Never follow off-origin links. */ }
-        }
+        if (queued.has(link) || visited.has(link)) continue;
+        try {
+          const normalized = normalizeUrl(link);
+          if (!allowedByRobots(normalized, robots.rules)) continue;
+          const value = normalized.toString();
+          if (queue.length + visited.size >= MAX_PAGES) {
+            omitted.add(value);
+          } else {
+            queued.add(value);
+            queue.push(value);
+          }
+        } catch { /* Never follow off-origin links. */ }
       }
     }
   }
   return {
     domain: "targetbud.com", origin: ORIGIN, checkedAt: new Date().toISOString(),
     summary: {
-      discovered: queued.size, crawled: pages.filter(p => p.state === "crawled").length,
+      discovered: queued.size + omitted.size, crawled: pages.filter(p => p.state === "crawled").length,
       blocked: pages.filter(p => p.state === "blocked").length,
       failed: pages.filter(p => p.state === "failed").length,
       duplicates: pages.filter(p => p.duplicateOf).length,
-      limit: MAX_PAGES, truncated: queue.length > 0
+      limit: MAX_PAGES, truncated: queue.length > 0 || omitted.size > 0
     },
     robots: { found: robots.found, status: robots.status, rulesChecked: robots.rules.length },
     sitemap: { discovered: sitemap.totalUrls, sourcesChecked: sitemap.sitemapSources.length },
