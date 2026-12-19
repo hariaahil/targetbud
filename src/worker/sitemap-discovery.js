@@ -38,9 +38,31 @@ function normalizeLocation(raw, base, origin) {
   } catch { return null; }
 }
 
+function isWellFormedXml(source) {
+  const xml = source.replace(/<!--[\\s\\S]*?-->/g, "").replace(/<!\\[CDATA\\[[\\s\\S]*?\\]\\]>/g, "").replace(/<\\?[\\s\\S]*?\\?>/g, "");
+  const stack = [];
+  let roots = 0;
+  for (const match of xml.matchAll(/<([^>]+)>/g)) {
+    const token = match[1].trim();
+    if (!token || token.startsWith("!") || token.startsWith("?")) continue;
+    const closing = token.startsWith("/");
+    const selfClosing = token.endsWith("/");
+    const name = token.replace(/^\\//, "").replace(/\\/$/, "").trim().split(/\\s+/)[0];
+    if (!/^[A-Za-z_][\\w.:-]*$/.test(name)) return false;
+    if (closing) {
+      if (stack.pop() !== name) return false;
+    } else if (!selfClosing) {
+      if (stack.length === 0) roots++;
+      stack.push(name);
+    } else if (stack.length === 0) roots++;
+  }
+  return roots === 1 && stack.length === 0;
+}
+
 function parseXml(xml, sourceUrl, origin) {
   const source = String(xml || "").replace(/^\uFEFF/, "").trim();
   if (!source || /<!DOCTYPE|<!ENTITY/i.test(source)) return { type: "invalid", locations: [], invalidCount: 0, error: "Unsafe or empty XML document." };
+  if (!isWellFormedXml(source)) return { type: "invalid", locations: [], invalidCount: 0, error: "Sitemap XML is malformed or has mismatched tags." };
   const rootMatches = [...source.matchAll(/<(?:([\w.-]+):)?(sitemapindex|urlset)\b[^>]*>/gi)];
   if (rootMatches.length !== 1) return { type: "invalid", locations: [], invalidCount: 0, error: "XML does not contain exactly one sitemapindex or urlset root." };
   const root = rootMatches[0][2].toLowerCase();
