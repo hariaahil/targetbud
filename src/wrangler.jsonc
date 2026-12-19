@@ -32,14 +32,9 @@
   "vars": {
     "TARGETBUD_ENV": "production",
     "SUPABASE_URL": "https://essqrkverkwwznymhsms.supabase.co",
-    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzc3Fya3Zlcmt3d3pueW1oc21zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MDYyNDIsImV4cCI6MjExMjM4MjI0Mn0.8xPfq5hRRhk_6Gjc3QnMuVEwgrfnTTDcCxGxUtD8xak",
-    "GOOGLE_OAUTH_CLIENT_ID": "66777263443-stcqduc4ag10ma3urhutsf47keg4kmi4.apps.googleusercontent.com",
-    "GOOGLE_OAUTH_REDIRECT_URI": "https://insights.targetbud.com/api/seo-google-callback",
-    "SUPABASE_SERVICE_ROLE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzc3Fya3Zlcmt3d3pueW1oc21zIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5NjgwNjI0MiwiZXhwIjoyMTEyMzgyMjQyfQ.eRRIxuprK2Xhm6bIktjd9umHy1js0lEhEqB17JTkPLw",
-    "GOOGLE_OAUTH_CLIENT_SECRET": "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", 
-    "GOOGLE_TOKEN_ENCRYPTION_KEY": "9f3a7c1e8b6d4a20f5c9e2b7a1d8f634c0e5b9a27d3f8164e6a0c2b8f7d19543",
-    "CRON_SECRET": "REPLACE_WITH_CRON_SECRET",
-    "OPENROUTER_API_KEY": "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"
+    "SUPABASE_ANON_KEY": "${SUPABASE_ANON_KEY}",
+    "GOOGLE_OAUTH_CLIENT_ID": "${GOOGLE_OAUTH_CLIENT_ID}",
+    "GOOGLE_OAUTH_REDIRECT_URI": "https://insights.targetbud.com/api/seo-google-callback"
   },
   "triggers": {
     "crons": [
