@@ -42,7 +42,8 @@ test("homepage includes responsive and reduced-motion styling", async () => {
   assert.match(css, /:focus-visible/);
 });
 
-\ntest("audit opens a dedicated report route and renders visual detailed findings", () => {
+
+test("audit opens a dedicated report route and renders visual detailed findings", () => {
   assert.match(component, /window\.open\("\/report\?reportId=/);
   assert.match(component, /path === "\/report"/);
   assert.match(component, /SEO audit report/);
