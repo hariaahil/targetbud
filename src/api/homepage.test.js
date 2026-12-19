@@ -8,25 +8,24 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const component = await readFile(path.join(root, "../TargetBudHome.jsx"), "utf8");
 const html = await readFile(path.join(root, "../index.html"), "utf8");
 
-test("homepage communicates TargetBud's digital marketing purpose", () => {
+test("homepage communicates TargetBud's practical digital marketing purpose", () => {
   assert.match(component, /DIGITAL MARKETING, MADE PRACTICAL/);
-  assert.match(component, /Make your next/);
-  assert.match(component, /growth move/);
+  assert.match(component, /Audit your website, improve on-page content/);
+  assert.match(component, /MAKE YOUR NEXT MOVE COUNT/);
   assert.match(html, /Build a website, improve search visibility and explore practical digital marketing tools with TargetBud/);
 });
 
 test("homepage links to the live SEO Analyzer and tools directory", () => {
-  assert.match(component, /https:\/\/seo\.targetbud\.com\//);
+  assert.match(component, /https:\/\/insights\.targetbud\.com\//);
   assert.match(component, /href="\/tools"/);
-  assert.match(component, /Open SEO Analyzer/);
+  assert.match(component, /Open SEO Workspace/);
 });
 
-test("homepage labels upcoming tools honestly", () => {
-  assert.match(component, /Coming soon/);
-  assert.match(component, /Coming soon/);
+test("homepage lists only tools available in production", () => {
+  assert.equal((component.match(/Available now/g) || []).length, 3);
+  assert.doesNotMatch(component, /Coming soon/);
+  assert.doesNotMatch(component, /Keyword Research|Competitor Analysis|Backlink Explorer|Rank Tracking/);
   assert.match(component, /In the roadmap/);
-  assert.match(component, /status-soon/);
-  assert.match(component, /url \? <a className="card-link"/);
 });
 
 test("homepage navigation and interactive tool filters have accessible controls", () => {
