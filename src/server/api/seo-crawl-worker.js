@@ -46,7 +46,7 @@ export default async function handler(req,res){
   res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
   if(req.method!=="GET"&&req.method!=="POST"){res.setHeader("Allow","GET, POST");return res.status(405).json({error:"Method not allowed."})}
   const secret=process.env.CRON_SECRET;
-  if(!secret||req.headers.authorization!=="Bearer "+secret)return res.status(401).json({error:"Unauthorized crawl worker request."});
+  if(!secret||secret.length<32||secret==="REPLACE_WITH_CRON_SECRET"||req.headers.authorization!=="Bearer "+secret)return res.status(401).json({error:"Unauthorized crawl worker request."});
   if(!base()||!service())return res.status(503).json({error:"Supabase service credentials are not configured."});
   try{
     const now=new Date();
