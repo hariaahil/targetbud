@@ -1,21 +1,23 @@
 # TARGETBUD — CURRENT OPERATING WORKFLOW (AUTHORITATIVE)
 
 **Last updated:** 2026-12-16  
-**Product:** TargetBud is a digital-marketing tools platform. The public homepage is `https://targetbud.com`; TargetBud Insights (SEO workspace) is `https://insights.targetbud.com/`. Do not revive the old personal command-center concept or treat SiteForge as TargetBud's current product direction.
+**Product:** TargetBud's active product is the free public website SEO audit and crawler at `https://targetbud.com/`. The phase roadmap below is the source of truth. Legacy Insights and SiteForge work is out of scope unless the user explicitly reopens it.
 
 This section takes priority over older or conflicting planning notes elsewhere in this README. Every new ChatGPT conversation, AI coding tool or developer must read this section and the latest handoff/status below before making changes.
 
 
-## TargetBud Insights — current implementation handoff (2026-12-16)
+## Historical TargetBud Insights handoff — legacy, not current phase scope
 
-This is the current source of truth for the active SEO workspace work. It supersedes older references in this README that name `seo.targetbud.com` as the SEO Analyzer URL.
+The notes in this section document older Insights work. They are not the active product roadmap and must not redirect current work away from `https://targetbud.com/`.
 
-### Product and deployment
+### Historical deployment details
 - Repository: `hariaahil/targetbud`
-- Production URL: `https://insights.targetbud.com/`
+- Active production URL: `https://targetbud.com/`
 - Hosting: Cloudflare Workers Builds; Worker/script: `targetbud1`
 - Production branch: `main`; build root: `/src`
-- Build command: `npm run build`
+- Build command: `npm run test:seo && npm run test:siteforge && npm run build`
+- Deploy command: `npx wrangler deploy --config wrangler.jsonc`
+- Cloudflare Workers Builds is the sole production deployment path. Do not require GitHub Actions Cloudflare API secrets or add a duplicate GitHub Actions deployment workflow.
 - Do not deploy this application through Vercel.
 
 ### Semrush-reference workflow implemented
