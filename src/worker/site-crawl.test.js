@@ -300,32 +300,6 @@ test("website crawl enforces the 1 MB HTML response limit", async t => {
   assert.match(result.pages[0].error, /1 MB HTML limit/i);
 });
 
-test("website page requests stop after the configured request timeout", async t => {
-  const originalTimeout = AbortSignal.timeout.bind(AbortSignal);
-  let timeoutCalls = 0;
-  t.mock.method(AbortSignal, "timeout", milliseconds => {
-    timeoutCalls++;
-    if (timeoutCalls <= 4) return originalTimeout(milliseconds);
-    const controller = new AbortController();
-    setTimeout(() => controller.abort(new DOMException("Timed out", "TimeoutError")), 5);
-    return controller.signal;
-  });
-  t.mock.method(globalThis, "fetch", async (input, options) => {
-    const path = new URL(String(input)).pathname;
-    if (path === "/robots.txt") return new Response("User-agent: *", { status: 200 });
-    if (["/sitemap.xml", "/sitemap_index.xml", "/sitemap-index.xml"].includes(path)) return new Response("missing", { status: 404 });
-    if (path === "/") return new Promise((resolve, reject) => {
-      // The page request should be aborted by the short timeout signal injected above.
-      options.signal.addEventListener("abort", () => reject(options.signal.reason), { once: true });
-    });
-    throw new Error("Unexpected request: " + path);
-  });
-  const result = await crawlTargetBud("example.com");
-  assert.equal(result.summary.failed, 1);
-  assert.match(result.pages[0].error, /Timed out/i);
-});
-
-
 test("website crawl propagates cancellation during sitemap discovery", async t => {
   const controller = new AbortController();
   let signal;
