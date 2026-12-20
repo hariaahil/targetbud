@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("audit reports provide section navigation and actionable page exploration", async () => {
+  const source = await readFile(new URL("../TargetBudHome.jsx", import.meta.url), "utf8");
+  const report = source.slice(source.indexOf("function ReportPage()"), source.indexOf("const legal = {"));
+  assert.match(report, /ReportNavigation/);
+  assert.match(report, /\["overview", "Overview"\]/);
+  assert.match(report, /\["findings", "Findings"\]/);
+  assert.match(report, /pageQuery/);
+  assert.match(report, /pageFilter/);
+  assert.match(report, /prioritizedIssues/);
+  assert.match(report, /No pages match this search or filter/);
+  assert.match(report, /new AbortController/);
+});
+
+test("report stylesheet includes responsive and reduced-motion treatments", async () => {
+  const css = await readFile(new URL("../targetbud-report.css", import.meta.url), "utf8");
+  assert.match(css, /@media\(max-width:760px\)/);
+  assert.match(css, /@media\(max-width:420px\)/);
+  assert.match(css, /prefers-reduced-motion/);
+  assert.match(css, /overflow-x:auto/);
+});
