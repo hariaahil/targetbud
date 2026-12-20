@@ -150,7 +150,7 @@ function downloadSiteAuditCsv(result) {
     ]);
   }
   const csv = rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
-  const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob([String.fromCharCode(0xFEFF), csv], { type: "text/csv;charset=utf-8" });
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = objectUrl;
@@ -220,7 +220,8 @@ function ReportPage() {
     const failedShare = totalChecks ? (failedChecks / totalChecks) * 100 : 0;
     const issues = result.siteAudit?.issues || [];
     const discovery = result.discovery || {};
-    const pages = result.pages || [];\n    const externalLinkSamples = pages.flatMap(page => (page.externalLinks || []).map(link => ({ ...link, source: page.url || page.requestedUrl }))).slice(0, 50);
+    const pages = result.pages || [];
+    const externalLinkSamples = pages.flatMap(page => (page.externalLinks || []).map(link => ({ ...link, source: page.url || page.requestedUrl }))).slice(0, 50);
     const matchingPages = pages.filter(page => {
       const query = pageQuery.trim().toLowerCase();
       const matchesQuery = !query || `${page.url || ""} ${page.title || ""} ${page.audit?.page?.title || ""}`.toLowerCase().includes(query);
