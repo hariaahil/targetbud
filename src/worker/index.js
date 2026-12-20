@@ -212,10 +212,15 @@ export default {
       (headers.get("content-type") || "").includes("text/html")
     ) {
       const html = await response.text();
+      const transformedHeaders = new Headers(headers);
+      // The transformed HTML has a different byte length and representation.
+      transformedHeaders.delete("content-length");
+      transformedHeaders.delete("content-encoding");
+      transformedHeaders.delete("etag");
       return new Response(addPublicPageSeo(html, url.pathname), {
         status: response.status,
         statusText: response.statusText,
-        headers
+        headers: transformedHeaders
       });
     }
     return new Response(response.body, {
