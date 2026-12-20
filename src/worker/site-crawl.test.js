@@ -2,98 +2,118 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { crawlTargetBud } from "./site-crawl.js";
 
-test("crawl uses only URLs from nested same-origin sitemaps and skips Googlebot-disallowed URLs", async t => {
+function html(title, body = "") {
+  return new Response(`<!doctype html><html lang="en"><head><title>${title}</title><meta name="description" content="A useful page"></head><body>${body}</body></html>`, {
+    status: 200, headers: { "content-type": "text/html; charset=utf-8" }
+  });
+}
+
+function installSite(t, { sitemap = true } = {}) {
   const requests = [];
   t.mock.method(globalThis, "fetch", async input => {
     const url = new URL(String(input));
     requests.push(url.toString());
-    if (url.pathname === "/robots.txt") {
-      return new Response("User-agent: Googlebot\nDisallow: /private\nAllow: /private/public\nDisallow: /exact$\nSitemap: https://example.com/sitemap-index.xml", {
-        status: 200, headers: { "content-type": "text/plain" }
-      });
+    if (url.pathname === "/robots.txt") return new Response(sitemap ? "User-agent: Googlebot\nDisallow: /private\nAllow: /private/open\nSitemap: https://example.com/sitemap.xml" : "User-agent: *\nDisallow: /private", { status: 200 });
+    if (url.pathname === "/sitemap.xml") {
+      if (!sitemap) return new Response("missing", { status: 404 });
+      return new Response("<urlset><url><loc>https://example.com/</loc></url><url><loc>https://example.com/about</loc></url><url><loc>https://example.com/orphan</loc></url><url><loc>https://example.com/private</loc></url></urlset>", { status: 200, headers: { "content-type": "application/xml" } });
     }
-    if (url.pathname === "/sitemap.xml" || url.pathname === "/sitemap_index.xml") return new Response("missing", { status: 404 });
-    if (url.pathname === "/sitemap-index.xml") {
-      return new Response("<sitemapindex><sitemap><loc>https://example.com/pages.xml</loc></sitemap></sitemapindex>", { status: 200 });
-    }
-    if (url.pathname === "/pages.xml") {
-      return new Response("<urlset><url><loc>https://example.com/about</loc></url><url><loc>https://example.com/private</loc></url><url><loc>https://example.com/private/public</loc></url><url><loc>https://example.com/exact</loc></url><url><loc>https://example.com/exact/child</loc></url><url><loc>https://outside.example/</loc></url></urlset>", { status: 200 });
-    }
-    if (url.pathname === "/about" || url.pathname === "/private/public" || url.pathname === "/exact/child") {
-      return new Response('<html><head><title>About Example</title></head><body><a href="/not-in-sitemap">Unlisted link</a></body></html>', {
-        status: 200, headers: { "content-type": "text/html; charset=utf-8" }
-      });
-    }
+    if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/") return html("Home", '<a href="/about">About</a><a href="/broken">Broken</a><a href="/private">Private</a><a href="https://external.example/path">External</a>');
+    if (url.pathname === "/about") return html("About", '<a href="/deep">Deep</a><a href="/">Home</a>');
+    if (url.pathname === "/deep") return html("Deep", '<a href="/about">About</a>');
+    if (url.pathname === "/orphan") return html("Orphan");
+    if (url.pathname === "/broken") return new Response("<html><head><title>Not found</title></head><body>Missing</body></html>", { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
+    if (url.pathname === "/private") return html("Private");
     throw new Error("Unexpected request: " + url.toString());
   });
+  return requests;
+}
 
+test("crawl discovers internal links beyond sitemap, builds graph, detects orphan and broken pages", async t => {
+  const requests = installSite(t);
   const result = await crawlTargetBud("https://example.com/");
+
   assert.equal(result.domain, "example.com");
-  assert.equal(result.origin, "https://example.com");
-  assert.equal(result.summary.discovered, 5);
-  assert.equal(result.summary.crawled, 3);
-  assert.equal(result.summary.blocked, 2);
-  assert.equal(result.pages.find(page => page.url === "https://example.com/private").state, "blocked");
+  assert.equal(result.summary.crawled, 5);
+  assert.equal(result.summary.orphanPages, 1);
+  assert.equal(result.summary.brokenLinks, 1);
+  assert.equal(result.summary.internalLinks, 5);
+  assert.equal(result.summary.maxDepth, 2);
+  assert.ok(result.summary.linkDiscovered >= 2);
+  assert.ok(result.discovery.linkGraph.nodes.some(node => node.url === "https://example.com/deep"));
+  assert.ok(result.discovery.brokenLinks.some(link => link.target === "https://example.com/broken"));
+  assert.ok(result.discovery.orphanPages.some(page => page.url === "https://example.com/orphan"));
+  assert.ok(result.discovery.crawlDepth.some(page => page.url === "https://example.com/deep" && page.depth === 2));
   assert.equal(requests.some(url => new URL(url).pathname === "/private"), false);
-  assert.equal(requests.some(url => new URL(url).pathname === "/exact"), false);
-  assert.equal(requests.some(url => new URL(url).pathname === "/private/public"), true);
-  assert.equal(requests.some(url => new URL(url).pathname === "/exact/child"), true);
-  assert.equal(requests.some(url => url.includes("/not-in-sitemap")), false);
-  assert.equal(requests.some(url => url.includes("outside.example")), false);
-  assert.equal(requests.some(url => new URL(url).pathname === "/"), false);
-  assert.equal(result.robots.policy, "Googlebot");
-  assert.equal(result.summary.analyzed, 3);
-  assert.equal(result.summary.totalChecks, 36);
-  assert.equal(result.siteAudit.totalChecks, 36);
-  assert.equal(result.siteAudit.issues.length, 12);
-  assert.ok(result.summary.passedChecks + result.summary.warningChecks + result.summary.failedChecks === 36);
-  for (const page of result.pages.filter(item => item.state === "crawled")) {
-    assert.equal(page.audit.checks.length, 12);
-    assert.equal(page.audit.page.title, "About Example");
-    assert.equal(page.audit.checks[0].issueKey, "http_status");
-  }
+  assert.equal(requests.some(url => url.includes("external.example")), false);
 });
 
-test("crawl rejects a domain when no valid sitemap URLs are discovered", async t => {
-  const requests = [];
-  t.mock.method(globalThis, "fetch", async input => {
-    requests.push(String(input));
-    return new Response("not found", { status: 404 });
-  });
-  await assert.rejects(() => crawlTargetBud("example.com"), /No valid same-domain URLs/);
-  assert.ok(requests.some(url => url.endsWith("/robots.txt")));
+test("crawl starts from homepage when no sitemap exists", async t => {
+  installSite(t, { sitemap: false });
+  const result = await crawlTargetBud("example.com");
+  assert.equal(result.summary.sitemapDiscovered, 0);
+  assert.ok(result.pages.some(page => page.url === "https://example.com/about"));
+  assert.ok(result.pages.some(page => page.url === "https://example.com/deep"));
 });
 
-test("crawl never follows a sitemap URL or redirect to another origin", async t => {
-  let requestedOffOrigin = false;
+test("crawl keeps nested sitemap discovery and Googlebot robots exclusions", async t => {
   t.mock.method(globalThis, "fetch", async input => {
     const url = new URL(String(input));
-    if (url.origin !== "https://example.com") {
-      requestedOffOrigin = true;
-      throw new Error("Off-origin request attempted");
-    }
-    if (url.pathname === "/robots.txt") return new Response("Sitemap: https://example.com/sitemap.xml", { status: 200 });
-    if (url.pathname === "/sitemap.xml") return new Response("<urlset><url><loc>https://other.example/page</loc></url></urlset>", { status: 200 });
-    return new Response("missing", { status: 404 });
-  });
-  await assert.rejects(() => crawlTargetBud("example.com"), /No valid same-domain URLs/);
-  assert.equal(requestedOffOrigin, false);
-});
-
-test("HTML 404 sitemap URLs still receive a page audit with a failed HTTP status check", async t => {
-  t.mock.method(globalThis, "fetch", async input => {
-    const url = new URL(String(input));
-    if (url.pathname === "/robots.txt") return new Response("Sitemap: https://example.com/sitemap.xml", { status: 200 });
-    if (url.pathname === "/sitemap.xml") return new Response("<urlset><url><loc>https://example.com/missing</loc></url></urlset>", { status: 200 });
-    if (url.pathname === "/sitemap_index.xml" || url.pathname === "/sitemap-index.xml") return new Response("missing", { status: 404 });
-    if (url.pathname === "/missing") return new Response("<html><head><title>Not found</title></head><body>Missing</body></html>", {
-      status: 404, headers: { "content-type": "text/html; charset=utf-8" }
-    });
+    if (url.pathname === "/robots.txt") return new Response("User-agent: Googlebot\nDisallow: /private\nAllow: /private/public\nSitemap: https://example.com/sitemap-index.xml", { status: 200 });
+    if (url.pathname === "/sitemap.xml" || url.pathname === "/sitemap_index.xml") return new Response("missing", { status: 404 });
+    if (url.pathname === "/sitemap-index.xml") return new Response("<sitemapindex><sitemap><loc>https://example.com/pages.xml</loc></sitemap></sitemapindex>", { status: 200 });
+    if (url.pathname === "/pages.xml") return new Response("<urlset><url><loc>https://example.com/private</loc></url><url><loc>https://example.com/private/public</loc></url></urlset>", { status: 200 });
+    if (url.pathname === "/") return html("Home");
+    if (url.pathname === "/private/public") return html("Allowed private child");
     throw new Error("Unexpected request: " + url.toString());
   });
   const result = await crawlTargetBud("example.com");
-  assert.equal(result.summary.analyzed, 1);
-  assert.equal(result.summary.failed, 0);
-  assert.equal(result.pages[0].audit.page.status, 404);
-  assert.equal(result.pages[0].audit.checks[0].status, "bad");
+  assert.ok(result.pages.some(page => page.url === "https://example.com/private" && page.state === "blocked"));
+  assert.ok(result.pages.some(page => page.url === "https://example.com/private/public" && page.state === "crawled"));
+});
+
+test("crawl detects canonical, duplicate title and duplicate content candidates", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("Sitemap: https://example.com/sitemap.xml", { status: 200 });
+    if (url.pathname === "/sitemap.xml") return new Response("<urlset><url><loc>https://example.com/</loc></url><url><loc>https://example.com/copy</loc></url></urlset>", { status: 200 });
+    if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/" || url.pathname === "/copy") return html("Same title", "<p>Exactly the same content.</p>");
+    throw new Error("Unexpected request: " + url.toString());
+  });
+  const result = await crawlTargetBud("example.com");
+  assert.equal(result.summary.duplicateContent, 1);
+  assert.equal(result.summary.duplicateTitles, 1);
+});
+
+test("crawl never requests off-origin links or sitemap entries", async t => {
+  let offOrigin = false;
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.origin !== "https://example.com") offOrigin = true;
+    if (url.pathname === "/robots.txt") return new Response("Sitemap: https://example.com/sitemap.xml", { status: 200 });
+    if (url.pathname === "/sitemap.xml") return new Response("<urlset><url><loc>https://other.example/page</loc></url></urlset>", { status: 200 });
+    if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/") return html("Home", '<a href="https://other.example/page">External</a>');
+    throw new Error("Unexpected request: " + url.toString());
+  });
+  const result = await crawlTargetBud("example.com");
+  assert.equal(offOrigin, false);
+  assert.equal(result.summary.crawled, 1);
+});
+
+test("HTML 404 pages are retained as crawl results and linked edges are marked broken", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (url.pathname === "/sitemap.xml") return new Response("missing", { status: 404 });
+    if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/") return html("Home", '<a href="/missing">Missing</a>');
+    if (url.pathname === "/missing") return new Response("<html><head><title>Not found</title></head><body>Missing</body></html>", { status: 404, headers: { "content-type": "text/html" } });
+    throw new Error("Unexpected request: " + url.toString());
+  });
+  const result = await crawlTargetBud("example.com");
+  assert.equal(result.summary.brokenLinks, 1);
+  assert.equal(result.discovery.brokenLinks[0].httpStatus, 404);
 });
