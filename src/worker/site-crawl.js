@@ -489,6 +489,8 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const truncated = pageLimitReached || sitemapDiscoveryTruncated || linkDiscoveryTruncated || notAttempted > 0;
   const linkDiscoveredCount = internalLinkCandidates.size;
 
+  const advancedTechnical = buildAdvancedTechnicalFindings(pages, { nodes: graphNodes, edges: graphEdges }, robots);
+
   return {
     domain: sitemap.domain, origin, checkedAt: new Date().toISOString(),
     summary: {
@@ -525,6 +527,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       crawlDepthTotal: discoveredCandidates.size, crawlDepthTruncated: graphNodesTruncated,
       linkGraph: { nodes: graphNodes, totalNodes: discoveredCandidates.size, nodeLimit: MAX_GRAPH_NODES, nodesTruncated: graphNodesTruncated, edges: graphEdges.slice(0, MAX_GRAPH_EDGES), totalEdges: graphEdges.length, edgeLimit: MAX_GRAPH_EDGES, edgesTruncated: graphEdgesTruncated, truncated: graphTruncated }
     },
+    advancedTechnical,
     pages: pages.map(({ fingerprint, ...page }) => page), errors
   };
 }
