@@ -44,20 +44,22 @@ function allowedByRobots(url, rules) {
     if (!rule.path) continue;
     const terminal = rule.path.endsWith("$");
     const pattern = terminal ? rule.path.slice(0, -1) : rule.path;
-    const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\    const escaped = rule.path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\\*/g, ".*");
+    const special = "\\.+?^${}()|[]";
+    let expression = "^";
+    for (const character of pattern) {
+      if (character === "*") expression += ".*";
+      else if (special.includes(character)) expression += "\\" + character;
+      else expression += character;
+    }
+    if (terminal) expression += "$";
     let match = false;
-    try { match = new RegExp("^" + escaped).test(path); } catch {}
-    if (match && (!best || rule.path.length > best.path.length ||
-      (rule.path.length === best.path.length && rule.allow && !best.allow))) best = rule;").replace(/\*/g, ".*");
-    let match = false;
-    try { match = new RegExp("^" + escaped + (terminal ? "$" : "")).test(path); } catch {}
-    const specificity = rule.path.replace(/[\*$]/g, "").length;
+    try { match = new RegExp(expression).test(path); } catch {}
+    const specificity = pattern.replace(/\*/g, "").length;
     if (match && (!best || specificity > best.specificity ||
       (specificity === best.specificity && rule.allow && !best.allow))) best = { ...rule, specificity };
   }
   return !best || best.allow;
 }
-
 async function readHtml(response) {
   const reader = response.body?.getReader();
   if (!reader) return "";
