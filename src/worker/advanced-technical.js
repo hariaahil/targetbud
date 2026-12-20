@@ -189,6 +189,8 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
   const incoming = new Map();
   const outgoing = new Map();
   const anchors = new Map();
+  const incomingEdges = new Map();
+  const outgoingEdges = new Map();
   const rawLinkVariants = new Map();
   for (const edge of edges) {
     if (edge.rawHref) {
@@ -204,6 +206,10 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
     if (["ok", "redirect", "broken", "blocked", "non-html"].includes(edge.status)) {
       outgoing.set(edge.source, (outgoing.get(edge.source) || 0) + 1);
       incoming.set(edge.target, (incoming.get(edge.target) || 0) + 1);
+      if (!outgoingEdges.has(edge.source)) outgoingEdges.set(edge.source, []);
+      outgoingEdges.get(edge.source).push(edge);
+      if (!incomingEdges.has(edge.target)) incomingEdges.set(edge.target, []);
+      incomingEdges.get(edge.target).push(edge);
       if (!anchors.has(edge.target)) anchors.set(edge.target, []);
       if (edge.anchor?.trim()) anchors.get(edge.target).push(edge.anchor.trim());
     }
@@ -251,8 +257,8 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
   }
 
   const linkMetrics = nodes.filter(node => node.url).map(node => {
-    const inbound = edges.filter(edge => edge.target === node.url);
-    const outbound = edges.filter(edge => edge.source === node.url);
+    const inbound = incomingEdges.get(node.url) || [];
+    const outbound = outgoingEdges.get(node.url) || [];
     const counts = new Map();
     for (const edge of inbound) {
       const label = String(edge.anchor || "").trim() || "(empty anchor)";
