@@ -181,9 +181,10 @@ async function fetchPage(rawUrl, requestSignal, origin, robotsRules) {
   const requestedUrl = normalizeUrl(rawUrl, origin).toString();
   let url = new URL(requestedUrl);
   let redirects = 0;
+  const redirectChain = [];
   const visited = new Set();
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    if (visited.has(url.toString())) throw new Error("Redirect loop detected.");
+    if (visited.has(url.toString())) { const error = new Error("Redirect loop detected."); error.redirectChain = redirectChain; throw error; }
     visited.add(url.toString());
     let response;
     let lastError;
@@ -207,8 +208,9 @@ async function fetchPage(rawUrl, requestSignal, origin, robotsRules) {
     if ([301,302,303,307,308].includes(response.status)) {
       const location = response.headers.get("location");
       await response.body?.cancel();
-      if (!location || hop === MAX_REDIRECTS) throw new Error("Redirect limit exceeded.");
-      url = normalizeUrl(location, origin, url);
+      if (!location || hop === MAX_REDIRECTS) { const error = new Error("Redirect limit exceeded."); error.redirectChain = redirectChain; throw error; }
+      redirectChain.push({ from: url.toString(), status: response.status, location });
+      try { url = normalizeUrl(location, origin, url); } catch (cause) { const error = new Error("Unsafe redirect destination was not requested: " + (cause.message || "invalid target")); error.redirectChain = redirectChain; throw error; }
       if (!allowedByRobots(url, robotsRules)) {
         const blocked = new Error("Redirect target is disallowed by Googlebot robots.txt rules and was not requested.");
         blocked.name = "RobotsBlockedError";
@@ -221,7 +223,7 @@ async function fetchPage(rawUrl, requestSignal, origin, robotsRules) {
     if (!/text\/html|application\/xhtml\+xml/i.test(contentType)) {
       await response.body?.cancel();
       return {
-        requestedUrl, url: url.toString(), status: response.status, redirects,
+        requestedUrl, url: url.toString(), status: response.status, redirects, redirectChain,
         skipped: response.status >= 200 && response.status < 300,
         skipReason: response.status >= 200 && response.status < 300 ? "Skipped: response is not HTML." : undefined,
         error: response.status < 200 || response.status >= 300 ? "HTTP " + response.status + " (non-HTML response)." : undefined
@@ -232,7 +234,7 @@ async function fetchPage(rawUrl, requestSignal, origin, robotsRules) {
     const inspected = inspectPage(html, url.toString(), response.headers, response.status, origin);
     const fingerprint = await contentFingerprint(inspected.textContent);
     const { textContent, ...pageData } = inspected;
-    return { ...pageData, requestedUrl, redirects, fingerprint, audit };
+    return { ...pageData, requestedUrl, redirects, redirectChain, fingerprint, audit };
   }
   throw new Error("Unable to retrieve page.");
 }
@@ -313,7 +315,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     fetchedCount += batch.length;
     const results = await runPool(batch, CONCURRENCY, async item => {
       try { return await fetchPage(item.url, requestSignal, origin, robots.rules); }
-      catch (error) { if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user."); return { requestedUrl: item.url, url: item.url, status: 0, redirects: 0, blocked: error?.name === "RobotsBlockedError", error: error.message || "Fetch failed." }; }
+      catch (error) { if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user."); return { requestedUrl: item.url, url: item.url, status: 0, redirects: error?.redirectChain?.length || 0, redirectChain: error?.redirectChain || [], blocked: error?.name === "RobotsBlockedError", error: error.message || "Fetch failed." }; }
     });
     for (let index = 0; index < results.length; index++) {
       const result = results[index];
