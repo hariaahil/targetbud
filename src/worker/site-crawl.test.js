@@ -310,14 +310,13 @@ test("website page requests stop after the configured request timeout", async t 
     setTimeout(() => controller.abort(new DOMException("Timed out", "TimeoutError")), 5);
     return controller.signal;
   });
-  t.mock.method(globalThis, "fetch", async input => {
+  t.mock.method(globalThis, "fetch", async (input, options) => {
     const path = new URL(String(input)).pathname;
     if (path === "/robots.txt") return new Response("User-agent: *", { status: 200 });
     if (["/sitemap.xml", "/sitemap_index.xml", "/sitemap-index.xml"].includes(path)) return new Response("missing", { status: 404 });
     if (path === "/") return new Promise((resolve, reject) => {
       // The page request should be aborted by the short timeout signal injected above.
-      const signal = arguments[1]?.signal;
-      signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+      options.signal.addEventListener("abort", () => reject(options.signal.reason), { once: true });
     });
     throw new Error("Unexpected request: " + path);
   });
