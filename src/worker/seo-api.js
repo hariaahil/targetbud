@@ -121,7 +121,7 @@ function meta(html, key, value) {
   return "";
 }
 
-function analyzeHtml(html, url, headers, status) {
+export function analyzeHtml(html, url, headers, status) {
   const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
   const title = titleMatch ? decode(titleMatch[1].replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ") : "";
   const description = meta(html, "name", "description");
