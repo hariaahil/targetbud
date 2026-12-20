@@ -237,6 +237,21 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
       "Use concise descriptive anchor text when it helps explain the destination.", true);
   }
 
+  const linkMetrics = nodes.filter(node => node.url).map(node => {
+    const inbound = edges.filter(edge => edge.target === node.url);
+    const outbound = edges.filter(edge => edge.source === node.url);
+    const counts = new Map();
+    for (const edge of inbound) {
+      const label = String(edge.anchor || "").trim() || "(empty anchor)";
+      counts.set(label, (counts.get(label) || 0) + 1);
+    }
+    const topAnchors = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
+      .map(([text, count]) => ({ text, count }));
+    return { url: node.url, depth: node.depth, incomingLinks: inbound.length, outgoingLinks: outbound.length,
+      nofollowIncoming: inbound.filter(edge => edge.nofollow).length,
+      uniqueAnchorTexts: counts.size, topAnchors };
+  });
+
   // URL hygiene: tracking variants and unusually long or malformed discovered URLs.
   const variants = new Map();
   for (const node of nodes) {
@@ -282,8 +297,9 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
   return {
     findings, issues, total: findings.length,
     bySeverity: Object.fromEntries(Object.keys(SEVERITY).map(level => [level, findings.filter(item => item.severity === level).length])),
+    linkMetrics,
     coverage: { crawledPages: crawled.length, discoveredUrls: nodes.length, blockedUrls: blockedNodes.length,
-      graphEdges: edges.length, robotsTxtAvailable: Boolean(robots.found), robotsHttpStatus: robots.status ?? null }
+      graphEdges: edges.length, robotsTxtAvailable: Boolean(robots.found), robotsHttpStatus: robots.status ?? null, robotsRulesEvaluated: robots.rules?.length || 0 }
   };
 }
 
