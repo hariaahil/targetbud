@@ -136,16 +136,16 @@ The connected **TargetBud Browser MCP** is an approved, available project tool. 
 - Do not promote or link from the public homepage to SiteForge, Browser MCP, marketing utilities, keyword research, rank tracking, backlink tools, competitor tools, or other future products.
 - Do not advertise roadmap or coming-soon products on the public homepage.
 - Preserve the separate `insights.targetbud.com` application and its code; public homepage simplification must not delete or silently disable that separate product.
-- Do not claim a full-site crawl when the homepage action only runs the single-page analyzer. State the scope accurately until the multi-page crawler is connected and verified end-to-end.
+- Keep the two audit modes accurately described: Direct URL Analysis checks one URL; Website Crawl discovers pages from the homepage, same-origin internal links and available sitemaps. Disclose crawl limits and un-fetched external links.
 - Keep About, Contact, Privacy and Terms pages reachable. Keep the sitemap limited to real, reachable public pages; never include redirected tool routes, API endpoints, temporary reports, or separate subdomains.
 - Keep the public audit free and usable without login. Preserve public-only scanning and the existing request/rate/SSRF protections.
 
 
 ## 13A. Homepage audit mode selector
 
-- Place exactly two mutually exclusive radio options above the single URL/domain input: **Crawl Single Page** and **Crawl Sitemap**.
+- Place exactly two mutually exclusive radio options above the single URL/domain input: **Crawl Single Page** and **Crawl Website**.
 - Keep one shared input and one **Search** action. The selected radio mode determines which existing audit endpoint runs.
-- Single Page mode submits the exact entered URL to the page analyzer and shows the page report. Sitemap mode submits the website domain to the sitemap crawler and shows the aggregate website report with page-by-page findings.
+- Single Page mode submits the exact entered URL to the page analyzer and shows the page report. Website mode submits the domain to the homepage/internal-link/sitemap crawler and shows the aggregate website report with page-by-page and discovery findings.
 - Do not expose separate sitemap preview/crawl buttons in the homepage primary flow; one Search action must execute the selected mode.
 - Keep mode labels, input label/placeholder, loading state, errors and result report aligned with the selected mode, including mobile layout and keyboard-accessible native radio controls.
 
@@ -153,7 +153,7 @@ The connected **TargetBud Browser MCP** is an approved, available project tool. 
 
 - The public homepage has exactly two primary audit modes: **Direct URL Analysis** and **Website Crawl**.
 - Direct URL Analysis checks only the exact submitted public page URL; it must not expand into a site crawl.
-- Sitemap-Based Website Crawl accepts the visitor's submitted public domain and discovers sitemap documents from `robots.txt` Sitemap directives plus standard sitemap locations and nested sitemap indexes.
+- Website Crawl accepts the visitor's submitted public domain and discovers pages from the origin homepage, same-origin internal links, and sitemap documents found through `robots.txt` Sitemap directives, standard sitemap locations and nested sitemap indexes.
 - The website crawler starts at the submitted origin homepage and discovers valid same-origin HTML pages through internal links. It also adds same-origin URLs from discovered sitemap XML as additional crawl candidates, including pages not linked from the homepage so they can be identified as potential orphans.
 - Follow only HTTP(S) links on the exact submitted origin. Record external links as references but do not fetch them in this public crawler. Ignore non-HTML asset links, fragments and known tracking parameters; deduplicate normalized URLs.
 - Evaluate applicable Googlebot robots.txt rules before requesting each candidate. Disallowed URLs must be recorded as blocked/skipped and must never be fetched. This is a Googlebot-policy simulation, not a claim that Google has crawled or indexed those URLs.
@@ -174,7 +174,7 @@ The connected **TargetBud Browser MCP** is an approved, available project tool. 
 - Keep the homepage focused on the two crawl-mode radio options (single page and website crawl), one shared URL/domain input, and the Search action, alongside its informational/marketing content.
 - The homepage must not execute audit API requests or render audit loading, error, score, aggregate, or page-by-page result states.
 - Search opens `/report` with the selected mode and entered URL. The report page owns input validation, audit execution, loading/error states, and all single-page or website-crawl report output.
-- Support direct loading and refresh of report URLs using query parameters; sitemap mode uses the site-crawl API and single-page mode uses the page analyzer API.
+- Support direct loading and refresh of report URLs using query parameters; website mode uses the site-crawl API and single-page mode uses the page analyzer API.
 
 
 ## 13C. Report page UX and responsive design
@@ -182,7 +182,7 @@ The connected **TargetBud Browser MCP** is an approved, available project tool. 
 - Treat `/report` as the complete customer-facing audit experience for both single-page and sitemap modes.
 - Design desktop and mobile together. Mobile reports must avoid horizontal page scrolling, keep controls touch-friendly, and present tables/lists as readable stacked content.
 - Lead with a clear overview, explain the meaning of each status in plain language, and prioritize errors before warnings and passed checks.
-- Provide report-section navigation and searchable/filterable page results for sitemap crawls.
+- Provide report-section navigation, crawl-discovery metrics and searchable/filterable page results for website crawls. Include CSV export and browser print-to-PDF for the website report.
 - Keep technical evidence available without overwhelming beginners; use expandable details for affected URLs and per-page checks.
 - Use only actual crawler response data. Do not fabricate health scores, issue counts, recommendations, page metrics, or performance measurements.
 - Preserve existing audit APIs, crawler limits, cancellation behavior, and accurate crawl coverage disclosures while improving presentation.
