@@ -69,7 +69,10 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
       "Redirect response was not resolved", "The crawl recorded a 3xx response without a completed redirect chain.",
       "Check the Location header and destination response.");
     if (page.redirects > 1) add("redirect_chain", "redirects", "medium", page, "Redirect chain detected",
-      page.redirects + " redirect hops ended at " + page.url, "Update internal links to point directly to the final destination.");
+      JSON.stringify(page.redirectChain || []) + " Final destination: " + page.url, "Update internal links to point directly to the final destination.");
+    if (page.error && /unsafe redirect destination/i.test(page.error)) add("redirect_cross_domain_blocked", "redirects", "high", page,
+      "Cross-domain or unsafe redirect was blocked", JSON.stringify(page.redirectChain || []) + " " + page.error,
+      "Verify the redirect destination independently; TargetBud intentionally did not request it.");
     if (page.error && /redirect loop/i.test(page.error)) add("redirect_loop", "redirects", "high", page, "Redirect loop detected",
       page.error, "Remove the loop and ensure the URL resolves to one final destination.");
     if (page.error && /redirect/i.test(page.error) && /limit/i.test(page.error)) add("redirect_limit", "redirects", "medium", page,
