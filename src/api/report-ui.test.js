@@ -33,3 +33,15 @@ test("website report does not invent a zero-percent score when no pages were ana
   assert.match(report, /hasChecks \? passRate \+ "%" : "—"/);
   assert.doesNotMatch(report, /const passRate = totalChecks \? Math\.round\(\(passedChecks \/ totalChecks\) \* 100\) : 0/);
 });
+
+
+test("website report distinguishes page and sitemap discovery limits", async () => {
+  const source = await readFile(new URL("../TargetBudHome.jsx", import.meta.url), "utf8");
+  const home = source.slice(source.indexOf("function Home()"), source.indexOf("function ReportPage()"));
+  const report = source.slice(source.indexOf("function ReportPage()"), source.indexOf("const legal = {"));
+  assert.match(home, /50 sitemap documents and 10,000 sitemap URLs/);
+  assert.match(report, /summary\.pageLimitReached/);
+  assert.match(report, /summary\.sitemapDiscoveryTruncated/);
+  assert.match(report, /result\.sitemap\?\.limits\?\.maxDocuments/);
+  assert.match(report, /result\.sitemap\?\.limits\?\.maxUrls/);
+});
