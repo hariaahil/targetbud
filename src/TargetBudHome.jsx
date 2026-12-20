@@ -158,10 +158,46 @@ function Home() {
           <button className="tb-sitemap-button" type="button" onClick={handleSiteCrawl} disabled={!submittedDomain.trim() || isCrawling}>{isCrawling ? "Crawling sitemap URLs…" : "Crawl sitemap URLs"}</button>
           {isCrawling && <div className="tb-analysis-status" role="status">Crawling only URLs listed in the discovered sitemap files that Googlebot robots.txt rules allow. Links found on pages are not followed. You can cancel this run. <button type="button" onClick={() => crawlController?.abort()}>Cancel crawl</button></div>}
           {crawlError && <div className="tb-analysis-error" role="alert">{crawlError}</div>}
-          {crawlResult && <section className="tb-sitemap-results" aria-live="polite">
-            <div className="tb-sitemap-results-heading"><div><span className="section-kicker">ON-DEMAND SITE CRAWL</span><h2>{crawlResult.summary.crawled} pages crawled</h2><p>{crawlResult.domain} · {crawlResult.summary.discovered} URLs discovered</p></div><span className="tb-sitemap-count">{crawlResult.summary.truncated ? "Page limit reached" : "Crawl complete"}</span></div>
-            <div className="tb-sitemap-sources"><h3>Crawl summary</h3><p>{crawlResult.summary.blocked} blocked · {crawlResult.summary.failed} failed · {crawlResult.summary.duplicates} canonical duplicates</p><p>robots.txt: {crawlResult.robots.found ? "found" : "not found"} · Sitemap URLs: {crawlResult.sitemap.discovered}</p></div>
-            <details className="tb-sitemap-url-list" open><summary>Page results ({crawlResult.pages.length})</summary><ol>{crawlResult.pages.map((page, index) => <li key={page.url + index}><a href={page.url} target="_blank" rel="noreferrer">{page.url}</a> — {page.state} {page.status ? "(HTTP " + page.status + ")" : ""}{page.duplicateOf ? " · duplicate of " + page.duplicateOf : ""}{page.error ? " · " + page.error : ""}</li>)}</ol></details>
+          {crawlResult && <section className="tb-sitemap-results tb-site-audit-results" aria-live="polite">
+            <div className="tb-sitemap-results-heading">
+              <div><span className="section-kicker">FULL WEBSITE SEO AUDIT</span><h2>{crawlResult.summary.analyzed || crawlResult.summary.crawled} pages analyzed</h2><p>{crawlResult.domain} · {crawlResult.summary.discovered} sitemap URLs discovered</p></div>
+              <span className="tb-sitemap-count">{crawlResult.summary.truncated ? "100-page limit reached" : "Audit complete"}</span>
+            </div>
+            <div className="tb-site-audit-overview">
+              <article><span>Pages analyzed</span><strong>{crawlResult.summary.analyzed ?? crawlResult.summary.crawled}</strong><small>HTML pages checked</small></article>
+              <article><span>SEO checks run</span><strong>{crawlResult.summary.totalChecks ?? 0}</strong><small>Across all analyzed pages</small></article>
+              <article><span>Passed</span><strong>{crawlResult.summary.passedChecks ?? 0}</strong><small>Checks meeting the tested condition</small></article>
+              <article><span>Warnings</span><strong>{crawlResult.summary.warningChecks ?? 0}</strong><small>Items to review</small></article>
+              <article><span>Issues</span><strong>{crawlResult.summary.failedChecks ?? 0}</strong><small>Checks marked as failed</small></article>
+              <article><span>Not analyzed</span><strong>{crawlResult.summary.blocked + crawlResult.summary.failed}</strong><small>{crawlResult.summary.blocked} blocked · {crawlResult.summary.failed} fetch failures</small></article>
+            </div>
+            <div className="tb-sitemap-sources">
+              <h3>Website crawl coverage</h3>
+              <p>{crawlResult.summary.crawled} fetched · {crawlResult.summary.blocked} blocked by Googlebot robots rules · {crawlResult.summary.failed} failed · {crawlResult.summary.duplicates} canonical duplicates</p>
+              <p>robots.txt: {crawlResult.robots.found ? "found" : "not found"} · Sitemap URLs: {crawlResult.sitemap.discovered} · Maximum pages per run: {crawlResult.summary.limit}</p>
+            </div>
+            {crawlResult.siteAudit?.issues?.length > 0 && <section className="tb-site-audit-issues">
+              <div className="tb-site-audit-section-head"><div><span className="section-kicker">SITE-WIDE FINDINGS</span><h3>Issues across your website</h3></div><span>{crawlResult.siteAudit.issues.filter(issue => issue.warn + issue.bad > 0).length} check types need attention</span></div>
+              <div className="tb-site-audit-issue-list">{crawlResult.siteAudit.issues.map(issue => <article key={issue.issueKey}>
+                <div className="tb-site-audit-issue-title"><strong>{issue.name}</strong><span>{issue.affectedPageCount} affected pages / {issue.checked} checked</span></div>
+                <div className="tb-site-audit-issue-counts"><span className="good">{issue.good} passed</span><span className="warn">{issue.warn} warnings</span><span className="bad">{issue.bad} failed</span></div>
+                {issue.examples.length > 0 && <details><summary>View affected URL examples</summary><ul>{issue.examples.map(example => <li key={example.url}><a href={example.url} target="_blank" rel="noreferrer">{example.url}</a><p>{example.detail}</p></li>)}</ul></details>}
+              </article>)}</div>
+            </section>}
+            <section className="tb-site-audit-pages">
+              <div className="tb-site-audit-section-head"><div><span className="section-kicker">PAGE-BY-PAGE RESULTS</span><h3>SEO analysis for every crawled URL</h3></div><span>{crawlResult.pages.length} URLs</span></div>
+              <div className="tb-site-audit-page-list">{crawlResult.pages.map((page, index) => <details className="tb-site-audit-page" key={page.url + index}>
+                <summary>
+                  <span className={"tb-site-audit-page-state " + (page.state === "crawled" ? "is-good" : "is-error")}>{page.state === "crawled" ? "Analyzed" : page.state}</span>
+                  <span className="tb-site-audit-page-main"><strong>{page.audit?.page?.title || page.title || page.url}</strong><small>{page.url}</small></span>
+                  <span className="tb-site-audit-page-meta">{page.audit ? page.audit.checks.filter(check => check.status === "good").length + " passed · " + page.audit.checks.filter(check => check.status === "warn").length + " warnings · " + page.audit.checks.filter(check => check.status === "bad").length + " failed" : (page.error || "Not analyzed")}</span>
+                  <span className="tb-site-audit-page-http">{page.status ? "HTTP " + page.status : "—"}</span>
+                </summary>
+                {page.audit ? <div className="tb-site-audit-findings">{page.audit.checks.map((check, checkIndex) => <article className={"status-" + check.status} key={check.issueKey || checkIndex}>
+                  <span>{check.status === "good" ? "✓" : check.status === "bad" ? "!" : "○"}</span><div><strong>{check.name}</strong><small>{check.detail}</small></div><b>{check.status === "good" ? "Passed" : check.status === "bad" ? "Failed" : "Warning"}</b>
+                </article>)}</div> : <p className="tb-site-audit-page-error">{page.error || "This URL was not analyzed."}</p>}
+              </details>)}</div>
+            </section>
           </section>}
           {isDiscoveringSitemap && <p className="tb-analysis-status" role="status">Checking robots.txt and sitemap files. This runs only when you request it.</p>}
           {sitemapError && <div className="tb-analysis-error" role="alert">{sitemapError}</div>}
