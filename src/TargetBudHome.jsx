@@ -95,7 +95,7 @@ function Home() {
       <div className="tb-stage-section-heading">
         <span className="section-kicker">WHAT THE AUDIT CHECKS</span>
         <h2>Essential on-page SEO signals.</h2>
-        <p>Single-page mode checks one URL; website crawl mode discovers pages through your homepage, internal links and available sitemaps.</p>
+        <p>Single-page mode checks one URL; website crawl mode discovers pages through your homepage, internal links and available sitemaps. Each analyzed page also checks duplicate metadata, heading hierarchy, canonical validity, hreflang annotations, JSON-LD syntax and meta refresh directives.</p>
       </div>
       <div className="tb-stage-check-grid">{checks.map(([name, description]) => <article key={name}>
         <span aria-hidden="true">✓</span><div><h3>{name}</h3><p>{description}</p></div>
