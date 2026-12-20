@@ -167,7 +167,18 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
   const incoming = new Map();
   const outgoing = new Map();
   const anchors = new Map();
+  const rawLinkVariants = new Map();
   for (const edge of edges) {
+    if (edge.rawHref) {
+      const rawVariant = normalizedVariant(new URL(edge.rawHref, edge.source).toString());
+      if (rawVariant?.changed) {
+        if (!rawLinkVariants.has(rawVariant.normalized)) rawLinkVariants.set(rawVariant.normalized, []);
+        rawLinkVariants.get(rawVariant.normalized).push({ source: edge.source, raw: rawVariant.original });
+        add("url_normalization_candidate", "url_structure", "informational", pageByUrl.get(edge.source),
+          "Internal link contains a fragment or tracking parameter", rawVariant.original + " normalizes to " + rawVariant.normalized,
+          "Prefer consistent clean internal links. Preserve query parameters that identify distinct content.", true);
+      }
+    }
     if (["ok", "redirect", "broken", "blocked", "non-html"].includes(edge.status)) {
       outgoing.set(edge.source, (outgoing.get(edge.source) || 0) + 1);
       incoming.set(edge.target, (incoming.get(edge.target) || 0) + 1);
@@ -189,6 +200,11 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
     if (edge.status === "non-html") add("link_to_non_html", "internal_links", "informational",
       pageByUrl.get(edge.source), "Internal link points to a non-HTML resource",
       edge.target + " returned a non-HTML response.", "Confirm the resource type and link destination are intentional.");
+    const linkedPage = pageByUrl.get(edge.target);
+    if (linkedPage?.canonical && linkedPage.canonical !== linkedPage.url) add("link_to_noncanonical", "internal_links", "low",
+      pageByUrl.get(edge.source), "Internal link points to a non-canonical URL",
+      edge.source + " links to " + edge.target + ", whose page declares " + linkedPage.canonical + " as canonical.",
+      "Update internal links to point directly to the preferred canonical URL.");
   }
   const root = nodes[0]?.url;
   for (const node of nodes) {
