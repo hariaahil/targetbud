@@ -76,3 +76,15 @@ test("checks hreflang reciprocity and conflicting structured-data entity IDs", (
   assert.ok(keys.includes("hreflang_canonical_conflict"));
   assert.ok(keys.includes("jsonld_entity_conflict"));
 });
+
+test("flags case and trailing-slash URL variants without collapsing query values", () => {
+  const nodes = [
+    {url:"https://example.com/Products/",state:"crawled",depth:1},
+    {url:"https://example.com/products",state:"crawled",depth:1},
+    {url:"https://example.com/products?id=1",state:"crawled",depth:1},
+    {url:"https://example.com/products?id=2",state:"crawled",depth:1}
+  ];
+  const result=buildAdvancedTechnicalFindings([], {nodes,edges:[]},{});
+  assert.ok(result.findings.some(item=>item.issueKey==="url_path_variants" && item.heuristic));
+  assert.equal(result.findings.filter(item=>item.issueKey==="url_path_variants").length, 1);
+});
