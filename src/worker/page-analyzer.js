@@ -1,7 +1,7 @@
 function safeCodePoint(codePoint) {
   return Number.isInteger(codePoint) && codePoint >= 0 && codePoint <= 0x10ffff && !(codePoint >= 0xd800 && codePoint <= 0xdfff)
     ? String.fromCodePoint(codePoint)
-    : "\\uFFFD";
+    : "\uFFFD";
 }
 
 export function decode(value) {
