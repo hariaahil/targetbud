@@ -414,3 +414,42 @@
 @media(prefers-reduced-motion:reduce){
  .tb-site-report-shell *{transition:none!important}
 }
+
+
+/* Phase 1 website audit export controls */
+.tb-report-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tb-report-actions button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  background: transparent;
+}
+@media print {
+  .header,
+  .tb-simple-footer,
+  .tb-report-actions,
+  .tb-report-new,
+  .tb-report-nav,
+  .tb-report-bottom,
+  .tb-stage-eyebrow i {
+    display: none !important;
+  }
+  .tb-report-shell {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .tb-site-audit-page,
+  .tb-site-audit-issue-list article {
+    break-inside: avoid;
+  }
+  .tb-site-audit-page > *:not(summary) {
+    display: block !important;
+  }
+}
