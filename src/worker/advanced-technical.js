@@ -48,7 +48,8 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
     const metaRobots = String(snapshot.robots || "");
     const noindexMeta = /(?:^|[,\\s])noindex(?:$|[,\\s])/i.test(metaRobots);
     const noindexHeader = /(?:^|[,\\s])noindex(?:$|[,\\s])/i.test(headerRobots);
-    const indexMeta = /(?:^|[,\\s])index(?:$|[,\\s])/i.test(metaRobots);\n    const indexHeader = /(?:^|[,\\s])index(?:$|[,\\s])/i.test(headerRobots);
+    const indexMeta = /(?:^|[,\\s])index(?:$|[,\\s])/i.test(metaRobots);
+    const indexHeader = /(?:^|[,\\s])index(?:$|[,\\s])/i.test(headerRobots);
     const followMeta = /(?:^|[,\\s])nofollow(?:$|[,\\s])/i.test(metaRobots);
     if (noindexMeta || noindexHeader) add("page_noindex", "crawlability", "high", page, "Page carries a noindex directive",
       [noindexMeta ? "meta robots: " + metaRobots : "", noindexHeader ? "X-Robots-Tag: " + headerRobots : ""].filter(Boolean).join("; "),
@@ -102,7 +103,12 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
       }
     }
 
-    for (const item of snapshot.structuredDataRecommendations || []) {\n      add("jsonld_recommended_properties", "structured_data", "low", page,\n        "Structured data is missing recommended properties", item.type + " is missing: " + item.missing.join(", ") + ".",\n        "Consider adding accurate values for these recommended Schema.org properties where they apply.");\n    }\n    if ((snapshot.invalidStructuredDataBlocks || 0) > 0) add("jsonld_syntax", "structured_data", "high", page,
+    for (const item of snapshot.structuredDataRecommendations || []) {
+      add("jsonld_recommended_properties", "structured_data", "low", page,
+        "Structured data is missing recommended properties", item.type + " is missing: " + item.missing.join(", ") + ".",
+        "Consider adding accurate values for these recommended Schema.org properties where they apply.");
+    }
+    if ((snapshot.invalidStructuredDataBlocks || 0) > 0) add("jsonld_syntax", "structured_data", "high", page,
       snapshot.invalidStructuredDataBlocks + " JSON-LD block(s) contain invalid JSON",
       snapshot.invalidStructuredDataBlocks + " of " + (snapshot.structuredDataBlocks || 0) + " detected blocks failed JSON parsing.",
       "Correct JSON syntax and validate the markup with a structured-data testing tool.");
