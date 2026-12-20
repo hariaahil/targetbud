@@ -38,6 +38,16 @@ const PUBLIC_PAGE_META = {
   }
 };
 
+const PUBLIC_PAGE_H1 = {
+  "/": "Find what's holding your website back.",
+  "/about": "A straightforward website SEO audit.",
+  "/contact": "We'd love to hear from you.",
+  "/privacy-policy": "Privacy policy.",
+  "/terms": "Terms of service.",
+  "/disclaimer": "Important disclaimer.",
+  "/cookie-policy": "Cookie policy."
+};
+
 const PUBLIC_PAGE_LINKS = [
   ["/", "Home"],
   ["/about", "About"],
@@ -71,7 +81,8 @@ function addPublicPageSeo(html, pathname) {
   const crawlableLinks = PUBLIC_PAGE_LINKS
     .map(([href, label]) => `<a href="${href}">${label}</a>`)
     .join(" ");
-  const noscriptNav = `<noscript><nav aria-label="TargetBud pages">${crawlableLinks}</nav></noscript>`;
+  const heading = escapeHtml(PUBLIC_PAGE_H1[pathname] || meta.title);
+  const noscriptNav = `<noscript><main><h1>${heading}</h1><nav aria-label="TargetBud pages">${crawlableLinks}</nav></main></noscript>`;
   return output.replace(/<body\b[^>]*>/i, (bodyTag) => bodyTag + noscriptNav);
 }
 

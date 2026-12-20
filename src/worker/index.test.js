@@ -191,7 +191,7 @@ test("public HTML includes server-delivered same-origin links for crawler discov
   for (const path of ["/", "/about", "/contact", "/privacy-policy", "/terms"]) {
     assert.ok(html.includes(`href="${path}"`), `missing crawlable link ${path}`);
   }
-  assert.ok(html.includes("<noscript><nav"), "links should be a no-JavaScript fallback, not duplicate the hydrated navigation");
+  assert.ok(html.includes("<noscript><main><h1>"), "links and heading should be a no-JavaScript fallback, not duplicate the hydrated navigation");
 });
 
 test("public SEO metadata is not injected into Insights or SiteForge apps", async () => {
@@ -199,4 +199,20 @@ test("public SEO metadata is not injected into Insights or SiteForge apps", asyn
   const html = await response.text();
   assert.ok(html.includes("<title>Free Website SEO Audit Tool | TargetBud</title>"));
   assert.ok(!html.includes("<noscript><nav"));
+});
+
+
+test("public HTML exposes the visible route H1 to non-JavaScript crawlers", async () => {
+  const routes = [
+    ["/", "Find what&#39;s holding your website back."],
+    ["/about", "A straightforward website SEO audit."],
+    ["/contact", "We&#39;d love to hear from you."],
+    ["/privacy-policy", "Privacy policy."],
+    ["/terms", "Terms of service."]
+  ];
+  for (const [path, heading] of routes) {
+    const response = await worker.fetch(request("targetbud.com", path), { ASSETS: htmlAssetsStub() });
+    const html = await response.text();
+    assert.ok(html.includes(`<noscript><main><h1>${heading}</h1>`), `missing server-delivered H1 for ${path}; response tail: ${html.slice(-500)}`);
+  }
 });
