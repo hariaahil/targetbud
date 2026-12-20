@@ -315,8 +315,9 @@ test("website page requests stop after the configured request timeout", async t 
     if (path === "/robots.txt") return new Response("User-agent: *", { status: 200 });
     if (["/sitemap.xml", "/sitemap_index.xml", "/sitemap-index.xml"].includes(path)) return new Response("missing", { status: 404 });
     if (path === "/") return new Promise((resolve, reject) => {
-      const controller = new AbortController();
-      setTimeout(() => reject(new DOMException("Timed out", "TimeoutError")), 5);
+      // The page request should be aborted by the short timeout signal injected above.
+      const signal = arguments[1]?.signal;
+      signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
     });
     throw new Error("Unexpected request: " + path);
   });
