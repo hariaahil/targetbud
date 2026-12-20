@@ -162,3 +162,11 @@ The connected **TargetBud Browser MCP** is an approved, available project tool. 
 - Run the shared page-level SEO analyzer on every successfully fetched HTML sitemap URL. Each crawled page must return its complete page checks and technical snapshot, not only its URL/title/status.
 - Aggregate page findings into site-wide check totals and issue groups with affected-page counts and representative affected URLs. Show both the overall audit and expandable per-page findings in the public result.
 - Report discovered, crawled, analyzed, blocked, failed, duplicate and truncated counts accurately. Sitemap inclusion is a discovery hint, not proof of Google indexing.
+
+## 13B. Audit report ownership
+
+- Keep the homepage focused on the two crawl-mode radio options, one shared URL/domain input, and the Search action, alongside its informational/marketing content.
+- The homepage must not execute audit API requests or render audit loading, error, score, aggregate, or page-by-page result states.
+- Search opens `/report` with the selected mode and entered URL. The report page owns input validation, audit execution, loading/error states, and all single-page or sitemap report output.
+- Support direct loading and refresh of report URLs using query parameters; sitemap mode uses the site-crawl API and single-page mode uses the page analyzer API.
+
