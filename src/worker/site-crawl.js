@@ -358,7 +358,8 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     else if (target.status >= 400) edge.status = "broken";
     else if (target.redirects > 0) edge.status = "redirect";
     else edge.status = "ok";
-    edge.httpStatus = target?.status ?? 0;\n    edge.redirects = target?.redirects ?? 0;
+    edge.httpStatus = target?.status ?? 0;
+    edge.redirects = target?.redirects ?? 0;
   }
 
   const crawledPages = pages.filter(page => page.state === "crawled" && page.audit);
