@@ -241,7 +241,7 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
       "No same-origin HTML links were extracted from this page.",
       "Add useful contextual links where they help visitors navigate.", true);
     const targetAnchors = anchors.get(node.url) || [];
-    if (targetAnchors.length && targetAnchors.every(anchor => !anchor || /^https?:\\/\\//i.test(anchor))) add("weak_anchor_text",
+    if (targetAnchors.length && targetAnchors.every(anchor => !anchor || anchor.startsWith("http://") || anchor.startsWith("https://"))) add("weak_anchor_text",
       "internal_links", "low", page, "Links use URL-like anchor text",
       targetAnchors.length + " incoming anchor(s) use a URL or empty text.",
       "Use concise descriptive anchor text when it helps explain the destination.", true);
