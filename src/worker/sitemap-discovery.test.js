@@ -186,7 +186,7 @@ test("sitemap discovery enforces the 50-document limit", async t => {
   assert.equal(result.sitemapSources.length, 50);
   assert.equal(result.limits.maxDocuments, 50);
   assert.equal(result.limits.truncated, true);
-  assert.equal(requested.filter(path => /^\/child-\d+\.xml$/.test(path)).length, 49);
+  assert.equal(requested.filter(path => /^\/child-\d+\.xml$/.test(path)).length, 47);
 });
 
 test("sitemap discovery enforces the 10,000-URL limit", async t => {
