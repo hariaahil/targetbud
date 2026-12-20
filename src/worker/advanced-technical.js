@@ -42,6 +42,12 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
       "Googlebot simulation disallowed this discovered URL; TargetBud did not request it.",
       "Review the matching robots.txt rule if this URL should be crawlable.");
   }
+  for (const page of pages.filter(item => item.state === "blocked" && (item.redirectChain || []).length)) {
+    add("redirect_target_robots_blocked", "redirects", "medium", page,
+      "Redirect target was blocked by robots.txt",
+      JSON.stringify(page.redirectChain) + " The final target was not requested because the Googlebot robots policy disallows it.",
+      "Review the destination's robots rule and redirect behavior; TargetBud did not fetch the blocked target.");
+  }
   for (const page of crawled) {
     const snapshot = page.audit.page || {};
     const headerRobots = String(snapshot.responseRobots || "");
