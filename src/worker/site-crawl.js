@@ -163,14 +163,17 @@ async function fetchPage(rawUrl, requestSignal, origin) {
       continue;
     }
     const contentType = response.headers.get("content-type") || "";
-    if (response.status >= 200 && response.status < 300 && !/text\/html|application\/xhtml\+xml/i.test(contentType)) {
+    if (!/text\/html|application\/xhtml\+xml/i.test(contentType)) {
       await response.body?.cancel();
-      return { url: url.toString(), status: response.status, error: "Skipped: response is not HTML.", redirects };
+      return {
+        url: url.toString(), status: response.status,
+        error: response.status < 200 || response.status >= 300
+          ? "HTTP " + response.status + " (non-HTML response)."
+          : "Skipped: response is not HTML.",
+        redirects
+      };
     }
-    if (response.status < 200 || response.status >= 300) {
-      await response.body?.cancel();
-      return { url: url.toString(), status: response.status, error: "HTTP " + response.status, redirects };
-    }
+    // HTML error pages are still analyzed so their HTTP status is included in the page audit.
     const html = await readHtml(response);
     const pageAudit = analyzeHtml(html, url.toString(), response.headers, response.status);
     return {
