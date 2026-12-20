@@ -365,3 +365,52 @@
  .tb-report-shell .tb-report-donut:before{inset:14px}
  .tb-report-shell .tb-report-finding{padding:13px;gap:10px}
 }
+
+
+/* Report UI refinement — actionable page explorer and clearer hierarchy */
+.tb-site-report-shell{max-width:1400px}
+.tb-site-report-shell .tb-report-topline{margin-bottom:16px}
+.tb-site-report-shell .tb-report-nav a{font-size:12px;font-weight:700}
+.tb-site-report-shell .tb-site-audit-results{background:linear-gradient(180deg,#f8faff 0%,#fff 360px);border-color:#e1e7f0}
+.tb-site-report-shell .tb-site-health-panel{grid-template-columns:180px minmax(0,1fr);padding:28px 30px}
+.tb-site-report-shell .tb-site-health-copy h3{font-size:23px;letter-spacing:-.65px}
+.tb-site-report-shell .tb-site-audit-overview article{box-shadow:0 2px 8px rgba(16,24,40,.025);transition:transform .18s,border-color .18s,box-shadow .18s}
+.tb-site-report-shell .tb-site-audit-overview article:hover{transform:translateY(-2px);border-color:#cbd5e1;box-shadow:0 8px 20px rgba(16,24,40,.06)}
+.tb-site-report-shell .tb-site-audit-issue-list>article{box-shadow:0 2px 8px rgba(16,24,40,.025)}
+.tb-site-report-shell .tb-site-audit-issue-title strong{font-size:14px}
+.tb-site-report-shell .tb-site-audit-issue-counts span{font-size:11px}
+.tb-report-page-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:0 0 14px}
+.tb-report-page-summary button{display:flex;align-items:center;gap:9px;min-width:0;padding:12px 13px;border:1px solid #e4e7ec;border-radius:11px;background:#fff;text-align:left;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
+.tb-report-page-summary button:hover{border-color:#b2ccff;background:#f8faff}
+.tb-report-page-summary button.is-active{border-color:#84adff;background:#eff4ff;box-shadow:inset 0 0 0 1px #dbe7ff}
+.tb-report-page-summary button strong{font-size:22px;line-height:1;color:#101828;letter-spacing:-.6px}
+.tb-report-page-summary button span{font-size:10px;line-height:1.3;color:#667085}
+.tb-report-page-tools{grid-template-columns:minmax(180px,1fr) minmax(145px,190px) minmax(145px,190px) auto}
+.tb-report-page-search input,.tb-report-page-filter select{font-size:12px;min-height:44px}
+.tb-site-audit-page{background:#fff}
+.tb-site-audit-page>summary{cursor:pointer;transition:background .15s}
+.tb-site-audit-page>summary:hover{background:#f8faff}
+.tb-site-audit-page>summary:focus-visible,.tb-report-page-summary button:focus-visible{outline:3px solid rgba(21,94,239,.25);outline-offset:2px}
+.tb-site-audit-page-state{min-width:74px;text-align:center}
+.tb-site-audit-page-main small{display:block;overflow-wrap:anywhere}
+.tb-site-audit-findings article{border-bottom:1px solid #f2f4f7}
+.tb-report-disclaimer{padding:14px 16px;border:1px solid #eaecf0;border-radius:11px;background:#fafbfc}
+.tb-report-bottom{display:flex;align-items:center;justify-content:space-between;gap:14px}
+@media(max-width:900px){
+ .tb-report-page-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .tb-report-page-tools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media(max-width:560px){
+ .tb-site-report-shell .tb-site-health-panel{grid-template-columns:1fr;justify-items:center;padding:20px 16px;text-align:center}
+ .tb-site-report-shell .tb-site-health-copy h3{font-size:20px}
+ .tb-site-report-shell .tb-site-health-legend{justify-content:center;flex-wrap:wrap}
+ .tb-report-page-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .tb-report-page-summary button{padding:10px;gap:7px}
+ .tb-report-page-summary button strong{font-size:19px}
+ .tb-report-page-summary button span{font-size:9px}
+ .tb-report-page-tools{grid-template-columns:1fr}
+ .tb-report-bottom{align-items:flex-start;flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){
+ .tb-site-report-shell *{transition:none!important}
+}
