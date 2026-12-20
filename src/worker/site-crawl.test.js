@@ -179,7 +179,7 @@ test("redirect targets disallowed by Googlebot are never requested and are count
   t.mock.method(globalThis, "fetch", async input => {
     const url = new URL(String(input));
     requested.push(url.pathname);
-    if (url.pathname === "/robots.txt") return new Response("User-agent: Googlebot\\nDisallow: /private", { status: 200 });
+    if (url.pathname === "/robots.txt") return new Response("User-agent: Googlebot\nDisallow: /private", { status: 200 });
     if (["/sitemap.xml", "/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
     if (url.pathname === "/") return html("Home", '<a href="/old">Old URL</a>');
     if (url.pathname === "/old") return new Response(null, { status: 302, headers: { location: "/private/secret" } });
