@@ -267,24 +267,23 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const sourceByUrl = new Map();
   const blocked = new Set();
   const discoveredCandidates = new Set(sitemapUrls);
+  const internalLinkCandidates = new Set();
   discoveredCandidates.add(rootUrl);
   const addCandidate = (raw, depth, source) => {
     let normalized;
     try { normalized = normalizeUrl(raw, origin).toString(); } catch { return; }
     discoveredCandidates.add(normalized);
-    if (visited.has(normalized) || queued.has(normalized)) {
-      if (depth !== null && (!depthByUrl.has(normalized) || depth < depthByUrl.get(normalized))) depthByUrl.set(normalized, depth);
-      if (source === "internal-link") sourceByUrl.set(normalized, source);
-      return;
-    }
+    if (source === "internal-link" && normalized !== rootUrl) internalLinkCandidates.add(normalized);
+    if (depth !== null && (!depthByUrl.has(normalized) || depth < depthByUrl.get(normalized))) depthByUrl.set(normalized, depth);
+    if (sourceByUrl.get(normalized) !== "internal-link" && source === "internal-link") sourceByUrl.set(normalized, source);
+    else if (!sourceByUrl.has(normalized)) sourceByUrl.set(normalized, source);
+    if (visited.has(normalized) || queued.has(normalized)) return;
     if (!allowedByRobots(new URL(normalized), robots.rules)) {
       blocked.add(normalized);
       return;
     }
     queued.add(normalized);
     queue.push({ url: normalized, depth, source });
-    if (depth !== null) depthByUrl.set(normalized, depth);
-    sourceByUrl.set(normalized, source);
   };
 
   // Start from the homepage so pages omitted from a sitemap can still be discovered.
@@ -340,6 +339,14 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
 
   for (const url of blocked) pages.push({ url, requestedUrl: url, status: 0, state: "blocked", error: "Disallowed by Googlebot robots.txt rules; URL was not requested.", depth: depthByUrl.get(url) ?? null, discoverySource: sourceByUrl.get(url) || "internal-link" });
 
+  // A sitemap candidate may already be queued or fetched when a later page links to it.
+  // Apply the best-known source and shortest known homepage depth after discovery completes.
+  for (const page of pages) {
+    const candidateUrl = page.requestedUrl || page.url;
+    if (depthByUrl.has(candidateUrl)) page.depth = depthByUrl.get(candidateUrl);
+    if (sourceByUrl.has(candidateUrl)) page.discoverySource = sourceByUrl.get(candidateUrl);
+  }
+
   const pageByRequested = new Map();
   const pageByFinal = new Map();
   for (const page of pages) {
@@ -385,13 +392,15 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
 
   const incoming = new Map();
   const outgoing = new Map();
+  const followedIncoming = new Map();
   for (const edge of edgeMap.values()) {
-    if ((edge.status === "ok" || edge.status === "redirect") && !edge.nofollow) {
+    if (edge.status === "ok" || edge.status === "redirect") {
       incoming.set(edge.target, (incoming.get(edge.target) || 0) + 1);
       outgoing.set(edge.source, (outgoing.get(edge.source) || 0) + 1);
+      if (!edge.nofollow) followedIncoming.set(edge.target, (followedIncoming.get(edge.target) || 0) + 1);
     }
   }
-  const orphanPages = crawledPages.filter(page => page.requestedUrl !== rootUrl && page.status >= 200 && page.status < 400 && (incoming.get(page.requestedUrl || page.url) || incoming.get(page.url) || 0) === 0)
+  const orphanPages = crawledPages.filter(page => page.requestedUrl !== rootUrl && page.status >= 200 && page.status < 400 && (followedIncoming.get(page.requestedUrl || page.url) || followedIncoming.get(page.url) || 0) === 0)
     .map(page => ({ url: page.url, title: page.title || "", discoverySource: page.discoverySource, sitemapListed: sitemapSet.has(page.requestedUrl || page.url) }));
   const brokenLinks = [...edgeMap.values()].filter(edge => edge.status === "broken");
   const redirectLinks = [...edgeMap.values()].filter(edge => edge.status === "redirect");
@@ -426,14 +435,8 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const warningChecks = allChecks.filter(check => check.status === "warn").length;
   const failedChecks = allChecks.filter(check => check.status === "bad").length;
   const totalChecks = allChecks.length;
-  const healthPenalty = issues.reduce((penalty, issue) => {
-    const weight = issue.severity === "error" ? 20 : issue.severity === "warning" ? 8 : 0;
-    const coverage = crawledPages.length ? issue.affectedPageCount / crawledPages.length : 0;
-    return penalty + weight * coverage;
-  }, 0);
-  const healthScore = crawledPages.length ? Math.max(0, Math.min(100, Math.round(100 - healthPenalty))) : null;
   const discovered = discoveredCandidates.size;
-  const linkDiscoveredCount = crawledPages.filter(page => page.discoverySource === "internal-link").length;
+  const linkDiscoveredCount = internalLinkCandidates.size;
   const crawledSitemapCount = crawledPages.filter(page => sitemapSet.has(page.requestedUrl || page.url)).length;
   const sitemapNotLinked = sitemapUrls.filter(url => !incoming.has(url) && url !== rootUrl);
   const sitemapCoverage = sitemapUrls.length ? Math.round((sitemapUrls.length - sitemapNotLinked.length) / sitemapUrls.length * 100) : null;
@@ -451,7 +454,6 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       duplicateTitles: crawledPages.filter(page => page.duplicateTitleOf).length,
       orphanPages: orphanPages.length, brokenLinks: brokenLinks.length, redirectLinks: redirectLinks.length,
       internalLinks: edgeMap.size, externalLinks: pages.reduce((sum, page) => sum + (page.externalLinkCount || 0), 0), maxDepth, totalChecks, passedChecks, warningChecks, failedChecks,
-      healthScore, healthScoreMethod: "severity-weighted-unique-issue-types-with-affected-page-coverage",
       limit: MAX_PAGES, truncated: sitemap.limits.truncated || queue.length > 0 || fetchedCount >= MAX_PAGES && pages.length < discovered
     },
     siteAudit: { totalChecks, passed: passedChecks, warnings: warningChecks, failed: failedChecks, issues },
