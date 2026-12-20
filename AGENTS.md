@@ -35,29 +35,29 @@ The user expects the assistant to own the work end-to-end: inspect the current i
 - TargetBud's audit and SEO analysis work is on-demand: run only in response to an explicit user action or API request.
 - Do not add scheduled/background crawls, tracking refreshes, report delivery jobs, cron triggers, or cron-secret configuration unless the user explicitly changes this product decision.
 
-## 4. Product workflow — preserve the journey
+## 4. Phase-based public audit workflow — preserve the journey
 
-The core journey is:
+For Phase 1, the core anonymous journey is:
 
-1. User opens Insights and sees a clean Projects / SEO Dashboard entry point.
-2. User enters a website/domain and starts a project.
-3. The selected domain becomes the active project and is carried into the audit flow.
-4. User runs a site audit with clear crawl limits/depth.
-5. User sees a focused audit report with actionable issues and recommendations.
-6. User can revisit projects, audits, and progress/history without losing context.
+1. Visitor opens `https://targetbud.com/`.
+2. Visitor chooses exactly one mode: Crawl Single Page or Crawl Website.
+3. Visitor enters one URL/domain and presses the single Search action.
+4. The homepage navigates to `/report` with the selected mode and submitted URL; it does not run the audit itself.
+5. The report page validates the input, runs the correct first-party API, and shows loading, cancellation, errors, results and crawl coverage.
+6. Visitor can search/filter page results, inspect evidence, export website results to CSV, or print/save the report as PDF.
 
-Do not replace this journey with a decorative search box that does not create/select a project. Do not remove a workflow step just to make the page look simpler. If a feature is not implemented or cannot work because of missing infrastructure, make that state explicit and useful rather than showing a broken panel or fake data.
+Preserve the no-login flow for Phases 1, 2 and 4. Add authenticated projects, saved reports, history or integrations only in the roadmap phase that explicitly introduces them. Do not replace the public audit flow with an Insights dashboard or decorative search form.
 
-## 5. Dashboard design principles
+## 5. Public audit and report design principles
 
-- Keep the first screen focused on the user's next action and their projects.
-- Remove duplicate website search bars, repeated headings, redundant marketing sections, filler cards, and irrelevant explanatory paragraphs.
-- Avoid exposing internal setup instructions, environment variable names, SQL commands, or backend configuration warnings in the customer-facing dashboard.
-- Keep navigation purposeful and consistent. Do not show links that all point to the same placeholder section as if the features are fully implemented.
-- Use real data only. Never fabricate traffic, keyword volume, authority, backlinks, rankings, or competitor metrics.
-- Clearly label unavailable, sampled, estimated, or externally sourced data.
-- Preserve useful SEO audit functionality, authentication, and history unless the user explicitly asks to remove them.
-- Make the UI responsive and visually consistent with the supplied Semrush screenshots/wireframes.
+- Keep the homepage focused on its one audit task: two crawl modes, one shared input and one Search action.
+- Keep report navigation, coverage metrics, issue groups and page-by-page evidence easy to scan.
+- Explain crawl limits, Googlebot robots-policy simulation, un-fetched external links and JavaScript-rendered discovery limitations in plain language.
+- Do not show internal setup instructions, environment variable names, SQL commands or backend warnings to visitors.
+- Use real crawler results only. Never fabricate traffic, rankings, keyword volume, backlinks, authority scores, performance measurements or issue counts.
+- Distinguish passed, warning, failed, blocked, skipped and not-analyzed states accurately.
+- Preserve responsive layouts, keyboard-accessible controls, cancellation, CSV export and print-to-PDF behavior.
+- Do not introduce login, persistent projects, monitoring or third-party data connections into Phase 1.
 
 ## 6. Engineering safety
 
@@ -69,19 +69,22 @@ Do not replace this journey with a decorative search box that does not create/se
 - Prefer small, coherent commits with descriptive messages.
 - Keep secrets and credentials out of source control and logs.
 
-## 7. Required completion checklist
+## 7. Required Phase 1 completion checklist
 
-Before saying a task is done:
+Before declaring Phase 1 complete:
 
-- [ ] Read these instructions and inspect the current implementation.
-- [ ] Confirm the intended workflow still works end-to-end.
-- [ ] Run `npm run build` from `/src` (or verify the exact Cloudflare build for the commit).
-- [ ] Confirm Cloudflare Workers Build for the latest intended commit succeeds.
-- [ ] Open `https://insights.targetbud.com/` in the connected browser.
-- [ ] Capture and inspect a screenshot at desktop size; check mobile layout when relevant.
-- [ ] Test the actual primary action (not just page load) without creating unwanted production data.
-- [ ] Check console/runtime errors and failed network requests.
-- [ ] Report only what was actually verified. If any item is incomplete, say so briefly and continue working.
+- [ ] Read these instructions and inspect the current implementation and Phase 1 acceptance requirements.
+- [ ] Verify homepage mode selection, shared input and Search navigation.
+- [ ] Verify single-page analysis and website crawl end-to-end, including report direct-load and refresh.
+- [ ] Verify robots.txt/sitemap discovery, nested indexes, same-origin links, orphan candidates, redirects, blocked URLs, broken links, duplicates and accurate counts.
+- [ ] Verify rate limiting, public-only URL validation, SSRF/redirect protections, timeouts, response-size/page/document/concurrency limits and cancellation.
+- [ ] Verify loading, error, empty, blocked, skipped and completed states; page search/filter/sort; CSV export and print-to-PDF.
+- [ ] Run all automated SEO/Worker tests, syntax checks, dependency/security audit and production build.
+- [ ] Confirm the matching Cloudflare Workers Build succeeds and deploys the intended commit to Worker `targetbud1`.
+- [ ] Use **TargetBud MCP Free** to test the actual production URL and primary journeys; inspect desktop and mobile screenshots, console messages and network failures.
+- [ ] Verify About, Contact, Privacy, Terms, robots.txt and sitemap.xml on the live domain.
+- [ ] Update README/handoff with the exact commit, tests, deployment version, browser results and remaining limitations.
+- [ ] If any item is incomplete, keep Phase 1 marked in progress and continue fixing it.
 
 ## 8. Keep this file current
 
@@ -90,7 +93,7 @@ When the user establishes a durable product decision, update this file in the sa
 
 ## 9. Screenshot-led autonomous execution — mandatory
 
-The user is the product visual reference provider. They will share Semrush screenshots when a screen or workflow needs visual matching. Treat those screenshots as the specification for layout, hierarchy, interactions, and expected user journey.
+Use screenshots the user supplies as visual references when a specific screen needs matching. For TargetBud.com Phase 1, the written acceptance requirements in this file and the live public workflow are the primary specification.
 
 - Do not ask the user to choose architecture, libraries, component structure, implementation details, feature priorities, or routine UX decisions. Decide these independently in service of the product goal and the screenshots.
 - Do not ask follow-up questions about screenshots when the intent can be inferred. Only request another screenshot when a required visual state or next screen is genuinely missing and cannot be inspected from the app itself.
@@ -101,25 +104,23 @@ The user is the product visual reference provider. They will share Semrush scree
 - Do not stop after discovering a failure. Diagnose it, fix it, rerun tests/build, inspect Cloudflare build/runtime logs, redeploy, and re-test the live browser. Continue until the workflow works or a genuine external dependency/permission prevents progress.
 - If blocked by missing credentials, unavailable third-party data, or a permission only the user can grant, keep the rest of the implementation moving and state the precise blocker briefly. Never disguise a blocker with mock metrics or fake success.
 - Do not repeatedly narrate errors or ask the user what to do next. Make the next sensible decision and proceed.
-- The user should only need to provide Semrush reference screenshots (and any unavoidable access through secure supported flows). The assistant owns product analysis, implementation, integration, QA, deployment, and verification.
+- The user should not need to choose routine implementation details. The assistant owns product analysis, implementation, QA, deployment and verification; ask only for a missing reference or unavoidable user-controlled permission.
 - "Never stop working" means do not abandon the task at the first issue or end with an unverified partial result. Work through available steps in the current session and resume from recorded project state in the next session; do not claim background work continues after the session ends.
 
 
-## 10. Connected TargetBud Browser — mandatory, no waiting
+## 10. TargetBud MCP Free — mandatory production browser
 
-The connected **TargetBud Browser MCP** is an approved, available project tool. It is the default browser for all live TargetBud QA and browser tasks. The user may invoke it with `$targetbud-browser`; that invocation is authorization and an instruction to use it, not a suggestion.
+**TargetBud MCP Free** is the required browser for live QA of `https://targetbud.com/`. The user explicitly selected this tool; do not substitute a generic browser, paid TargetBud browser, or unrelated cloud browser.
 
-- **Never wait for the user to repeat the request, provide browser setup instructions, or ask whether to use the browser.** If the connected browser tool is available, use it immediately.
-- Use the authenticated/local `mcp__TargetBud_Browser__*` tools for the user's active browser session. Do not silently substitute `mcp__TargetBud_Browser___Free__*`, generic web search, or an unrelated cloud browser.
-- At the start of a browser task, inspect the active tabs and current page. Navigate to the exact target URL if needed.
-- For visual QA, capture and inspect an actual screenshot; a DOM snapshot alone is not visual verification. Use the DOM snapshot to identify controls and interact with them.
-- For functional QA, fill/click the real controls, wait for the resulting state, and inspect the resulting URL, visible content, screenshot, console errors, and network failures where available.
-- When the user provides a test domain or workflow, execute it in the browser and verify the outcome. Do not stop after merely confirming that the page loaded.
-- If a tool call fails, inspect the available tool descriptions/schema and retry with the correct action and arguments. Do not report the browser as unavailable until an actual attempt proves it.
-- If the connected browser is available, do not ask the user to take screenshots that the browser can capture itself. Ask for a Semrush reference screenshot only when the missing reference cannot be inferred or inspected.
-- Never claim browser QA passed unless the interaction and resulting state were actually observed. Record any failed or untested steps explicitly.
-- Before ending a TargetBud implementation task, use this browser for production verification after the matching Cloudflare build succeeds. Capture the final screenshot and inspect it; then run the primary user journey and check runtime/network errors.
-- A user mention such as `$targetbud-browser` must trigger immediate browser use in that same turn. Do not respond with a promise to use it later.
+- At the start of QA, inspect current tabs and navigate to the exact TargetBud.com URL.
+- Capture and inspect actual desktop and mobile screenshots; a DOM snapshot alone is not visual verification.
+- Exercise real controls: select both modes, submit URLs, inspect report pages, refresh reports, test filters, CSV/PDF, cancellation and validation errors.
+- Inspect resulting URLs, visible content, console messages and failed/network requests.
+- Verify legal pages, robots.txt and sitemap.xml on the production domain.
+- If a browser call fails, inspect its available actions/schema and retry correctly before reporting it unavailable.
+- Do not claim QA passed unless the interactions and resulting states were observed.
+- After a matching Cloudflare production build succeeds, use TargetBud MCP Free to verify the deployed commit and the complete primary user journey.
+- Do not use or request paid/authenticated browser access for TargetBud.com QA unless the user explicitly changes this instruction.
 
 
 ## 11. Site Audit scoring contract
@@ -136,7 +137,7 @@ The connected **TargetBud Browser MCP** is an approved, available project tool. 
 - Keep the homepage focused on the audit's primary action, the checks it actually performs, a short how-it-works explanation, a concise FAQ, and a compact footer.
 - Do not promote or link from the public homepage to SiteForge, Browser MCP, marketing utilities, keyword research, rank tracking, backlink tools, competitor tools, or other future products.
 - Do not advertise roadmap or coming-soon products on the public homepage.
-- Preserve the separate `insights.targetbud.com` application and its code; public homepage simplification must not delete or silently disable that separate product.
+- Keep Phase 1 work scoped to `targetbud.com` and its numbered roadmap. Do not expand the task into other subdomains or products. When touching shared Worker code, avoid unrelated changes and run regression checks for shared behavior.
 - Keep the two audit modes accurately described: Direct URL Analysis checks one URL; Website Crawl discovers pages from the homepage, same-origin internal links and available sitemaps. Disclose crawl limits and un-fetched external links.
 - Keep About, Contact, Privacy and Terms pages reachable. Keep the sitemap limited to real, reachable public pages; never include redirected tool routes, API endpoints, temporary reports, or separate subdomains.
 - Keep the public audit free and usable without login. Preserve public-only scanning and the existing request/rate/SSRF protections.
