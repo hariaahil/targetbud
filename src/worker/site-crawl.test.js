@@ -424,3 +424,28 @@ test("sitemap document truncation is not mislabeled as the 100-page limit", asyn
   assert.equal(result.summary.truncated, true);
   assert.equal(result.sitemap.limits.maxDocuments, 50);
 });
+
+
+test("a page with more than 500 unique links is marked as link-discovery truncated", async t => {
+  const anchors = Array.from({ length: 501 }, (_, index) => '<a href="/blocked-' + index + '">Blocked ' + index + '</a>').join("");
+  t.mock.method(globalThis, "fetch", async input => {
+    const path = new URL(String(input)).pathname;
+    if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /blocked-", { status: 200 });
+    if (["/sitemap.xml", "/sitemap_index.xml", "/sitemap-index.xml"].includes(path)) return new Response("missing", { status: 404 });
+    if (path === "/") return html("Home", anchors);
+    throw new Error("Unexpected request: " + path);
+  });
+  const result = await crawlTargetBud("example.com");
+  const home = result.pages.find(page => page.url === "https://example.com/");
+  assert.equal(home.links.length, 500);
+  assert.equal(home.linksTruncated, true);
+  assert.equal(result.summary.linkDiscoveryTruncated, true);
+  assert.equal(result.summary.linkDiscoveryTruncatedPages, 1);
+  assert.equal(result.summary.maxLinksPerPage, 500);
+  assert.equal(result.summary.blocked, 500);
+  assert.equal(result.summary.blockedExamplesShown, 100);
+  assert.equal(result.summary.notAttempted, 0);
+  assert.equal(result.summary.truncated, true);
+  assert.equal(result.discovery.linkGraph.totalEdges, 500);
+  assert.equal(result.discovery.linkGraph.truncated, false);
+});
