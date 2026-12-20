@@ -154,7 +154,7 @@ function Home() {
             <button className="button button-primary" type="submit" disabled={isAnalyzing}>{isAnalyzing ? "Checking…" : "Run free audit"} <span>↗</span></button>
           </div>
           <p className="tb-stage-form-note">Free to use · No registration required · Public pages only · Sitemap mode crawls sitemap URLs only</p>
-          <button className="tb-sitemap-button" type="button" onClick={handleSitemapDiscovery} disabled={!submittedDomain.trim() || isDiscoveringSitemap}>{isDiscoveringSitemap ? "Discovering sitemap…" : "Discover sitemap URLs"}</button>
+          <button className="tb-sitemap-button" type="button" onClick={handleSitemapDiscovery} disabled={!submittedDomain.trim() || isDiscoveringSitemap}>{isDiscoveringSitemap ? "Discovering sitemap…" : "Preview sitemap URLs"}</button>
           <button className="tb-sitemap-button" type="button" onClick={handleSiteCrawl} disabled={!submittedDomain.trim() || isCrawling}>{isCrawling ? "Crawling sitemap URLs…" : "Crawl sitemap URLs"}</button>
           {isCrawling && <div className="tb-analysis-status" role="status">Crawling only URLs listed in the discovered sitemap files that Googlebot robots.txt rules allow. Links found on pages are not followed. You can cancel this run. <button type="button" onClick={() => crawlController?.abort()}>Cancel crawl</button></div>}
           {crawlError && <div className="tb-analysis-error" role="alert">{crawlError}</div>}
