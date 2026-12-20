@@ -274,7 +274,7 @@ export async function discoverSitemap(rawDomain, requestSignal) {
     }
   }
   const truncated = queue.length > 0 || documentQueueTruncated || urlLimitReached || responseSizeTruncated;
-  if (truncated) errors.push({ source: origin, message: "Discovery reached a safety limit (" + MAX_DOCUMENTS + " sitemap documents or " + MAX_URLS + " URLs). Results may be incomplete." });
+  if (truncated) errors.push({ source: origin, message: "Discovery reached a safety limit (" + MAX_DOCUMENTS + " sitemap documents, " + MAX_URLS + " URLs, or a response-size cap). Results may be incomplete." });
   if (!documents.some(item => item.type === "urlset" || item.type === "index")) errors.push({ source: origin, message: "No valid same-domain sitemap was found. Add a Sitemap directive to robots.txt or publish /sitemap.xml." });
   return {
     domain: hostname,
