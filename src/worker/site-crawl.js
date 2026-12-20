@@ -458,7 +458,8 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     robots: { found: robots.found, status: robots.status, rulesChecked: robots.rules.length, policy: "Googlebot" },
     sitemap: {
       discovered: sitemap.totalUrls, crawled: crawledSitemapCount, sourcesChecked: sitemap.sitemapSources.length,
-      sources: sitemap.sitemapSources, notLinkedCount: sitemapNotLinked.length, linkedCoveragePercent: sitemapCoverage,
+      sources: sitemap.sitemapSources, errors: sitemap.errors, notLinkedCount: sitemapNotLinked.length, linkedCoveragePercent: sitemapCoverage,
+      crawlCoveragePercent: sitemap.totalUrls ? Math.round(crawledSitemapCount / sitemap.totalUrls * 100) : null,
       notLinked: sitemapNotLinked.slice(0, 200)
     },
     discovery: {
