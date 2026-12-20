@@ -180,3 +180,11 @@ The connected **TargetBud Browser MCP** is an approved, available project tool. 
 - Keep technical evidence available without overwhelming beginners; use expandable details for affected URLs and per-page checks.
 - Use only actual crawler response data. Do not fabricate health scores, issue counts, recommendations, page metrics, or performance measurements.
 - Preserve existing audit APIs, crawler limits, cancellation behavior, and accurate crawl coverage disclosures while improving presentation.
+
+
+## 14. Product-wide design quality
+- Treat UX and visual design as core product requirements, not a final styling pass.
+- Build a coherent TargetBud design system across the public audit journey: consistent typography, spacing, color semantics, components, navigation, and interaction states.
+- Prioritize clarity, hierarchy, accessibility, and responsive behavior over decorative effects.
+- Use charts only when they visualize real measured or calculated product data; label derived ratios precisely and never present a simple pass rate as a weighted Site Health score.
+- Validate meaningful visual changes in the connected TargetBud Browser on desktop and mobile before declaring them complete.
