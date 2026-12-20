@@ -251,3 +251,23 @@ test("rejects same-origin robots redirects containing embedded credentials befor
   assert.equal(result.robots.found, false);
   assert.ok(result.errors.some(error => /contained credentials/i.test(error.message)));
 });
+
+
+test("sitemap response-size limit marks discovery as truncated and exposes configured limits", async t => {
+  const oversized = "<urlset>" + "x".repeat(2_000_001) + "</urlset>";
+  t.mock.method(globalThis, "fetch", async input => {
+    const path = new URL(String(input)).pathname;
+    if (path === "/robots.txt") return new Response("missing", { status: 404 });
+    if (path === "/sitemap.xml") return new Response(oversized, { status: 200 });
+    if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(path)) return new Response("missing", { status: 404 });
+    throw new Error("Unexpected request: " + path);
+  });
+  const result = await discoverSitemap("example.com");
+  assert.equal(result.limits.maxDocuments, 50);
+  assert.equal(result.limits.maxUrls, 10000);
+  assert.equal(result.limits.maxXmlBytes, 2_000_000);
+  assert.equal(result.limits.maxRobotsBytes, 100_000);
+  assert.equal(result.limits.maxRedirects, 4);
+  assert.equal(result.limits.requestTimeoutMs, 8000);
+  assert.equal(result.limits.truncated, true);
+});
