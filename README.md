@@ -1192,4 +1192,14 @@ The public TargetBud homepage includes a separate **Discover sitemap URLs** acti
 
 ## Phase 2 — on-demand website crawler
 
-Phase 2 adds a bounded, user-triggered crawl for the canonical `https://targetbud.com` website. It follows same-origin sitemap and HTML links, respects `robots.txt`, reports HTTP/fetch failures, records canonical duplicates, and supports request cancellation. Limits: 100 URLs, 3 concurrent requests, 8-second page timeout, one transient retry, and 1 MB HTML per page. No scheduled/background crawl or cron configuration is used. See [`docs/PHASE_2_ON_DEMAND_CRAWLER.md`](docs/PHASE_2_ON_DEMAND_CRAWLER.md).
+Phase 2 adds a bounded, user-triggered sitemap crawl for the visitor-submitted public website domain. It discovers sitemap documents through `robots.txt` and standard sitemap locations, expands nested sitemap indexes, and crawls only same-origin URLs listed in sitemap XML that are allowed by applicable Googlebot `robots.txt` rules. It does not follow HTML links. It reports blocked, failed, duplicate and truncated URL results and supports request cancellation. Limits: 100 fetched pages, 3 concurrent requests, 8-second page timeout, one transient retry, and 1 MB HTML per page. No scheduled/background crawl or cron configuration is used. See [`docs/PHASE_2_ON_DEMAND_CRAWLER.md`](docs/PHASE_2_ON_DEMAND_CRAWLER.md).
+
+## Public TargetBud website — crawl modes
+
+The public homepage at `https://targetbud.com/` offers two distinct audit modes:
+
+1. **Direct URL Analysis** — analyze only the one public page URL submitted by the visitor.
+2. **Sitemap-Based Website Crawl** — discover sitemap files from `robots.txt` and standard sitemap locations, expand nested sitemap indexes, then crawl only valid same-origin page URLs explicitly listed in sitemap XML.
+
+The sitemap crawler applies Googlebot's applicable `robots.txt` rules before requesting each URL. Disallowed sitemap entries are reported as blocked and are not fetched. It does not follow page links or add pages that are absent from the sitemap. Sitemap inclusion is a discovery hint, not a guarantee of Google crawling or indexing. Both modes run only after an explicit visitor action and remain bounded by crawl limits and public-target protections.
+

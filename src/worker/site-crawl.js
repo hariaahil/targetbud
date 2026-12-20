@@ -1,4 +1,3 @@
-const ORIGIN = "https://targetbud.com";
 const USER_AGENT = "TargetBudSEOAnalyzer/1.0 (+https://targetbud.com)";
 const MAX_PAGES = 100;
 const CONCURRENCY = 3;
@@ -6,17 +5,18 @@ const MAX_HTML_BYTES = 1_000_000;
 const TIMEOUT_MS = 8_000;
 const MAX_REDIRECTS = 4;
 
-function normalizeUrl(raw, base = ORIGIN) {
+function normalizeUrl(raw, origin, base = origin) {
   const url = new URL(raw, base);
-  if (url.origin !== ORIGIN || url.protocol !== "https:" || url.username || url.password || url.port) {
-    throw new Error("Only canonical https://targetbud.com URLs can be crawled.");
+  if (url.origin !== origin || !["http:", "https:"].includes(url.protocol) ||
+      url.username || url.password ||
+      (url.port && !((url.protocol === "http:" && url.port === "80") || (url.protocol === "https:" && url.port === "443")))) {
+    throw new Error("Only public URLs on the submitted website's origin can be crawled.");
   }
   url.hash = "";
-  url.hostname = "targetbud.com";
   return url;
 }
 
-function robotsRules(text) {
+function robotsRules(text, agent = "Googlebot") {
   const groups = [];
   let group = null;
   for (const raw of String(text || "").split(/\r?\n/)) {
@@ -32,7 +32,7 @@ function robotsRules(text) {
       group.rules.push({ allow: key === "allow", path: value });
     }
   }
-  const exact = groups.filter(g => g.agents.includes("targetbudseoanalyzer"));
+  const exact = groups.filter(g => g.agents.includes(agent.toLowerCase()));
   const selected = exact.length ? exact : groups.filter(g => g.agents.includes("*"));
   return selected.flatMap(g => g.rules);
 }
@@ -42,15 +42,24 @@ function allowedByRobots(url, rules) {
   let best = null;
   for (const rule of rules) {
     if (!rule.path) continue;
-    const escaped = rule.path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\\*/g, ".*");
+    const terminal = rule.path.endsWith("$");
+    const pattern = terminal ? rule.path.slice(0, -1) : rule.path;
+    const special = "\\.+?^${}()|[]";
+    let expression = "^";
+    for (const character of pattern) {
+      if (character === "*") expression += ".*";
+      else if (special.includes(character)) expression += "\\" + character;
+      else expression += character;
+    }
+    if (terminal) expression += "$";
     let match = false;
-    try { match = new RegExp("^" + escaped).test(path); } catch {}
-    if (match && (!best || rule.path.length > best.path.length ||
-      (rule.path.length === best.path.length && rule.allow && !best.allow))) best = rule;
+    try { match = new RegExp(expression).test(path); } catch {}
+    const specificity = pattern.replace(/\*/g, "").length;
+    if (match && (!best || specificity > best.specificity ||
+      (specificity === best.specificity && rule.allow && !best.allow))) best = { ...rule, specificity };
   }
   return !best || best.allow;
 }
-
 async function readHtml(response) {
   const reader = response.body?.getReader();
   if (!reader) return "";
@@ -87,7 +96,7 @@ function tagAttributes(tag) {
   return attrs;
 }
 
-function inspectPage(html, finalUrl, headers, status) {
+function inspectPage(html, finalUrl, headers, status, origin) {
   const title = decode(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]*>/g, " ") || "").replace(/\s+/g, " ");
   const descriptionTag = [...html.matchAll(/<meta\b[^>]*>/gi)].map(m => tagAttributes(m[0])).find(a => (a.name || "").toLowerCase() === "description");
   const robotsTag = [...html.matchAll(/<meta\b[^>]*>/gi)].map(m => tagAttributes(m[0])).find(a => (a.name || "").toLowerCase() === "robots");
@@ -96,7 +105,7 @@ function inspectPage(html, finalUrl, headers, status) {
   let canonicalSameOrigin = false;
   if (canonicalTag?.href) {
     try {
-      const candidate = normalizeUrl(canonicalTag.href, finalUrl);
+      const candidate = normalizeUrl(canonicalTag.href, origin, finalUrl);
       canonical = candidate.toString();
       canonicalSameOrigin = true;
     } catch { canonical = canonicalTag.href.slice(0, 500); }
@@ -106,7 +115,7 @@ function inspectPage(html, finalUrl, headers, status) {
     const raw = (m[1] || m[2] || m[3] || "").trim();
     if (!raw || /^(mailto:|tel:|javascript:|data:)/i.test(raw)) continue;
     try {
-      const target = normalizeUrl(raw, finalUrl);
+      const target = normalizeUrl(raw, origin, finalUrl);
       if (!/\.(?:pdf|jpg|jpeg|png|gif|webp|svg|zip|xml|json|css|js|ico|woff2?)(?:$|\?)/i.test(target.pathname)) links.add(target.toString());
     } catch {}
   }
@@ -118,8 +127,8 @@ function inspectPage(html, finalUrl, headers, status) {
   };
 }
 
-async function fetchPage(rawUrl, requestSignal) {
-  let url = normalizeUrl(rawUrl);
+async function fetchPage(rawUrl, requestSignal, origin) {
+  let url = normalizeUrl(rawUrl, origin);
   let redirects = 0;
   const visited = new Set();
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
@@ -148,7 +157,7 @@ async function fetchPage(rawUrl, requestSignal) {
       const location = response.headers.get("location");
       await response.body?.cancel();
       if (!location || hop === MAX_REDIRECTS) throw new Error("Redirect limit exceeded.");
-      url = normalizeUrl(location, url);
+      url = normalizeUrl(location, origin, url);
       redirects++;
       continue;
     }
@@ -162,14 +171,14 @@ async function fetchPage(rawUrl, requestSignal) {
       return { url: url.toString(), status: response.status, error: "HTTP " + response.status, redirects };
     }
     const html = await readHtml(response);
-    return { ...inspectPage(html, url.toString(), response.headers, response.status), redirects };
+    return { ...inspectPage(html, url.toString(), response.headers, response.status, origin), redirects };
   }
   throw new Error("Unable to retrieve page.");
 }
 
-async function loadRobots(requestSignal) {
+async function loadRobots(origin, requestSignal) {
   const signal = requestSignal ? AbortSignal.any([requestSignal, AbortSignal.timeout(TIMEOUT_MS)]) : AbortSignal.timeout(TIMEOUT_MS);
-  const response = await fetch(ORIGIN + "/robots.txt", {
+  const response = await fetch(origin + "/robots.txt", {
     headers: { "user-agent": USER_AGENT }, redirect: "manual", signal
   });
   if ([301, 302, 303, 307, 308].includes(response.status)) {
@@ -180,7 +189,7 @@ async function loadRobots(requestSignal) {
   if (!response.ok) throw new Error("robots.txt returned HTTP " + response.status + "; crawl stopped for safety.");
   const text = await response.text();
   if (text.length > 100_000) throw new Error("robots.txt exceeded the 100 KB safety limit.");
-  return { found: true, rules: robotsRules(text), status: response.status };
+  return { found: true, rules: robotsRules(text, "Googlebot"), status: response.status };
 }
 
 async function runPool(items, concurrency, worker) {
@@ -196,40 +205,43 @@ async function runPool(items, concurrency, worker) {
   return results;
 }
 
-export async function crawlTargetBud(requestedUrl, requestSignal) {
-  const start = normalizeUrl(requestedUrl || ORIGIN);
-  const robots = await loadRobots(requestSignal);
-  const seed = [start.toString()];
-  const queue = [...seed];
-  const queued = new Set(seed);
-  const visited = new Set();
-  const pages = [];
-  const canonicalOwners = new Map();
-  const sitemap = await (await import("./sitemap-discovery.js")).discoverSitemap(ORIGIN);
+export async function crawlTargetBud(requestedDomain, requestSignal) {
+  const sitemap = await (await import("./sitemap-discovery.js")).discoverSitemap(requestedDomain);
+  const origin = sitemap.origin;
+  const robots = await loadRobots(origin, requestSignal);
+  const candidates = [];
+  const candidateSet = new Set();
   for (const candidate of sitemap.urls) {
     try {
-      const url = normalizeUrl(candidate);
-      if (!queued.has(url.toString()) && queue.length < MAX_PAGES) {
-        queued.add(url.toString());
-        queue.push(url.toString());
+      const normalized = normalizeUrl(candidate, origin).toString();
+      if (!candidateSet.has(normalized)) {
+        candidateSet.add(normalized);
+        candidates.push(normalized);
       }
-    } catch { /* Ignore off-origin sitemap locations. */ }
+    } catch { /* Sitemap discovery rejects invalid and off-origin locations. */ }
   }
+  if (!candidates.length) {
+    throw new Error("No valid same-domain URLs were found in the website's sitemap. Publish a sitemap and reference it in robots.txt, or add /sitemap.xml.");
+  }
+
+  const pages = [];
   const errors = [];
-  while (queue.length && pages.length < MAX_PAGES) {
+  const canonicalOwners = new Map();
+  const crawlQueue = [];
+  for (const candidate of candidates) {
+    if (allowedByRobots(new URL(candidate), robots.rules)) crawlQueue.push(candidate);
+    else pages.push({ url: candidate, status: 0, state: "blocked", error: "Disallowed by Googlebot robots.txt rules; URL was not requested." });
+  }
+
+  let next = 0;
+  let fetchedCount = 0;
+  while (next < crawlQueue.length && fetchedCount < MAX_PAGES) {
     if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user.");
-    const batch = [];
-    while (queue.length && batch.length < CONCURRENCY && pages.length + batch.length < MAX_PAGES) {
-      const next = queue.shift();
-      if (visited.has(next)) continue;
-      visited.add(next);
-      const url = normalizeUrl(next);
-      if (!allowedByRobots(url, robots.rules)) {
-        pages.push({ url: next, status: 0, state: "blocked", error: "Disallowed by robots.txt." });
-      } else batch.push(next);
-    }
+    const batch = crawlQueue.slice(next, next + Math.min(CONCURRENCY, MAX_PAGES - fetchedCount));
+    next += batch.length;
+    fetchedCount += batch.length;
     const results = await runPool(batch, CONCURRENCY, async pageUrl => {
-      try { return await fetchPage(pageUrl, requestSignal); }
+      try { return await fetchPage(pageUrl, requestSignal, origin); }
       catch (error) { return { url: pageUrl, status: 0, error: error.message || "Fetch failed." }; }
     });
     for (const result of results) {
@@ -241,31 +253,25 @@ export async function crawlTargetBud(requestedUrl, requestSignal) {
       }
       pages.push(page);
       if (result.error) errors.push({ url: result.url, message: result.error });
-      for (const link of result.links || []) {
-        if (queue.length + visited.size >= MAX_PAGES) break;
-        if (!queued.has(link) && !visited.has(link)) {
-          try {
-            const normalized = normalizeUrl(link);
-            if (allowedByRobots(normalized, robots.rules)) {
-              queued.add(normalized.toString());
-              queue.push(normalized.toString());
-            }
-          } catch { /* Never follow off-origin links. */ }
-        }
-      }
     }
   }
+
   return {
-    domain: "targetbud.com", origin: ORIGIN, checkedAt: new Date().toISOString(),
+    domain: sitemap.domain,
+    origin,
+    checkedAt: new Date().toISOString(),
     summary: {
-      discovered: queued.size, crawled: pages.filter(p => p.state === "crawled").length,
-      blocked: pages.filter(p => p.state === "blocked").length,
-      failed: pages.filter(p => p.state === "failed").length,
-      duplicates: pages.filter(p => p.duplicateOf).length,
-      limit: MAX_PAGES, truncated: queue.length > 0
+      discovered: candidates.length,
+      crawled: pages.filter(page => page.state === "crawled").length,
+      blocked: pages.filter(page => page.state === "blocked").length,
+      failed: pages.filter(page => page.state === "failed").length,
+      duplicates: pages.filter(page => page.duplicateOf).length,
+      limit: MAX_PAGES,
+      truncated: crawlQueue.length > MAX_PAGES
     },
-    robots: { found: robots.found, status: robots.status, rulesChecked: robots.rules.length },
-    sitemap: { discovered: sitemap.totalUrls, sourcesChecked: sitemap.sitemapSources.length },
-    pages, errors
+    robots: { found: robots.found, status: robots.status, rulesChecked: robots.rules.length, policy: "Googlebot" },
+    sitemap: { discovered: sitemap.totalUrls, sourcesChecked: sitemap.sitemapSources.length, sources: sitemap.sitemapSources },
+    pages,
+    errors
   };
 }
