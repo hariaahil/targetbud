@@ -6,6 +6,8 @@ import path from "node:path";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const component = await readFile(path.join(root, "../TargetBudHome.jsx"), "utf8");
+const home = component.slice(component.indexOf("function Home()"), component.indexOf("function ReportPage()"));
+const report = component.slice(component.indexOf("function ReportPage()"), component.indexOf("const legal = {"));
 const html = await readFile(path.join(root, "../index.html"), "utf8");
 
 test("homepage is focused on the free public website SEO audit", () => {
@@ -23,17 +25,16 @@ test("homepage exposes only the Stage 1 audit navigation", () => {
   assert.doesNotMatch(component, /Open SiteForge|Browser MCP|Keyword Research|Backlink Explorer|Rank Tracking|Coming soon/);
 });
 
-test("homepage offers two crawl modes above one shared search input", () => {
-  assert.match(component, /name="audit-mode" value="single"/);
-  assert.match(component, /name="audit-mode" value="sitemap"/);
-  assert.match(component, /Crawl Single Page/);
-  assert.match(component, /Crawl Sitemap/);
-  assert.match(component, /onSubmit={handleSearch}/);
-  assert.match(component, /fetch\("\/api\/analyze"/);
-  assert.match(component, /fetch\("\/api\/site-crawl"/);
-  assert.match(component, /Checks only the exact URL entered/);
-  assert.match(component, /audits their listed pages only/);
-  assert.doesNotMatch(component, /Preview sitemap URLs|Crawl sitemap URLs/);
+test("homepage offers two crawl modes and one shared search input, without rendering audit results", () => {
+  assert.match(home, /name="audit-mode" value="single"/);
+  assert.match(home, /name="audit-mode" value="sitemap"/);
+  assert.match(home, /Crawl Single Page/);
+  assert.match(home, /Crawl Sitemap/);
+  assert.match(home, /onSubmit={handleSearch}/);
+  assert.match(home, /window\.open\(reportUrl, "_blank"\)/);
+  assert.doesNotMatch(home, /FULL WEBSITE SEO AUDIT|SITE-WIDE FINDINGS|PAGE-BY-PAGE RESULTS|PAGE CHECK SCORE|DETAILED FINDINGS|fetch\("\/api\//);
+  assert.match(report, /fetch\(endpoint/);
+  assert.match(report, /mode === "sitemap" \? "\/api\/site-crawl" : "\/api\/analyze"/);
 });
 
 test("footer retains compact legal and contact navigation", () => {
@@ -50,11 +51,10 @@ test("homepage includes responsive and reduced-motion styling", async () => {
   assert.match(css, /tb-audit-mode-picker/);
 });
 
-test("audit opens a dedicated report route and renders visual detailed findings", () => {
-  assert.match(component, /window\.open\("\/report\?reportId=/);
-  assert.match(component, /path === "\/report"/);
-  assert.match(component, /SEO audit report/);
-  assert.match(component, /DETAILED FINDINGS/);
-  assert.match(component, /PAGE CHECK SCORE/);
-  assert.match(component, /targetbud-report-/);
+test("report page renders detailed single-page audit findings", () => {
+  assert.match(report, /SEO audit report/);
+  assert.match(report, /DETAILED FINDINGS/);
+  assert.match(report, /PAGE CHECK SCORE/);
+  assert.match(report, /new URLSearchParams\(window\.location\.search\)/);
+  assert.match(report, /target\.protocol/);
 });
