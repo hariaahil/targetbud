@@ -169,3 +169,55 @@ test("optional fallback sitemap 404s are not reported as errors when a valid sit
   assert.equal(result.errors.length, 0);
   assert.equal(result.sitemapSources.filter(source => source.status === 404).length, 2);
 });
+
+
+test("sitemap discovery enforces the 50-document limit", async t => {
+  const nested = Array.from({ length: 51 }, (_, index) => "<sitemap><loc>https://example.com/child-" + index + ".xml</loc></sitemap>").join("");
+  const requested = [];
+  t.mock.method(globalThis, "fetch", async input => {
+    const path = new URL(String(input)).pathname;
+    requested.push(path);
+    if (path === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (path === "/sitemap.xml") return new Response("<sitemapindex>" + nested + "</sitemapindex>", { status: 200 });
+    if (/^\/child-\d+\.xml$/.test(path)) return new Response("<urlset></urlset>", { status: 200 });
+    return new Response("missing", { status: 404 });
+  });
+  const result = await discoverSitemap("example.com");
+  assert.equal(result.sitemapSources.length, 50);
+  assert.equal(result.limits.maxDocuments, 50);
+  assert.equal(result.limits.truncated, true);
+  assert.equal(requested.filter(path => /^\/child-\d+\.xml$/.test(path)).length, 49);
+});
+
+test("sitemap discovery enforces the 10,000-URL limit", async t => {
+  const locations = Array.from({ length: 10001 }, (_, index) => "<url><loc>https://example.com/page-" + index + "</loc></url>").join("");
+  t.mock.method(globalThis, "fetch", async input => {
+    const path = new URL(String(input)).pathname;
+    if (path === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (path === "/sitemap.xml") return new Response("<urlset>" + locations + "</urlset>", { status: 200 });
+    return new Response("missing", { status: 404 });
+  });
+  const result = await discoverSitemap("example.com");
+  assert.equal(result.totalUrls, 10000);
+  assert.equal(result.limits.maxUrls, 10000);
+  assert.equal(result.limits.truncated, true);
+});
+
+test("sitemap requests stop safely when their request timeout fires", async t => {
+  t.mock.method(AbortSignal, "timeout", () => {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(new DOMException("Timed out", "TimeoutError")), 5);
+    return controller.signal;
+  });
+  const requested = [];
+  t.mock.method(globalThis, "fetch", async (input, options) => {
+    requested.push(new URL(String(input)).pathname);
+    return new Promise((resolve, reject) => {
+      options.signal.addEventListener("abort", () => reject(options.signal.reason), { once: true });
+    });
+  });
+  const result = await discoverSitemap("example.com");
+  assert.deepEqual(requested, ["/robots.txt"]);
+  assert.ok(result.errors.some(error => /Timed out/i.test(error.message)));
+  assert.equal(result.sitemapSources.length, 0);
+});
