@@ -161,12 +161,12 @@ function inspectPage(html, finalUrl, headers, status, origin) {
 
 async function contentFingerprint(text) {
   const normalized = String(text || "").toLowerCase().replace(/\s+/g, " ").trim();
-  if (normalized.length < 250 || normalized.split(/\s+/).length < 40) return "";
+  if (!normalized) return "";
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalized));
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function fetchPage(rawUrl, requestSignal, origin) {
+async function fetchPage(rawUrl, requestSignal, origin, robotsRules) {
   const requestedUrl = normalizeUrl(rawUrl, origin).toString();
   let url = new URL(requestedUrl);
   let redirects = 0;
@@ -198,6 +198,11 @@ async function fetchPage(rawUrl, requestSignal, origin) {
       await response.body?.cancel();
       if (!location || hop === MAX_REDIRECTS) throw new Error("Redirect limit exceeded.");
       url = normalizeUrl(location, origin, url);
+      if (!allowedByRobots(url, robotsRules)) {
+        const blocked = new Error("Redirect target is disallowed by Googlebot robots.txt rules and was not requested.");
+        blocked.name = "RobotsBlockedError";
+        throw blocked;
+      }
       redirects++;
       continue;
     }
@@ -206,9 +211,9 @@ async function fetchPage(rawUrl, requestSignal, origin) {
       await response.body?.cancel();
       return {
         requestedUrl, url: url.toString(), status: response.status, redirects,
-        error: response.status < 200 || response.status >= 300
-          ? "HTTP " + response.status + " (non-HTML response)."
-          : "Skipped: response is not HTML."
+        skipped: response.status >= 200 && response.status < 300,
+        skipReason: response.status >= 200 && response.status < 300 ? "Skipped: response is not HTML." : undefined,
+        error: response.status < 200 || response.status >= 300 ? "HTTP " + response.status + " (non-HTML response)." : undefined
       };
     }
     const html = await readHtml(response);
@@ -221,21 +226,6 @@ async function fetchPage(rawUrl, requestSignal, origin) {
   throw new Error("Unable to retrieve page.");
 }
 
-async function loadRobots(origin, requestSignal) {
-  const signal = requestSignal ? AbortSignal.any([requestSignal, AbortSignal.timeout(TIMEOUT_MS)]) : AbortSignal.timeout(TIMEOUT_MS);
-  const response = await fetch(origin + "/robots.txt", {
-    headers: { "user-agent": USER_AGENT }, redirect: "manual", signal
-  });
-  if ([301, 302, 303, 307, 308].includes(response.status)) {
-    await response.body?.cancel();
-    throw new Error("robots.txt redirects are not followed; crawl stopped for safety.");
-  }
-  if (response.status === 404) return { found: false, rules: [], status: 404 };
-  if (!response.ok) throw new Error("robots.txt returned HTTP " + response.status + "; crawl stopped for safety.");
-  const text = await response.text();
-  if (text.length > 100_000) throw new Error("robots.txt exceeded the 100 KB safety limit.");
-  return { found: true, rules: robotsRules(text, "Googlebot"), status: response.status };
-}
 
 async function runPool(items, concurrency, worker) {
   let next = 0;
@@ -251,9 +241,12 @@ async function runPool(items, concurrency, worker) {
 }
 
 export async function crawlTargetBud(requestedDomain, requestSignal) {
-  const sitemap = await discoverSitemap(requestedDomain);
+  const sitemap = await discoverSitemap(requestedDomain, requestSignal);
   const origin = sitemap.origin;
-  const robots = await loadRobots(origin, requestSignal);
+  const robots = { found: sitemap.robots.found, status: sitemap.robots.status, rules: sitemap.robots.rules || [] };
+  if (robots.status !== 404 && (!robots.found || robots.status < 200 || robots.status >= 300)) {
+    throw new Error("robots.txt could not be read successfully; the crawl stopped for safety.");
+  }
   const sitemapUrls = [];
   const sitemapSet = new Set();
   for (const candidate of sitemap.urls) {
@@ -273,9 +266,12 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const depthByUrl = new Map();
   const sourceByUrl = new Map();
   const blocked = new Set();
+  const discoveredCandidates = new Set(sitemapUrls);
+  discoveredCandidates.add(rootUrl);
   const addCandidate = (raw, depth, source) => {
     let normalized;
     try { normalized = normalizeUrl(raw, origin).toString(); } catch { return; }
+    discoveredCandidates.add(normalized);
     if (visited.has(normalized) || queued.has(normalized)) {
       if (depth !== null && (!depthByUrl.has(normalized) || depth < depthByUrl.get(normalized))) depthByUrl.set(normalized, depth);
       if (source === "internal-link") sourceByUrl.set(normalized, source);
@@ -306,8 +302,8 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     if (!batch.length) break;
     fetchedCount += batch.length;
     const results = await runPool(batch, CONCURRENCY, async item => {
-      try { return await fetchPage(item.url, requestSignal, origin); }
-      catch (error) { return { requestedUrl: item.url, url: item.url, status: 0, redirects: 0, error: error.message || "Fetch failed." }; }
+      try { return await fetchPage(item.url, requestSignal, origin, robots.rules); }
+      catch (error) { if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user."); return { requestedUrl: item.url, url: item.url, status: 0, redirects: 0, blocked: error?.name === "RobotsBlockedError", error: error.message || "Fetch failed." }; }
     });
     for (let index = 0; index < results.length; index++) {
       const result = results[index];
@@ -319,7 +315,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
         ...pageResult,
         externalLinks: externalLinks.slice(0, 25),
         externalLinkCount: externalLinks.length,
-        state: result.error ? "failed" : "crawled",
+        state: result.blocked ? "blocked" : result.skipped ? "skipped" : result.error ? "failed" : "crawled",
         depth: candidate.depth,
         discoverySource: candidate.source
       };
@@ -354,6 +350,8 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     const target = pageByRequested.get(edge.target) || pageByFinal.get(edge.target);
     if (blocked.has(edge.target) || target?.state === "blocked") edge.status = "blocked";
     else if (!target) edge.status = "not-crawled";
+    else if (target.state === "skipped") edge.status = "non-html";
+    else if (target.state === "blocked") edge.status = "blocked";
     else if (target.error) edge.status = "broken";
     else if (target.status >= 400) edge.status = "broken";
     else if (target.redirects > 0) edge.status = "redirect";
@@ -434,7 +432,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     return penalty + weight * coverage;
   }, 0);
   const healthScore = crawledPages.length ? Math.max(0, Math.min(100, Math.round(100 - healthPenalty))) : null;
-  const discovered = new Set([...sitemapUrls, ...pages.map(page => page.requestedUrl || page.url).filter(Boolean)]).size;
+  const discovered = discoveredCandidates.size;
   const linkDiscoveredCount = crawledPages.filter(page => page.discoverySource === "internal-link").length;
   const crawledSitemapCount = crawledPages.filter(page => sitemapSet.has(page.requestedUrl || page.url)).length;
   const sitemapNotLinked = sitemapUrls.filter(url => !incoming.has(url) && url !== rootUrl);
@@ -447,19 +445,21 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       crawled: crawledPages.length, analyzed: crawledPages.length,
       blocked: pages.filter(page => page.state === "blocked").length,
       failed: pages.filter(page => page.state === "failed").length,
+      skipped: pages.filter(page => page.state === "skipped").length,
       duplicates: duplicatePages.length, duplicateContent: crawledPages.filter(page => page.duplicateContentOf).length,
       duplicateCanonical: crawledPages.filter(page => page.duplicateCanonicalOf).length,
       duplicateTitles: crawledPages.filter(page => page.duplicateTitleOf).length,
       orphanPages: orphanPages.length, brokenLinks: brokenLinks.length, redirectLinks: redirectLinks.length,
       internalLinks: edgeMap.size, externalLinks: pages.reduce((sum, page) => sum + (page.externalLinkCount || 0), 0), maxDepth, totalChecks, passedChecks, warningChecks, failedChecks,
       healthScore, healthScoreMethod: "severity-weighted-unique-issue-types-with-affected-page-coverage",
-      limit: MAX_PAGES, truncated: queue.length > 0 || fetchedCount >= MAX_PAGES && (queue.length > 0 || pages.length < discovered)
+      limit: MAX_PAGES, truncated: sitemap.limits.truncated || queue.length > 0 || fetchedCount >= MAX_PAGES && pages.length < discovered
     },
     siteAudit: { totalChecks, passed: passedChecks, warnings: warningChecks, failed: failedChecks, issues },
     robots: { found: robots.found, status: robots.status, rulesChecked: robots.rules.length, policy: "Googlebot" },
     sitemap: {
       discovered: sitemap.totalUrls, crawled: crawledSitemapCount, sourcesChecked: sitemap.sitemapSources.length,
-      sources: sitemap.sitemapSources, notLinkedCount: sitemapNotLinked.length, linkedCoveragePercent: sitemapCoverage,
+      sources: sitemap.sitemapSources, errors: sitemap.errors, notLinkedCount: sitemapNotLinked.length, linkedCoveragePercent: sitemapCoverage,
+      crawlCoveragePercent: sitemap.totalUrls ? Math.round(crawledSitemapCount / sitemap.totalUrls * 100) : null,
       notLinked: sitemapNotLinked.slice(0, 200)
     },
     discovery: {

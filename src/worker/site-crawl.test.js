@@ -38,6 +38,8 @@ test("crawl discovers internal links beyond sitemap, builds graph, detects orpha
   assert.equal(result.summary.crawled, 5);
   assert.equal(result.summary.orphanPages, 1);
   assert.equal(result.summary.brokenLinks, 1);
+  assert.equal(result.sitemap.crawlCoveragePercent, 75);
+  assert.ok(result.pages.some(page => page.state === "blocked" && page.url.endsWith("/private")));
   assert.equal(result.summary.internalLinks, 6);
   assert.equal(result.pages[0].textContent, undefined);
   assert.equal(result.pages[0].fingerprint, undefined);
@@ -171,4 +173,96 @@ test("site health score uses unique issue severity and affected-page coverage", 
   assert.equal(result.summary.healthScoreMethod, "severity-weighted-unique-issue-types-with-affected-page-coverage");
   assert.ok(result.summary.healthScore >= 0 && result.summary.healthScore <= 100);
   assert.ok(result.siteAudit.issues.every(issue => issue.affectedPageCount <= result.summary.crawled));
+});
+
+
+test("redirect targets disallowed by Googlebot are never requested and are counted as blocked", async t => {
+  const requested = [];
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    requested.push(url.pathname);
+    if (url.pathname === "/robots.txt") return new Response("User-agent: Googlebot\nDisallow: /private", { status: 200 });
+    if (["/sitemap.xml", "/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/") return html("Home", '<a href="/old">Old URL</a>');
+    if (url.pathname === "/old") return new Response(null, { status: 302, headers: { location: "/private/secret" } });
+    throw new Error("Unexpected request: " + url.pathname);
+  });
+  const result = await crawlTargetBud("example.com");
+  assert.equal(requested.includes("/private/secret"), false);
+  assert.equal(result.summary.blocked, 1);
+  assert.equal(result.summary.failed, 0);
+  assert.equal(result.pages.find(page => page.requestedUrl === "https://example.com/old").state, "blocked");
+  assert.ok(result.discovery.linkGraph.edges.some(edge => edge.target.endsWith("/old") && edge.status === "blocked"));
+});
+
+test("non-HTML resources are skipped, not reported as failed or broken pages", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (["/sitemap.xml", "/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/") return html("Home", '<a href="/download">Download</a>');
+    if (url.pathname === "/download") return new Response("binary", { status: 200, headers: { "content-type": "application/pdf" } });
+    throw new Error("Unexpected request: " + url.pathname);
+  });
+  const result = await crawlTargetBud("example.com");
+  assert.equal(result.summary.skipped, 1);
+  assert.equal(result.summary.failed, 0);
+  assert.equal(result.summary.brokenLinks, 0);
+  assert.equal(result.pages.find(page => page.requestedUrl === "https://example.com/download").state, "skipped");
+});
+
+test("crawl fails closed when robots.txt cannot be read", async t => {
+  const requested = [];
+  t.mock.method(globalThis, "fetch", async input => {
+    const path = new URL(String(input)).pathname;
+    requested.push(path);
+    if (path === "/robots.txt") return new Response("Unavailable", { status: 503 });
+    return new Response("unexpected", { status: 404 });
+  });
+  await assert.rejects(() => crawlTargetBud("example.com"), /robots\.txt could not be read successfully/i);
+  assert.deepEqual(requested, ["/robots.txt"]);
+});
+
+
+test("website crawl enforces the 100-page limit and three-request concurrency", async t => {
+  const urls = Array.from({ length: 101 }, (_, index) => "https://example.com/p" + index);
+  let active = 0;
+  let maxActive = 0;
+  let pageRequests = 0;
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (url.pathname === "/sitemap.xml") return new Response("<urlset>" + urls.map(value => "<url><loc>" + value + "</loc></url>").join("") + "</urlset>", { status: 200 });
+    if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/" || /^\/p\d+$/.test(url.pathname)) {
+      pageRequests++;
+      active++;
+      maxActive = Math.max(maxActive, active);
+      await new Promise(resolve => setTimeout(resolve, 2));
+      active--;
+      return html(url.pathname, "");
+    }
+    throw new Error("Unexpected request: " + url.pathname);
+  });
+  const result = await crawlTargetBud("example.com");
+  assert.equal(result.summary.crawled, 100);
+  assert.equal(result.summary.limit, 100);
+  assert.equal(result.summary.discovered, 102);
+  assert.equal(result.summary.truncated, true);
+  assert.equal(pageRequests, 100);
+  assert.ok(maxActive > 1 && maxActive <= 3);
+});
+
+
+test("detects exact duplicate normalized content even on short pages", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (url.pathname === "/sitemap.xml") return new Response("<urlset><url><loc>https://example.com/</loc></url><url><loc>https://example.com/copy</loc></url></urlset>", { status: 200 });
+    if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/" || url.pathname === "/copy") return html("Page " + url.pathname, "<p>Short but exactly duplicated body content.</p>");
+    throw new Error("Unexpected request: " + url.pathname);
+  });
+  const result = await crawlTargetBud("example.com");
+  assert.equal(result.summary.duplicateContent, 1);
 });

@@ -7,6 +7,7 @@ test("website crawl report exposes discovery, cancellation, and export controls"
   const home = source.slice(source.indexOf("function Home()"), source.indexOf("function ReportPage()"));
   const report = source.slice(source.indexOf("function ReportPage()"), source.indexOf("const legal = {"));
   assert.match(report, /new AbortController/);
+  assert.match(report, /Cancel audit/);
   assert.match(report, /signal: controller\.signal/);
   assert.match(report, /api\/site-crawl/);
   assert.match(report, /filteredPages\.map/);
@@ -15,6 +16,8 @@ test("website crawl report exposes discovery, cancellation, and export controls"
   assert.match(report, /Orphan candidates/);
   assert.match(report, /Broken internal links/);
   assert.match(report, /Export CSV/);
+  assert.match(report, /crawlCoveragePercent/);
+  assert.match(report, /View sitemap discovery details/);
   assert.match(report, /Save as PDF/);
   assert.doesNotMatch(home, /fetch\(|crawlResult|FULL WEBSITE SEO AUDIT|SITE-WIDE FINDINGS|PAGE-BY-PAGE RESULTS/);
 });
@@ -26,6 +29,15 @@ test("website crawl report displays aggregate findings and per-page SEO checks",
   assert.match(report, /SITE-WIDE FINDINGS/);
   assert.match(report, /PAGE-BY-PAGE RESULTS/);
   assert.match(report, /page\.audit\.checks\.map/);
-  assert.match(report, /prioritizedIssues\.map|issues\.map/);
+  assert.match(report, /prioritizedIssues\.map/);
+  assert.match(report, /issues\.filter\(issue => \(issue\.bad \|\| 0\) > 0 \|\| \(issue\.warn \|\| 0\) > 0\)/);
   assert.match(report, /summary\.totalChecks/);
+});
+
+
+test("single-page report provides a print-to-PDF download action", async () => {
+  const source = await readFile(new URL("../TargetBudHome.jsx", import.meta.url), "utf8");
+  const report = source.slice(source.indexOf("const checks = Array.isArray(result.checks)"), source.indexOf("const legal = {"));
+  assert.match(report, /Save as PDF/);
+  assert.match(report, /window\.print\(\)/);
 });

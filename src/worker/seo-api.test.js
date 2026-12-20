@@ -128,6 +128,7 @@ test("sitemap discovery API returns robots sources and deduplicated nested sitem
   assert.equal(data.totalUrls, 2);
   assert.deepEqual(data.urls, ["https://example.com/a", "https://example.com/b"]);
   assert.equal(data.robots.found, true);
+  assert.equal(Object.hasOwn(data.robots, "rules"), false);
   assert.equal(data.sitemapSources.find(item => item.type === "index").url, "https://example.com/sitemap-index.xml");
 });
 
@@ -140,4 +141,18 @@ test("sitemap discovery API rejects private targets before outbound fetch", asyn
   }), env());
   assert.equal(response.status, 400);
   assert.equal(called, false);
+});
+
+
+test("single-page API rejects local and private hosts with trailing DNS dots", async t => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => { calls++; return new Response(""); });
+  for (const url of ["http://localhost./", "https://127.0.0.1./"]) {
+    const response = await handleSeoApi(new Request("https://targetbud.com/api/analyze", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ url })
+    }), env());
+    assert.equal(response.status, 400);
+  }
+  assert.equal(calls, 0);
 });
