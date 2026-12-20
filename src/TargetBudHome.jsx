@@ -39,22 +39,14 @@ function Home() {
   const [submittedDomain, setSubmittedDomain] = useState("");
   const [auditMode, setAuditMode] = useState("single");
   const [isOpeningReport, setIsOpeningReport] = useState(false);
-  const [inputError, setInputError] = useState("");
   const handleSearch = event => {
     event.preventDefault();
     if (!submittedDomain.trim() || isOpeningReport) return;
-    try {
-      const entered = submittedDomain.trim();
-      const target = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(entered) ? entered : "https://" + entered);
-      if (!["http:", "https:"].includes(target.protocol)) throw new Error("Enter a public website using HTTP or HTTPS.");
-      const reportUrl = "/report?mode=" + encodeURIComponent(auditMode) + "&url=" + encodeURIComponent(target.toString());
-      const tab = window.open(reportUrl, "_blank");
-      if (!tab) window.location.assign(reportUrl);
-      else tab.focus();
-      setIsOpeningReport(true);
-    } catch (error) {
-      setInputError(error.message || "Enter a valid public HTTP or HTTPS URL.");
-    }
+    const reportUrl = "/report?mode=" + encodeURIComponent(auditMode) + "&url=" + encodeURIComponent(submittedDomain.trim());
+    const tab = window.open(reportUrl, "_blank");
+    if (!tab) window.location.assign(reportUrl);
+    else tab.focus();
+    setIsOpeningReport(true);
   };
 
   const checks = [
@@ -80,17 +72,17 @@ function Home() {
           <fieldset className="tb-audit-mode-picker">
             <legend>Choose what to crawl</legend>
             <label className={"tb-audit-mode-option" + (auditMode === "single" ? " is-selected" : "")}>
-              <input type="radio" name="audit-mode" value="single" checked={auditMode === "single"} onChange={() => { setAuditMode("single"); setInputError(""); }} />
+              <input type="radio" name="audit-mode" value="single" checked={auditMode === "single"} onChange={() => setAuditMode("single")} />
               <span><strong>Crawl Single Page</strong><small>Audit one exact URL</small></span>
             </label>
             <label className={"tb-audit-mode-option" + (auditMode === "sitemap" ? " is-selected" : "")}>
-              <input type="radio" name="audit-mode" value="sitemap" checked={auditMode === "sitemap"} onChange={() => { setAuditMode("sitemap"); setInputError(""); }} />
+              <input type="radio" name="audit-mode" value="sitemap" checked={auditMode === "sitemap"} onChange={() => setAuditMode("sitemap")} />
               <span><strong>Crawl Sitemap</strong><small>Audit pages listed in the website sitemap</small></span>
             </label>
           </fieldset>
           <label htmlFor="tb-domain-input">{auditMode === "single" ? "Enter a page URL" : "Enter your website domain"}</label>
           <div className="tb-domain-analyze-row">
-            <input id="tb-domain-input" type="text" inputMode="url" autoComplete="url" placeholder={auditMode === "single" ? "https://example.com/page" : "https://example.com"} value={submittedDomain} onChange={event => { setSubmittedDomain(event.target.value); setInputError(""); }} required />
+            <input id="tb-domain-input" type="text" inputMode="url" autoComplete="url" placeholder={auditMode === "single" ? "https://example.com/page" : "https://example.com"} value={submittedDomain} onChange={event => setSubmittedDomain(event.target.value)} required />
             <button className="button button-primary" type="submit" disabled={!submittedDomain.trim() || isOpeningReport}>{isOpeningReport ? "Opening report…" : "Search"} <span>↗</span></button>
           </div>
           <p className="tb-stage-form-note">{auditMode === "single" ? "Checks only the exact URL entered." : "Discovers sitemap files and audits their listed pages only."} Free to use · No registration required · Public pages only</p>
@@ -140,7 +132,7 @@ function Home() {
       </div>
       <details><summary>Is the website SEO audit free?</summary><p>Yes. The public page audit is free to use.</p></details>
       <details><summary>Do I need to create an account?</summary><p>No account is required to run this public page check.</p></details>
-      <details><summary>Can I audit my entire website?</summary><p>Choose Crawl Sitemap to discover sitemap files and audit the page URLs listed there. Choose Crawl Single Page to check only one exact URL.</p></details>
+      <details><summary>Can I audit my entire website?</summary><p>Choose Crawl Sitemap to discover sitemap files and review the full website report on the report page. Choose Crawl Single Page to check one exact URL and view its report on the report page.</p></details>
       <details><summary>Does the result affect my Google ranking?</summary><p>No. TargetBud reports technical page signals; it does not change your website or provide a Google ranking score.</p></details>
     </section>
     <section className="tb-stage-final-cta">
@@ -166,8 +158,12 @@ function ReportPage() {
       setStatus("loading");
       setError("");
       try {
+        const entered = url.trim();
+        const target = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(entered) ? entered : "https://" + entered);
+        if (!["http:", "https:"].includes(target.protocol) || !target.hostname.includes(".")) throw new Error("Enter a valid public website URL using HTTP or HTTPS.");
+        const normalizedUrl = target.toString();
         const endpoint = mode === "sitemap" ? "/api/site-crawl" : "/api/analyze";
-        const body = mode === "sitemap" ? { domain: url } : { url };
+        const body = mode === "sitemap" ? { domain: normalizedUrl } : { url: normalizedUrl };
         const response = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: controller.signal });
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.error || (mode === "sitemap" ? "The website crawl could not be completed." : "The page could not be analyzed."));
