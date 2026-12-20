@@ -303,7 +303,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     fetchedCount += batch.length;
     const results = await runPool(batch, CONCURRENCY, async item => {
       try { return await fetchPage(item.url, requestSignal, origin, robots.rules); }
-      catch (error) { return { requestedUrl: item.url, url: item.url, status: 0, redirects: 0, blocked: error?.name === "RobotsBlockedError", error: error.message || "Fetch failed." }; }
+      catch (error) { if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user."); return { requestedUrl: item.url, url: item.url, status: 0, redirects: 0, blocked: error?.name === "RobotsBlockedError", error: error.message || "Fetch failed." }; }
     });
     for (let index = 0; index < results.length; index++) {
       const result = results[index];
