@@ -180,3 +180,30 @@ test("single-page analyzer propagates request cancellation to the outbound fetch
   assert.equal(response.status, 502);
   assert.match((await response.json()).error, /too long to respond/i);
 });
+
+
+test("single-page analysis propagates client cancellation to its upstream fetch", async t => {
+  let upstreamSignal;
+  let markStarted;
+  const started = new Promise(resolve => { markStarted = resolve; });
+  t.mock.method(globalThis, "fetch", async (_input, init) => {
+    upstreamSignal = init.signal;
+    markStarted();
+    return new Promise((resolve, reject) => {
+      const abort = () => reject(init.signal.reason || new DOMException("Aborted", "AbortError"));
+      if (init.signal.aborted) abort();
+      else init.signal.addEventListener("abort", abort, { once: true });
+    });
+  });
+  const controller = new AbortController();
+  const pending = handleSeoApi(new Request("https://targetbud.com/api/analyze", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ url: "https://example.com/" }),
+    signal: controller.signal
+  }), env());
+  await started;
+  controller.abort();
+  await pending;
+  assert.equal(upstreamSignal.aborted, true);
+});
