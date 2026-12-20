@@ -131,10 +131,13 @@ function inspectPage(html, finalUrl, headers, status, origin) {
   const links = [];
   const seen = new Set();
   let linksTruncated = false;
+  let malformedLinkCount = 0;
+  let longLinkCount = 0;
   for (const m of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi)) {
     const attrs = tagAttributes("<a " + m[1] + ">");
     const raw = (attrs.href || "").trim();
     if (!raw || /^(mailto:|tel:|javascript:|data:|sms:)/i.test(raw)) continue;
+    if (raw.length > 2000) { longLinkCount++; continue; }
     try {
       const parsed = new URL(raw, finalUrl);
       const rel = (attrs.rel || "").toLowerCase().split(/\s+/).filter(Boolean);
@@ -152,7 +155,7 @@ function inspectPage(html, finalUrl, headers, status, origin) {
         seen.add(key);
         links.push({ url: target, rawHref: raw, type: external ? "external" : "internal", nofollow: rel.includes("nofollow") || rel.includes("sponsored") || rel.includes("ugc"), anchor: decode(m[2].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).slice(0, 160) });
       }
-    } catch {}
+    } catch { malformedLinkCount++; }
   }
   const bodyHtml = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] || "";
   const textContent = bodyHtml
@@ -166,7 +169,7 @@ function inspectPage(html, finalUrl, headers, status, origin) {
     url: finalUrl, status, title, description: descriptionTag?.content || "",
     canonical, canonicalSameOrigin,
     noindex: /noindex/i.test(robotsTag?.content || "") || /noindex/i.test(headers.get("x-robots-tag") || ""),
-    links, linksTruncated, textContent
+    links, linksTruncated, malformedLinkCount, longLinkCount, textContent
   };
 }
 
