@@ -18,6 +18,9 @@ test("website crawl report exposes discovery, cancellation, and export controls"
   assert.match(report, /Export CSV/);
   assert.match(source, /setTimeout\(\(\) => URL\.revokeObjectURL\(objectUrl\), 1000\)/);
   assert.match(report, /crawlCoveragePercent/);
+  assert.match(report, /summary\.notAttempted/);
+  assert.match(report, /summary\.pageLimitReached/);
+  assert.match(report, /result\.sitemap\?\.limits\?\.maxDocuments/);
   assert.match(report, /View sitemap discovery details/);
   assert.match(report, /Save as PDF/);
   assert.doesNotMatch(home, /fetch\(|crawlResult|FULL WEBSITE SEO AUDIT|SITE-WIDE FINDINGS|PAGE-BY-PAGE RESULTS/);
