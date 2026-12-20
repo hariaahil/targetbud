@@ -1,40 +1,63 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildAdvancedTechnicalFindings } from "./advanced-technical.js";
+import { buildAdvancedTechnicalFindings, normalizedVariant } from "./advanced-technical.js";
 
-test("reports page indexability, canonical, structured data and hreflang evidence", () => {
-  const pages = [{
-    url:"https://example.com/a", state:"crawled", status:200, redirects:2,
+test("reports indexability, canonical, redirect, JSON-LD and hreflang evidence", () => {
+  const pages = [{ url:"https://example.com/a", requestedUrl:"https://example.com/a", state:"crawled", status:200, redirects:2,
     canonical:"/other", canonicalSameOrigin:true,
-    audit:{ page:{ robots:"noindex", responseRobots:"index", canonicalValid:false,
-      canonicalError:"Multiple canonical links", structuredDataBlocks:2, invalidStructuredDataBlocks:1,
-      hreflangCount:2, invalidHreflangCount:1 } }
-  }];
+    audit:{ page:{ robots:"noindex", responseRobots:"index", canonicalValid:false, canonicalError:"Multiple canonical links",
+      structuredDataBlocks:2, invalidStructuredDataBlocks:1, hreflangCount:2, invalidHreflangCount:1 } } }];
   const result = buildAdvancedTechnicalFindings(pages, {nodes:[],edges:[]}, {});
   const keys = result.findings.map(item => item.issueKey);
-  assert.ok(keys.includes("page_noindex"));
-  assert.ok(keys.includes("canonical_malformed"));
-  assert.ok(keys.includes("redirect_chain"));
-  assert.ok(keys.includes("jsonld_syntax"));
-  assert.ok(keys.includes("hreflang_syntax"));
+  for (const key of ["page_noindex","robots_directive_conflict","canonical_malformed","redirect_chain","jsonld_syntax","hreflang_syntax"]) assert.ok(keys.includes(key), key);
   assert.equal(result.bySeverity.high, 3);
 });
 
-test("reports broken and redirecting internal edges with actionable evidence", () => {
+test("reports broken, redirected, blocked and non-HTML internal links", () => {
   const pages = [{url:"https://example.com/",state:"crawled",status:200,audit:{page:{}}}];
   const graph = {nodes:[{url:"https://example.com/",state:"crawled",depth:0}],edges:[
-    {source:"https://example.com/",target:"https://example.com/old",status:"redirect",httpStatus:200},
-    {source:"https://example.com/",target:"https://example.com/missing",status:"broken",httpStatus:404}
+    {source:"https://example.com/",target:"https://example.com/old",status:"redirect",httpStatus:200,redirects:2},
+    {source:"https://example.com/",target:"https://example.com/missing",status:"broken",httpStatus:404},
+    {source:"https://example.com/",target:"https://example.com/private",status:"blocked"},
+    {source:"https://example.com/",target:"https://example.com/file.pdf",status:"non-html"}
   ]};
-  const result = buildAdvancedTechnicalFindings(pages,graph,{});
-  assert.ok(result.findings.some(item => item.issueKey === "link_to_redirect"));
-  assert.ok(result.findings.some(item => item.issueKey === "broken_internal_link" && /404/.test(item.evidence)));
+  const keys = buildAdvancedTechnicalFindings(pages,graph,{}).findings.map(item=>item.issueKey);
+  for (const key of ["link_to_redirect","broken_internal_link","link_to_robots_blocked","link_to_non_html"]) assert.ok(keys.includes(key), key);
 });
 
-test("labels depth and orphan signals as heuristics", () => {
+test("reports crawl depth, orphan and weak anchor signals as heuristics", () => {
+  const pages = [{url:"https://example.com/deep",state:"crawled",status:200,audit:{page:{}}}];
+  const graph = {nodes:[{url:"https://example.com/",state:"crawled",depth:0},{url:"https://example.com/deep",state:"crawled",depth:4}],
+    edges:[{source:"https://example.com/",target:"https://example.com/deep",status:"ok",anchor:"https://example.com/deep"}]};
+  const result = buildAdvancedTechnicalFindings(pages,graph,{});
+  assert.ok(result.findings.some(item=>item.issueKey==="deep_page" && item.heuristic));
+  assert.ok(result.findings.some(item=>item.issueKey==="weak_anchor_text" && item.heuristic));
+  assert.ok(result.issues.every(issue=>Array.isArray(issue.examples)));
+});
+
+test("normalizes tracking and fragment variants without collapsing meaningful query parameters", () => {
+  const a = normalizedVariant("https://example.com/a?utm_source=x&id=1#section");
+  const b = normalizedVariant("https://example.com/a?id=1&utm_source=y");
+  assert.equal(a.normalized, "https://example.com/a?id=1");
+  assert.equal(b.normalized, "https://example.com/a?id=1");
+  assert.notEqual(normalizedVariant("https://example.com/a?id=1").normalized,
+    normalizedVariant("https://example.com/a?id=2").normalized);
+});
+
+test("flags sitemap canonical mismatch and canonical target errors", () => {
+  const pages = [
+    {url:"https://example.com/a",requestedUrl:"https://example.com/a",state:"crawled",status:200,canonical:"https://example.com/b",canonicalSameOrigin:true,audit:{page:{}}},
+    {url:"https://example.com/b",requestedUrl:"https://example.com/b",state:"failed",status:404,error:"HTTP 404"}
+  ];
+  const result=buildAdvancedTechnicalFindings(pages,{nodes:[],edges:[]},{sitemapUrls:["https://example.com/a"]});
+  const keys=result.findings.map(item=>item.issueKey);
+  assert.ok(keys.includes("canonical_sitemap_mismatch"));
+  assert.ok(keys.includes("canonical_broken_target"));
+});
+
+test("labels depth and orphan observations as heuristics", () => {
   const pages = [{url:"https://example.com/deep",state:"crawled",status:200,audit:{page:{}}}];
   const graph = {nodes:[{url:"https://example.com/",state:"crawled",depth:0},{url:"https://example.com/deep",state:"crawled",depth:4}],edges:[]};
   const result = buildAdvancedTechnicalFindings(pages,graph,{});
-  assert.ok(result.findings.filter(item => item.heuristic).length >= 2);
-  assert.ok(result.issues.every(issue => Array.isArray(issue.examples)));
+  assert.ok(result.findings.filter(item=>item.heuristic).length >= 2);
 });
