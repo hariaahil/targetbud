@@ -452,6 +452,8 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const skippedCount = pages.filter(page => page.state === "skipped").length;
   const notAttempted = Math.max(0, discovered - analyzedCount - blockedCount - failedCount - skippedCount);
   const pageLimitReached = fetchedCount >= MAX_PAGES && notAttempted > 0;
+  const sitemapDiscoveryTruncated = Boolean(sitemap.limits.truncated);
+  const truncated = pageLimitReached || sitemapDiscoveryTruncated || notAttempted > 0;
   const linkDiscoveredCount = internalLinkCandidates.size;
   const crawledSitemapCount = crawledPages.filter(page => sitemapSet.has(page.requestedUrl || page.url)).length;
   const sitemapNotLinked = sitemapUrls.filter(url => !incoming.has(url) && url !== rootUrl);
@@ -463,13 +465,13 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       discovered, sitemapDiscovered: sitemapUrls.length, linkDiscovered: linkDiscoveredCount,
       crawled: crawledPages.length, analyzed: crawledPages.length,
       blocked: blockedCount, blockedExamplesShown, blockedExamplesTruncated, failed: failedCount, skipped: skippedCount, notAttempted, pageLimitReached,
-      sitemapTruncated: sitemap.limits.truncated,
+      sitemapDiscoveryTruncated,
       duplicates: duplicatePages.length, duplicateContent: crawledPages.filter(page => page.duplicateContentOf).length,
       duplicateCanonical: crawledPages.filter(page => page.duplicateCanonicalOf).length,
       duplicateTitles: crawledPages.filter(page => page.duplicateTitleOf).length,
       orphanPages: orphanPages.length, brokenLinks: brokenLinks.length, redirectLinks: redirectLinks.length,
       internalLinks: edgeMap.size, externalLinks: pages.reduce((sum, page) => sum + (page.externalLinkCount || 0), 0), maxDepth, totalChecks, passedChecks, warningChecks, failedChecks,
-      limit: MAX_PAGES, truncated: sitemap.limits.truncated || pageLimitReached || queue.length > 0
+      limit: MAX_PAGES, truncated
     },
     siteAudit: { totalChecks, passed: passedChecks, warnings: warningChecks, failed: failedChecks, issues },
     robots: { found: robots.found, status: robots.status, rulesChecked: robots.rules.length, policy: "Googlebot" },
