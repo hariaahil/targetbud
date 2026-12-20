@@ -466,6 +466,9 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const linkDiscoveryTruncated = linkDiscoveryTruncatedPages > 0;
   const brokenLinkExamplesTruncated = brokenLinks.length > MAX_BROKEN_LINK_EXAMPLES;
   const redirectLinkExamplesTruncated = redirectLinks.length > MAX_REDIRECT_LINK_EXAMPLES;
+  const crawledSitemapCount = crawledPages.filter(page => sitemapSet.has(page.requestedUrl || page.url)).length;
+  const sitemapNotLinked = sitemapUrls.filter(url => !incoming.has(url) && url !== rootUrl);
+  const sitemapCoverage = sitemapUrls.length ? Math.round((sitemapUrls.length - sitemapNotLinked.length) / sitemapUrls.length * 100) : null;
   const sitemapNotLinkedExamplesTruncated = sitemapNotLinked.length > MAX_SITEMAP_NOT_LINKED_EXAMPLES;
   const graphEdges = [...edgeMap.values()];
   const graphNodeUrls = [...new Set([rootUrl, ...pages.map(page => page.requestedUrl || page.url), ...discoveredCandidates])].slice(0, MAX_GRAPH_NODES);
@@ -485,9 +488,6 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const graphTruncated = graphEdgesTruncated || graphNodesTruncated;
   const truncated = pageLimitReached || sitemapDiscoveryTruncated || linkDiscoveryTruncated || notAttempted > 0;
   const linkDiscoveredCount = internalLinkCandidates.size;
-  const crawledSitemapCount = crawledPages.filter(page => sitemapSet.has(page.requestedUrl || page.url)).length;
-  const sitemapNotLinked = sitemapUrls.filter(url => !incoming.has(url) && url !== rootUrl);
-  const sitemapCoverage = sitemapUrls.length ? Math.round((sitemapUrls.length - sitemapNotLinked.length) / sitemapUrls.length * 100) : null;
 
   return {
     domain: sitemap.domain, origin, checkedAt: new Date().toISOString(),
