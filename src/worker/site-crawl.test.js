@@ -39,7 +39,7 @@ test("crawl discovers internal links beyond sitemap, builds graph, detects orpha
   assert.equal(result.summary.orphanPages, 1);
   assert.equal(result.summary.brokenLinks, 1);
   assert.equal(result.sitemap.crawlCoveragePercent, 75);
-  assert.ok(result.sitemap.errors.some(error => /disallowed by Googlebot/i.test(error.message)));
+  assert.ok(result.pages.some(page => page.state === "blocked" && page.url.endsWith("/private")));
   assert.equal(result.summary.internalLinks, 6);
   assert.equal(result.pages[0].textContent, undefined);
   assert.equal(result.pages[0].fingerprint, undefined);
