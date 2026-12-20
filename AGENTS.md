@@ -141,9 +141,14 @@ The connected **TargetBud Browser MCP** is an approved, available project tool. 
 - Keep the public audit free and usable without login. Preserve public-only scanning and the existing request/rate/SSRF protections.
 
 
-## 13. Phase 2 crawl boundary
+## 13. Public sitemap crawl contract
 
-- The Phase 2 full-site crawler is available only for the canonical `https://targetbud.com` origin.
-- Do not crawl `www.targetbud.com`, `insights.targetbud.com`, `seo.targetbud.com`, SiteForge hosts, or any other subdomain. Revalidate every discovered URL, redirect, and canonical URL against the exact origin.
+- The public homepage has exactly two primary audit modes: **Direct URL Analysis** and **Sitemap-Based Website Crawl**.
+- Direct URL Analysis checks only the exact submitted public page URL; it must not expand into a site crawl.
+- Sitemap-Based Website Crawl accepts the visitor's submitted public domain and discovers sitemap documents from `robots.txt` Sitemap directives plus standard sitemap locations and nested sitemap indexes.
+- The sitemap crawler must request only valid same-origin page URLs explicitly listed in discovered sitemap XML. Never seed the crawl with the homepage unless it is listed, and never discover or enqueue additional pages by following HTML links.
+- Evaluate applicable `Googlebot` robots.txt rules before requesting each sitemap URL. Do not request URLs disallowed for Googlebot; report them as blocked/skipped. This is a Googlebot-policy simulation, not a claim that Google has crawled or indexed those URLs.
+- Revalidate every sitemap URL and redirect against the exact submitted origin; reject off-origin, private, local, credential-bearing, and non-standard-port targets.
 - Crawl only after an explicit user action. Do not add scheduled/background crawls, queues, cron triggers, recurring jobs, or report delivery.
-- Respect `robots.txt`, enforce bounded page count/concurrency/response size/timeouts, and support request cancellation.
+- Enforce bounded sitemap document count, URL count, page count, concurrency, response size and timeouts; support request cancellation.
+- Report discovered, crawled, blocked, failed, duplicate and truncated counts accurately. Sitemap inclusion is a discovery hint, not proof of Google indexing.
