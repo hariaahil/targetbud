@@ -79,3 +79,33 @@ test("does not request sitemap documents disallowed by Googlebot robots rules", 
   assert.ok(result.sitemapSources.some(source => source.url.endsWith("/private-sitemap.xml") && source.type === "blocked"));
   assert.ok(result.errors.some(error => /disallowed by Googlebot/i.test(error.message)));
 });
+
+
+test("does not follow sitemap redirects to paths disallowed by Googlebot", async t => {
+  const requested = [];
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    requested.push(url.pathname);
+    if (url.pathname === "/robots.txt") return new Response("User-agent: Googlebot\\nDisallow: /private.xml", { status: 200, headers: { "content-type": "text/plain" } });
+    if (url.pathname === "/sitemap.xml") return new Response(null, { status: 302, headers: { location: "/private.xml" } });
+    return new Response("missing", { status: 404 });
+  });
+  const result = await discoverSitemap("example.com");
+  assert.equal(requested.includes("/private.xml"), false);
+  assert.ok(result.sitemapSources.some(source => source.type === "blocked"));
+  assert.ok(result.errors.some(error => /disallowed by Googlebot/i.test(error.message)));
+});
+
+test("does not request sitemap documents when robots.txt cannot be read safely", async t => {
+  const requested = [];
+  t.mock.method(globalThis, "fetch", async input => {
+    const path = new URL(String(input)).pathname;
+    requested.push(path);
+    if (path === "/robots.txt") return new Response("Unavailable", { status: 503 });
+    return new Response("unexpected", { status: 404 });
+  });
+  const result = await discoverSitemap("example.com");
+  assert.deepEqual(requested, ["/robots.txt"]);
+  assert.equal(result.sitemapSources.length, 0);
+  assert.ok(result.errors.some(error => /HTTP 503/i.test(error.message)));
+});
