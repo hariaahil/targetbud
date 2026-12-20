@@ -457,3 +457,19 @@ test("a page with more than 500 unique links is marked as link-discovery truncat
   assert.equal(result.discovery.linkGraph.totalEdges, 500);
   assert.equal(result.discovery.linkGraph.truncated, false);
 });
+
+test("preserves raw URL evidence and counts malformed internal hrefs", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (["/sitemap.xml", "/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/") return html("Home", '<a href="/about?utm_source=nav#section">About</a><a href="http://[invalid">Broken href</a>');
+    if (url.pathname === "/about") return html("About");
+    throw new Error("Unexpected request: " + url.toString());
+  });
+  const result = await crawlTargetBud("example.com");
+  const edge = result.discovery.linkGraph.edges.find(item => item.target === "https://example.com/about");
+  assert.equal(edge.rawHref, "/about?utm_source=nav#section");
+  assert.ok(result.advancedTechnical.findings.some(item => item.issueKey === "url_normalization_candidate"));
+  assert.equal(result.pages.find(page => page.requestedUrl === "https://example.com/").malformedLinkCount, 1);
+});
