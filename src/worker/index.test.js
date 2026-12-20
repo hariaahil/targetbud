@@ -204,9 +204,9 @@ test("public SEO metadata is not injected into Insights or SiteForge apps", asyn
 
 test("public HTML exposes the visible route H1 to non-JavaScript crawlers", async () => {
   const routes = [
-    ["/", "Find what's holding your website back."],
+    ["/", "Find what&#39;s holding your website back."],
     ["/about", "A straightforward website SEO audit."],
-    ["/contact", "We'd love to hear from you."],
+    ["/contact", "We&#39;d love to hear from you."],
     ["/privacy-policy", "Privacy policy."],
     ["/terms", "Terms of service."]
   ];
