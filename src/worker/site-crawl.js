@@ -42,11 +42,18 @@ function allowedByRobots(url, rules) {
   let best = null;
   for (const rule of rules) {
     if (!rule.path) continue;
-    const escaped = rule.path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\\*/g, ".*");
+    const terminal = rule.path.endsWith("$");
+    const pattern = terminal ? rule.path.slice(0, -1) : rule.path;
+    const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\    const escaped = rule.path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\\*/g, ".*");
     let match = false;
     try { match = new RegExp("^" + escaped).test(path); } catch {}
     if (match && (!best || rule.path.length > best.path.length ||
-      (rule.path.length === best.path.length && rule.allow && !best.allow))) best = rule;
+      (rule.path.length === best.path.length && rule.allow && !best.allow))) best = rule;").replace(/\*/g, ".*");
+    let match = false;
+    try { match = new RegExp("^" + escaped + (terminal ? "$" : "")).test(path); } catch {}
+    const specificity = rule.path.replace(/[\*$]/g, "").length;
+    if (match && (!best || specificity > best.specificity ||
+      (specificity === best.specificity && rule.allow && !best.allow))) best = { ...rule, specificity };
   }
   return !best || best.allow;
 }
