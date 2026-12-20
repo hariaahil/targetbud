@@ -53,7 +53,7 @@ test("website report discloses link extraction and graph/sample caps", async () 
   assert.match(report, /summary\.linkDiscoveryTruncated/);
   assert.match(report, /discovery\.linkGraph\?\.truncated/);
   assert.match(report, /brokenLinkExamplesTruncated/);
-  assert.match(report, /500-link limit/);
+  assert.match(report, /summary\.maxLinksPerPage/);
   assert.match(report, /linkGraph\.edgeLimit/);
   assert.match(report, /summary\.maxConcurrency/);
   assert.match(report, /summary\.requestTimeoutMs/);
