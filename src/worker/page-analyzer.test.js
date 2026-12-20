@@ -66,5 +66,6 @@ test("extracts structured-data types and hreflang alternates for cross-page chec
   assert.equal(result.page.canonicalCount, 0);
   assert.equal(result.page.hreflangAlternates.length, 2);
   assert.equal(result.page.hreflangSelfReference, true);
-  assert.equal(result.page.unknownStructuredDataTypes, 0);\n  assert.ok(result.page.structuredDataRecommendations.some(item => item.type === "Article" && item.missing.includes("datePublished")));
+  assert.equal(result.page.unknownStructuredDataTypes, 0);
+  assert.ok(result.page.structuredDataRecommendations.some(item => item.type === "Article" && item.missing.includes("datePublished")));
 });
