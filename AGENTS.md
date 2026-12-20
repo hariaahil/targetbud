@@ -224,3 +224,15 @@ Free plan must not include third-party integrations, including Google OAuth, Sea
 
 Every phase is a separate production release. Finish its scope, tests, security checks, real-site QA, Cloudflare deployment, production-browser verification, regression checks and documentation before calling it live or moving the release milestone forward. The roadmap is a plan, not evidence that a feature exists. Clearly distinguish planned, implemented and production-verified capabilities.
 
+
+
+## 14. Phase 2 Advanced Technical SEO — production-verified
+
+**Status: Released 2026-12-20.** Phase 2 is merged and production-verified on `https://targetbud.com/`.
+
+- Implementation PR #74 merged as `af8f37a3fcd8d9e6662feb6dd137b78afc58e528`; production empty-state QA fix PR #75 merged as `7ea2487806cb7420ebba1e27e6fc3d3608d3e78a`.
+- Cloudflare Workers Build `d8197f24-6e9e-4ff7-8dbf-6c4eb73257a5` succeeded; Worker `targetbud1` version `88b9b022-e9ab-4825-8822-88011bfb4299`, deployment `e6029efe-edaa-442b-b8a5-f8fd0e0bd665`, serves 100% traffic.
+- Automated checks: 191 SEO/API/Worker tests, 25 SiteForge regression tests, API syntax checks, dependency audit (0 vulnerabilities), Vite build and Wrangler deployment all passed.
+- TargetBud MCP Free QA: targetbud.com website crawl analyzed 5 pages / 95 checks with no warnings, failures, blocked pages or fetch failures; 25 internal-link edges and no broken/redirect/orphan/duplicate candidates. Example.com issue fixture exposed canonical and link findings; severity/category filtering and CSV evidence/recommendation export worked. Print flow, direct report refresh, 375px mobile layout and clean console/page-error state were verified. Direct single-page analysis remained functional.
+- Advanced cross-page diagnostics are available in Website Crawl. Direct URL Analysis retains the existing page-level checks. External URLs are not fetched; canonical/hreflang targets outside the bounded crawl remain unverified; deep/orphan/path-variant signals are heuristics. Keep all Phase 1 SSRF, rate, timeout, concurrency, response-size and crawl caps intact.
+- Next release is Phase 3 — Content SEO Intelligence. Do not add login, projects/history, third-party integrations or scheduled monitoring to anonymous Phase 1/2.

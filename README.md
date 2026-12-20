@@ -78,9 +78,9 @@ Ship TargetBud incrementally. Each phase must be independently production-ready,
 | Phase 1 | Basic SEO Audit and Website Crawler | **Not required** | Anonymous public audit; bounded crawl and rate limits; view and download a basic report |
 | Phase 2 | Advanced Technical SEO | **Not required** | Anonymous public audit within strict resource limits |
  
-### Phase 2 — Advanced Technical SEO (planned scope; not yet released)
+### Phase 2 — Advanced Technical SEO (released)
 
-**Status: Planned.** This section records the agreed product scope for Phase 2. It is a specification, not evidence that these capabilities are implemented. Phase 2 must extend the Phase 1 crawler and report while preserving the existing public, anonymous audit journey.
+**Status: Production-verified and released 2026-12-20.** The agreed Phase 2 scope below has been implemented, tested, deployed and verified on `https://targetbud.com/`. Phase 2 extends the Phase 1 website crawler and report while preserving the existing public, anonymous audit journey.
 
 **Product and access rules**
 - Keep Phase 2 available without login or registration. Do not create persistent user projects or silently store user audit history.
@@ -140,6 +140,20 @@ Ship TargetBud incrementally. Each phase must be independently production-ready,
 - Deploy only through the documented Cloudflare Workers Builds production path after review and all required checks. Verify the actual production URL and primary user journeys with TargetBud MCP Free.
 - Update README and AGENTS handoff notes with the exact commit, build/deployment identifiers, tests, live QA evidence, known limitations and remaining work before marking Phase 2 production-verified.
 
+**Phase 2 production verification — 2026-12-20**
+
+- **Merged source:** Phase 2 implementation PR #74; merge commit `af8f37a3fcd8d9e6662feb6dd137b78afc58e528`. Production empty-state QA fix PR #75; merge commit `7ea2487806cb7420ebba1e27e6fc3d3608d3e78a`.
+- **Cloudflare production build:** `d8197f24-6e9e-4ff7-8dbf-6c4eb73257a5` — `build_outcome: success`. The build ran `npm run test:seo && npm run test:siteforge && npm run build`, then `npx wrangler deploy --config wrangler.jsonc`.
+- **Production Worker:** `targetbud1`, version `88b9b022-e9ab-4825-8822-88011bfb4299`, deployment `e6029efe-edaa-442b-b8a5-f8fd0e0bd665`, serving 100% of traffic.
+- **Automated validation:** 191 SEO/API/Worker tests passed; 25 SiteForge regression tests passed; API syntax checks passed; dependency audit reported 0 vulnerabilities; Vite production build and Wrangler deployment succeeded.
+- **TargetBud MCP Free production QA — clean site:** Website Crawl of `targetbud.com` analyzed all 5 discovered HTML pages; 95 checks passed, 0 warnings, 0 failures, 0 blocked URLs, 0 fetch failures and 0 not-analyzed pages. The graph contained 25 internal-link edges; no orphan, broken-link, redirecting-link or duplicate candidates were detected. Sitemap coverage was 100%.
+- **TargetBud MCP Free production QA — issue-bearing fixture:** Website Crawl of `example.com` rendered a canonical-missing finding (Low) and a no-outgoing-internal-links notice (Informational). Severity/category filters selected the expected findings and displayed the no-match empty state correctly. CSV export included finding severity, category, evidence and recommendation rows.
+- **Report and responsive QA:** Direct report URL loading and refresh worked; the technical findings section and navigation remain visible when there are zero findings. Print-to-PDF invoked the browser print flow. At a 375px viewport, document width and scroll width were both 360px with no horizontal overflow. No JavaScript console errors or page errors were observed during the issue-bearing report journey.
+- **Phase 1 regression:** Direct URL Analysis of `example.com` still returned its page report (HTTP 200, 19 checks), preserving the existing single-page journey.
+- **Boundaries and limitations:** Phase 2 advanced cross-page diagnostics are produced by Website Crawl. Direct URL Analysis retains its existing page-level audit checks. External destinations are never fetched; JavaScript-rendered links may be missed; canonical/hreflang targets outside the bounded crawl are marked unverified rather than fetched separately; path-variant, deep-page and orphan observations are heuristics. The crawler retains Phase 1 page, concurrency, timeout, response-size, sitemap, redirect and rate-limit safeguards. No login, paid SEO API, OAuth, saved projects or scheduled monitoring was added.
+- **Next:** proceed to Phase 3 — Content SEO Intelligence. Keep Phases 1 and 2 production-stable and run their regression checks for shared Worker changes.
+
+
 
 | Phase 3 | Content SEO Intelligence | **Required** | Registered account to save projects, reports and optimization progress; may include registered Free access |
 | Phase 4 | Website Performance | **Not required** | Anonymous, bounded performance audit and basic report |
@@ -174,7 +188,7 @@ The roadmap above defines intended releases and authentication policy. It does n
 - **TargetBud MCP Free production QA:** both homepage modes were exercised. Single-page mode returned HTTP 200 and 19 measured checks; website mode returned HTTP 200 and analyzed all 5 discovered public pages (95 checks, 0 blocked, 0 failed, 0 skipped, 0 not attempted, no truncation). Direct report loading and refresh worked. Page search, status filters, URL/title sorting and empty-filter handling worked; CSV generation produced a valid CSV blob and download anchor; Save as PDF invoked print. Desktop and 390px mobile screenshots were captured and inspected; the report had no horizontal overflow. Blocked/skipped, cancellation, invalid-target and no-check report states were also verified.
 - **Live security/availability checks:** `/health` returned HTTP 200 with `ready: true`; loopback URL analysis was rejected with HTTP 400; a live burst reached HTTP 429 from the configured rate limiter. About, Contact, Privacy, Terms, `robots.txt` and `sitemap.xml` returned HTTP 200. No console errors were observed during normal page/report/legal-page journeys.
 - **Phase 1 boundaries:** anonymous and on-demand; no persistent projects or third-party SEO integrations. Rate limit: 12 requests per 60 seconds. Website crawl is limited to 100 pages, 3 concurrent requests, 8-second per-request timeout, one transient retry, 1 MB HTML per page, 500 extracted links per page, 50 sitemap documents and 10,000 sitemap URLs. Single-page analysis allows 1.5 MB HTML; robots.txt is capped at 100 KB and sitemap XML at 2 MB; blocked URL examples are capped at 100 while exact totals remain visible. External links are recorded but not fetched; JavaScript-rendered links may be missed; robots behavior simulates Googlebot policy; exact normalized-text duplicate detection is not semantic analysis; orphan results are candidates, not proof of indexing.
-- **Next:** proceed to Phase 2 only. Keep the Phase 1 production flow stable and rerun its regression suite for shared Worker changes.
+- **Next:** Phase 2 is now production-verified. Proceed to Phase 3 only, keeping Phases 1 and 2 production-stable and rerunning their regression suites for shared Worker changes.
 
 ---
 
