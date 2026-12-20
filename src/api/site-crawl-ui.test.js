@@ -10,8 +10,8 @@ test("report page runs the sitemap crawl with cancellation and renders per-page 
   assert.match(report, /signal: controller\.signal/);
   assert.match(report, /api\/site-crawl/);
   assert.match(report, /crawlResult\.pages\.map|filteredPages\.map|pages\.map/);
-  assert.match(report, /canonical duplicates/);
-  assert.match(report, /Googlebot robots rules/);
+  assert.match(report, /duplicate candidates/);
+  assert.match(report, /Googlebot robots rules/);\n  assert.match(report, /Orphan candidates/);\n  assert.match(report, /Broken internal links/);\n  assert.match(report, /Export CSV/);\n  assert.match(report, /Save as PDF/);
   assert.doesNotMatch(home, /fetch\(|crawlResult|FULL WEBSITE SEO AUDIT|SITE-WIDE FINDINGS|PAGE-BY-PAGE RESULTS/);
 });
 
