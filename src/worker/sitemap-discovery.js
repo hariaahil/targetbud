@@ -173,6 +173,7 @@ function allowedByRobots(path, rules) {
 }
 
 export async function discoverSitemap(rawDomain, requestSignal) {
+  if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user.");
   const { origin, hostname } = domainTarget(rawDomain);
   const errors = [];
   const robotsUrl = origin + "/robots.txt";
