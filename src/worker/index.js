@@ -64,7 +64,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const hostname = url.hostname.toLowerCase();
-    if (!isAllowedHost(hostname)) return new Response("Unknown TargetBud host", { status: 404 });
+    if (!isAllowedHost(hostname, env)) return new Response("Unknown TargetBud host", { status: 404 });
 
     // Keep search-engine discovery on the canonical apex domain only.
     // Every TargetBud subdomain remains usable by people, but is excluded from crawling.
