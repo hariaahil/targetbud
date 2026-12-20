@@ -83,7 +83,7 @@ function Home() {
             <input id="tb-domain-input" type="text" inputMode="url" autoComplete="url" placeholder={auditMode === "single" ? "https://example.com/page" : "https://example.com"} value={submittedDomain} onChange={event => setSubmittedDomain(event.target.value)} required />
             <button className="button button-primary" type="submit" disabled={!submittedDomain.trim()}>Search <span>↗</span></button>
           </div>
-          <p className="tb-stage-form-note">{auditMode === "single" ? "Checks only the exact URL entered." : "Discovers sitemap files, starts from the homepage and follows same-origin internal links. Limited to 100 pages per run; external links are recorded but not fetched, and JavaScript-only links may be missed."} Free to use · No registration required · Public pages only</p>
+          <p className="tb-stage-form-note">{auditMode === "single" ? "Checks only the exact URL entered." : "Discovers sitemap files, starts from the homepage and follows same-origin internal links. Limited to 100 analyzed pages, 50 sitemap documents and 10,000 sitemap URLs per run; external links are recorded but not fetched, and JavaScript-only links may be missed."} Free to use · No registration required · Public pages only</p>
         </form>
       </div>
 
@@ -216,8 +216,10 @@ function ReportPage() {
     const passedChecks = Number(summary.passedChecks || 0);
     const warningChecks = Number(summary.warningChecks || 0);
     const failedChecks = Number(summary.failedChecks || 0);
-    const passRate = totalChecks ? Math.round((passedChecks / totalChecks) * 100) : 0;
-    const passShare = totalChecks ? (passedChecks / totalChecks) * 100 : 0;
+    const hasChecks = totalChecks > 0;
+    const hasAnalyzedPages = Number(summary.analyzed ?? summary.crawled ?? 0) > 0;
+    const passRate = hasChecks ? Math.round((passedChecks / totalChecks) * 100) : null;
+    const passShare = hasChecks ? (passedChecks / totalChecks) * 100 : 0;
     const warningShare = totalChecks ? (warningChecks / totalChecks) * 100 : 0;
     const failedShare = totalChecks ? (failedChecks / totalChecks) * 100 : 0;
     const issues = result.siteAudit?.issues || [];
@@ -256,25 +258,25 @@ function ReportPage() {
       <div className="tb-report-topline"><div><span className="tb-stage-eyebrow"><i /> TARGETBUD / FULL WEBSITE AUDIT</span><h1>Website SEO audit report</h1><p className="tb-report-url">{result.domain || url}</p></div><div className="tb-report-actions"><button className="tb-report-new" type="button" onClick={() => window.print()}>Save as PDF</button><button className="tb-report-new" type="button" onClick={() => downloadSiteAuditCsv(result)}>Export CSV</button><a className="tb-report-new" href="/">＋ New audit</a></div></div>
       <ReportNavigation items={[["overview", "Overview"], ["discovery", "Discovery"], ...(prioritizedIssues.length ? [["issues", "Issues"]] : []), ["pages", "Pages"]]} />
       <section className="tb-site-audit-results" id="overview">
-        <div className="tb-sitemap-results-heading"><div><span className="section-kicker">FULL WEBSITE SEO AUDIT</span><h2>{summary.analyzed || summary.crawled || 0} pages analyzed</h2><p>{result.domain || url} · {summary.discovered || 0} total URLs discovered</p></div><span className="tb-sitemap-count">{summary.pageLimitReached ? "100-page limit reached" : summary.sitemapTruncated ? "Sitemap discovery limit reached" : "Audit complete"}</span></div>
+        <div className="tb-sitemap-results-heading"><div><span className="section-kicker">FULL WEBSITE SEO AUDIT</span><h2>{summary.analyzed || summary.crawled || 0} pages analyzed</h2><p>{result.domain || url} · {summary.discovered || 0} total URLs discovered</p></div><span className="tb-sitemap-count">{summary.pageLimitReached && summary.sitemapDiscoveryTruncated ? "Crawl limits reached" : summary.pageLimitReached ? "100-page limit reached" : summary.sitemapDiscoveryTruncated ? "Sitemap discovery limit reached" : "Audit complete"}</span></div>
         <section className="tb-site-health-panel" aria-label="Audit check pass rate">
-          <div className="tb-site-health-ring" style={{"--pass-share": passShare + "%","--warning-share": warningShare + "%","--failed-share": failedShare + "%"}} role="img" aria-label={passRate + " percent of SEO checks passed"}>
-            <div><strong>{passRate}%</strong><span>checks passed</span></div>
+          <div className="tb-site-health-ring" style={{"--pass-share": passShare + "%","--warning-share": warningShare + "%","--failed-share": failedShare + "%"}} role="img" aria-label={hasChecks ? passRate + " percent of SEO checks passed" : "No SEO checks available"}>
+            <div><strong>{hasChecks ? passRate + "%" : "—"}</strong><span>{hasChecks ? "checks passed" : "no checks available"}</span></div>
           </div>
           <div className="tb-site-health-copy">
             <span className="tb-site-health-eyebrow">AUDIT QUALITY SNAPSHOT</span>
-            <h3>{passRate >= 90 ? "Strong check coverage" : passRate >= 70 ? "Some improvements needed" : "Prioritize these findings"}</h3>
-            <p>This is the share of checks that passed—not a Google ranking score or a weighted site-health rating.</p>
+            <h3>{!hasChecks ? "No audit checks available" : passRate >= 90 ? "Strong check coverage" : passRate >= 70 ? "Some improvements needed" : "Prioritize these findings"}</h3>
+            <p>{hasChecks ? "This is the share of checks that passed—not a Google ranking score or a weighted site-health rating." : hasAnalyzedPages ? "No SEO checks were returned for the analyzed pages." : "No HTML pages could be analyzed. Review blocked, failed and skipped URLs below."}</p>
             <div className="tb-site-health-legend">
               <span><i className="is-pass"/>Passed <b>{passedChecks}</b></span>
               <span><i className="is-warning"/>Warnings <b>{warningChecks}</b></span>
               <span><i className="is-failed"/>Failed <b>{failedChecks}</b></span>
             </div>
-            <div className="tb-site-health-bar" role="img" aria-label={passedChecks + " passed, " + warningChecks + " warnings, " + failedChecks + " failed"}>
+            {hasChecks && <div className="tb-site-health-bar" role="img" aria-label={passedChecks + " passed, " + warningChecks + " warnings, " + failedChecks + " failed"}>
               <i className="is-pass" style={{width: passShare + "%"}}/>
               <i className="is-warning" style={{width: warningShare + "%"}}/>
               <i className="is-failed" style={{width: failedShare + "%"}}/>
-            </div>
+            </div>}
           </div>
         </section>
         <div className="tb-site-audit-overview">
