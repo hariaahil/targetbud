@@ -297,7 +297,8 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
   for (const node of nodes) {
     try {
       const url = new URL(node.url);
-      const path = url.pathname.length > 1 ? url.pathname.replace(/\\/+$/, "").toLowerCase() : "/";
+      let path = url.pathname.toLowerCase();
+      while (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
       const params = [...url.searchParams.entries()].sort(([a, av], [b, bv]) => a.localeCompare(b) || av.localeCompare(bv));
       const key = url.origin.toLowerCase() + path + (params.length ? "?" + new URLSearchParams(params).toString() : "");
       if (!pathVariants.has(key)) pathVariants.set(key, new Set());
