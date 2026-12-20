@@ -290,8 +290,9 @@ export async function handleSeoApi(request, env, ctx) {
   try {
     if (!await checkRateLimit(request, env, url.pathname)) return json({ error: "Too many requests. Please wait and try again." }, 429);
     if (url.pathname === "/api/sitemap-discovery") {
-      const result = await discoverSitemap(body?.domain ?? body?.url);
-      return json(result);
+      const result = await discoverSitemap(body?.domain ?? body?.url, request.signal);
+      const { rules = [], ...publicRobots } = result.robots || {};
+      return json({ ...result, robots: { ...publicRobots, rulesChecked: rules.length } });
     }
     if (url.pathname === "/api/site-crawl") {
       const result = await crawlTargetBud(body?.domain ?? body?.url, request.signal);
