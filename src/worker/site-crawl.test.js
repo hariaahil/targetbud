@@ -437,8 +437,9 @@ test("a page with more than 500 unique links is marked as link-discovery truncat
   });
   const result = await crawlTargetBud("example.com");
   const home = result.pages.find(page => page.url === "https://example.com/");
-  assert.equal(home.links.length, 500);
   assert.equal(home.linksTruncated, true);
+  assert.equal(result.summary.internalLinks, 500);
+  assert.equal(result.discovery.linkGraph.edges.length, 500);
   assert.equal(result.summary.linkDiscoveryTruncated, true);
   assert.equal(result.summary.linkDiscoveryTruncatedPages, 1);
   assert.equal(result.summary.maxLinksPerPage, 500);
