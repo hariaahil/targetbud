@@ -151,7 +151,7 @@ The connected **TargetBud Browser MCP** is an approved, available project tool. 
 
 ## 13. Public sitemap crawl contract
 
-- The public homepage has exactly two primary audit modes: **Direct URL Analysis** and **Sitemap-Based Website Crawl**.
+- The public homepage has exactly two primary audit modes: **Direct URL Analysis** and **Website Crawl**.
 - Direct URL Analysis checks only the exact submitted public page URL; it must not expand into a site crawl.
 - Sitemap-Based Website Crawl accepts the visitor's submitted public domain and discovers sitemap documents from `robots.txt` Sitemap directives plus standard sitemap locations and nested sitemap indexes.
 - The website crawler starts at the submitted origin homepage and discovers valid same-origin HTML pages through internal links. It also adds same-origin URLs from discovered sitemap XML as additional crawl candidates, including pages not linked from the homepage so they can be identified as potential orphans.
@@ -171,9 +171,9 @@ The connected **TargetBud Browser MCP** is an approved, available project tool. 
 
 ## 13B. Audit report ownership
 
-- Keep the homepage focused on the two crawl-mode radio options, one shared URL/domain input, and the Search action, alongside its informational/marketing content.
+- Keep the homepage focused on the two crawl-mode radio options (single page and website crawl), one shared URL/domain input, and the Search action, alongside its informational/marketing content.
 - The homepage must not execute audit API requests or render audit loading, error, score, aggregate, or page-by-page result states.
-- Search opens `/report` with the selected mode and entered URL. The report page owns input validation, audit execution, loading/error states, and all single-page or sitemap report output.
+- Search opens `/report` with the selected mode and entered URL. The report page owns input validation, audit execution, loading/error states, and all single-page or website-crawl report output.
 - Support direct loading and refresh of report URLs using query parameters; sitemap mode uses the site-crawl API and single-page mode uses the page analyzer API.
 
 
