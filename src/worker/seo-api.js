@@ -68,10 +68,12 @@ async function readLimited(response, maxBytes) {
   return new TextDecoder().decode(bytes);
 }
 
-async function safeGet(rawUrl, maxBytes = MAX_HTML_BYTES) {
+async function safeGet(rawUrl, maxBytes = MAX_HTML_BYTES, requestSignal) {
   let url = parseTarget(rawUrl);
   let redirectCount = 0;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    const timeoutSignal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+    const signal = requestSignal ? AbortSignal.any([requestSignal, timeoutSignal]) : timeoutSignal;
     const response = await fetch(url.toString(), {
       method: "GET",
       redirect: "manual",
@@ -79,7 +81,7 @@ async function safeGet(rawUrl, maxBytes = MAX_HTML_BYTES) {
         "user-agent": USER_AGENT,
         accept: "text/html,application/xhtml+xml;q=0.9"
       },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+      signal
     });
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get("location");
@@ -300,7 +302,7 @@ export async function handleSeoApi(request, env, ctx) {
     }
     if (url.pathname === "/api/analyze") {
       const target = parseTarget(body?.url);
-      const page = await safeGet(target.toString());
+      const page = await safeGet(target.toString(), MAX_HTML_BYTES, request.signal);
       return json(analyzeHtml(page.html, page.url, page.headers, page.status));
     }
     const target = parseTarget(body?.url);

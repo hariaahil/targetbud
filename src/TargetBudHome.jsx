@@ -44,9 +44,7 @@ function Home() {
     event.preventDefault();
     if (!submittedDomain.trim()) return;
     const reportUrl = "/report?mode=" + encodeURIComponent(auditMode) + "&url=" + encodeURIComponent(submittedDomain.trim());
-    const tab = window.open(reportUrl, "_blank");
-    if (!tab) window.location.assign(reportUrl);
-    else tab.focus();
+    window.location.assign(reportUrl);
   };
 
   const checks = [
