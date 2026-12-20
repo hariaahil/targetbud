@@ -41,6 +41,7 @@ test("crawl discovers internal links beyond sitemap, builds graph, detects orpha
   assert.equal(result.sitemap.crawlCoveragePercent, 75);
   assert.ok(result.pages.some(page => page.state === "blocked" && page.url.endsWith("/private")));
   assert.equal(result.summary.internalLinks, 6);
+  assert.equal(result.discovery.linkGraph.edges.find(edge => edge.target === "https://example.com/about").anchor, "About");
   assert.equal(result.pages[0].textContent, undefined);
   assert.equal(result.pages[0].fingerprint, undefined);
   assert.equal(result.pages[0].externalLinkCount, 1);
@@ -154,6 +155,9 @@ test("crawl reports redirect chains and detects redirect loops", async t => {
   const loopPage = result.pages.find(page => page.requestedUrl === "https://example.com/loop");
   assert.equal(oldPage.redirects, 2);
   assert.equal(oldPage.url, "https://example.com/final");
+  const redirectNode = result.discovery.linkGraph.nodes.find(node => node.url === "https://example.com/old");
+  assert.equal(redirectNode.finalUrl, "https://example.com/final");
+  assert.equal(redirectNode.redirects, 2);
   assert.equal(loopPage.state, "failed");
   assert.match(loopPage.error, /Redirect loop detected/);
   assert.equal(result.summary.redirectLinks, 1);
