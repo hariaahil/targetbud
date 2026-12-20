@@ -143,7 +143,8 @@ function inspectPage(html, finalUrl, headers, status, origin) {
       }
     } catch {}
   }
-  const textContent = html
+  const bodyHtml = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] || "";
+  const textContent = bodyHtml
     .replace(/<(script|style|noscript|svg|template)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
     .replace(/<(?:br|hr)\b[^>]*>/gi, " ")
     .replace(/<[^>]+>/g, " ")
@@ -160,7 +161,7 @@ function inspectPage(html, finalUrl, headers, status, origin) {
 
 async function contentFingerprint(text) {
   const normalized = String(text || "").toLowerCase().replace(/\s+/g, " ").trim();
-  if (!normalized) return "";
+  if (normalized.length < 250 || normalized.split(/\s+/).length < 40) return "";
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalized));
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
