@@ -47,7 +47,8 @@ test("crawl discovers internal links beyond sitemap, builds graph, detects orpha
   assert.equal(result.pages[0].fingerprint, undefined);
   assert.equal(result.pages[0].externalLinkCount, 1);
   assert.equal(result.summary.maxDepth, 2);
-  assert.ok(result.summary.linkDiscovered >= 2);
+  assert.equal(result.summary.linkDiscovered, 5, "count unique internal-link candidates including blocked pages");
+  assert.equal(result.discovery.crawlDepth.find(page => page.url === "https://example.com/orphan").incomingLinks, 1);
   assert.ok(result.discovery.linkGraph.nodes.some(node => node.url === "https://example.com/deep"));
   assert.ok(result.discovery.brokenLinks.some(link => link.target === "https://example.com/broken"));
   assert.ok(result.discovery.orphanPages.some(page => page.url === "https://example.com/orphan"));
@@ -165,7 +166,7 @@ test("crawl reports redirect chains and detects redirect loops", async t => {
   assert.ok(result.discovery.redirectLinks.some(link => link.target === "https://example.com/old" && link.redirects === 2));
 });
 
-test("site health score uses unique issue severity and affected-page coverage", async t => {
+test("Phase 1 reports measured check totals without a weighted Site Health score", async t => {
   t.mock.method(globalThis, "fetch", async input => {
     const url = new URL(String(input));
     if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
@@ -175,8 +176,10 @@ test("site health score uses unique issue severity and affected-page coverage", 
     throw new Error("Unexpected request: " + url.toString());
   });
   const result = await crawlTargetBud("example.com");
-  assert.equal(result.summary.healthScoreMethod, "severity-weighted-unique-issue-types-with-affected-page-coverage");
-  assert.ok(result.summary.healthScore >= 0 && result.summary.healthScore <= 100);
+  assert.equal(result.summary.totalChecks, result.siteAudit.totalChecks);
+  assert.equal(result.summary.passedChecks + result.summary.warningChecks + result.summary.failedChecks, result.summary.totalChecks);
+  assert.equal("healthScore" in result.summary, false);
+  assert.equal("healthScoreMethod" in result.summary, false);
   assert.ok(result.siteAudit.issues.every(issue => issue.affectedPageCount <= result.summary.crawled));
 });
 
@@ -299,4 +302,66 @@ test("crawl cancellation aborts an active page request", async t => {
   controller.abort();
   await assert.rejects(pending, /cancelled/i);
   assert.equal(upstreamSignal.aborted, true);
+});
+
+
+test("sitemap-seeded pages linked by another crawled page receive their known source and depth", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (url.pathname === "/sitemap.xml") return new Response(
+      "<urlset><url><loc>https://example.com/first</loc></url><url><loc>https://example.com/second</loc></url></urlset>",
+      { status: 200, headers: { "content-type": "application/xml" } }
+    );
+    if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/") return html("Home");
+    if (url.pathname === "/first") return html("First", '<a href="/second">Second</a>');
+    if (url.pathname === "/second") return html("Second");
+    throw new Error("Unexpected request: " + url.pathname);
+  });
+  const result = await crawlTargetBud("example.com");
+  const second = result.pages.find(page => page.requestedUrl === "https://example.com/second");
+  assert.equal(second.discoverySource, "internal-link");
+  assert.equal(second.depth, 1);
+  assert.equal(result.summary.linkDiscovered, 1);
+  assert.equal(result.summary.maxDepth, 1);
+});
+
+
+
+
+test("website crawl enforces the 1 MB HTML response limit", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const path = new URL(String(input)).pathname;
+    if (path === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (["/sitemap.xml", "/sitemap_index.xml", "/sitemap-index.xml"].includes(path)) return new Response("missing", { status: 404 });
+    if (path === "/") return new Response("<html><body>" + "x".repeat(1_000_001) + "</body></html>", { status: 200, headers: { "content-type": "text/html" } });
+    throw new Error("Unexpected request: " + path);
+  });
+  const result = await crawlTargetBud("example.com");
+  assert.equal(result.summary.crawled, 0);
+  assert.equal(result.summary.failed, 1);
+  assert.match(result.pages[0].error, /1 MB HTML limit/i);
+});
+
+test("website crawl propagates cancellation during sitemap discovery", async t => {
+  const controller = new AbortController();
+  let signal;
+  let start;
+  const started = new Promise(resolve => { start = resolve; });
+  t.mock.method(globalThis, "fetch", async (input, options) => {
+    const path = new URL(String(input)).pathname;
+    if (path === "/robots.txt") return new Response("missing", { status: 404 });
+    if (path === "/sitemap.xml") {
+      signal = options.signal;
+      start();
+      return new Promise((resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
+    }
+    throw new Error("Unexpected request after cancellation: " + path);
+  });
+  const pending = crawlTargetBud("example.com", controller.signal);
+  await started;
+  controller.abort();
+  await assert.rejects(pending, /cancelled by the user/i);
+  assert.equal(signal.aborted, true);
 });
