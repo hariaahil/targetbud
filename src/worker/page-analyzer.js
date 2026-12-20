@@ -69,7 +69,12 @@ export function analyzeHtml(html, url, headers, status) {
         if (Array.isArray(value)) { value.forEach(visit); return; }
         if (!value || typeof value !== "object") return;
         const types = Array.isArray(value["@type"]) ? value["@type"] : [value["@type"]];
-        for (const type of types) if (typeof type === "string") {\n          const localType = type.split("/").pop().split("#").pop();\n          structuredDataTypes.add(localType);\n          const missing = (recommendedStructuredDataProperties[localType] || []).filter(property => value[property] == null || value[property] === "");\n          if (missing.length) structuredDataRecommendations.push({ type: localType, missing });\n        }
+        for (const type of types) if (typeof type === "string") {
+          const localType = type.split("/").pop().split("#").pop();
+          structuredDataTypes.add(localType);
+          const missing = (recommendedStructuredDataProperties[localType] || []).filter(property => value[property] == null || value[property] === "");
+          if (missing.length) structuredDataRecommendations.push({ type: localType, missing });
+        }
         if (value["@id"] || value.name || value.url) structuredDataEntities.push({ id: value["@id"] || "", name: typeof value.name === "string" ? value.name : "", url: typeof value.url === "string" ? value.url : "" });
         Object.values(value).forEach(visit);
       };
