@@ -37,12 +37,10 @@ function Footer() {
 
 function Home() {
   const [submittedDomain, setSubmittedDomain] = useState("");
+  const [auditMode, setAuditMode] = useState("single");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState(null);
   const [analysisError, setAnalysisError] = useState("");
-  const [isDiscoveringSitemap, setIsDiscoveringSitemap] = useState(false);
-  const [sitemapResult, setSitemapResult] = useState(null);
-  const [sitemapError, setSitemapError] = useState("");
   const [isCrawling, setIsCrawling] = useState(false);
   const [crawlResult, setCrawlResult] = useState(null);
   const [crawlError, setCrawlError] = useState("");
@@ -80,27 +78,6 @@ function Home() {
     }
   };
 
-  const handleSitemapDiscovery = async () => {
-    if (!submittedDomain.trim() || isDiscoveringSitemap) return;
-    setIsDiscoveringSitemap(true);
-    setSitemapError("");
-    setSitemapResult(null);
-    try {
-      const response = await fetch("/api/sitemap-discovery", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ domain: submittedDomain.trim() })
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || "Sitemap discovery failed. Please try again.");
-      setSitemapResult(payload);
-    } catch (error) {
-      setSitemapError(error.message || "Sitemap discovery failed. Please try again.");
-    } finally {
-      setIsDiscoveringSitemap(false);
-    }
-  };
-
   const handleSiteCrawl = async () => {
     if (isCrawling) return;
     const controller = new AbortController();
@@ -128,6 +105,15 @@ function Home() {
     }
   };
 
+  const handleSearch = event => {
+    if (auditMode === "sitemap") {
+      event.preventDefault();
+      handleSiteCrawl();
+      return;
+    }
+    handleAnalyze(event);
+  };
+
   const checks = [
     ["Page title", "Check whether the page has a useful HTML title."],
     ["Meta description", "Check whether a search description is present."],
@@ -147,15 +133,24 @@ function Home() {
         <span className="tb-stage-eyebrow"><i /> FREE WEBSITE SEO AUDIT</span>
         <h1>Find what's holding your website back.</h1>
         <p>Check a public website page for common technical and on-page SEO issues. Get clear results you can act on.</p>
-        <form className="tb-domain-analyze" id="analyze" onSubmit={handleAnalyze} aria-busy={isAnalyzing}>
-          <label htmlFor="tb-domain-input">Enter a website URL</label>
+        <form className="tb-domain-analyze" id="analyze" onSubmit={handleSearch} aria-busy={isAnalyzing || isCrawling}>
+          <fieldset className="tb-audit-mode-picker">
+            <legend>Choose what to crawl</legend>
+            <label className={"tb-audit-mode-option" + (auditMode === "single" ? " is-selected" : "")}>
+              <input type="radio" name="audit-mode" value="single" checked={auditMode === "single"} onChange={() => setAuditMode("single")} />
+              <span><strong>Crawl Single Page</strong><small>Audit one exact URL</small></span>
+            </label>
+            <label className={"tb-audit-mode-option" + (auditMode === "sitemap" ? " is-selected" : "")}>
+              <input type="radio" name="audit-mode" value="sitemap" checked={auditMode === "sitemap"} onChange={() => setAuditMode("sitemap")} />
+              <span><strong>Crawl Sitemap</strong><small>Audit pages listed in the website sitemap</small></span>
+            </label>
+          </fieldset>
+          <label htmlFor="tb-domain-input">{auditMode === "single" ? "Enter a page URL" : "Enter your website domain"}</label>
           <div className="tb-domain-analyze-row">
-            <input id="tb-domain-input" type="text" inputMode="url" autoComplete="url" placeholder="https://example.com" value={submittedDomain} onChange={event => { setSubmittedDomain(event.target.value); setAnalysisError(""); setAnalysisResult(null); setSitemapResult(null); setCrawlResult(null); }} required />
-            <button className="button button-primary" type="submit" disabled={isAnalyzing}>{isAnalyzing ? "Checking…" : "Run free audit"} <span>↗</span></button>
+            <input id="tb-domain-input" type="text" inputMode="url" autoComplete="url" placeholder={auditMode === "single" ? "https://example.com/page" : "https://example.com"} value={submittedDomain} onChange={event => { setSubmittedDomain(event.target.value); setAnalysisError(""); setAnalysisResult(null); setCrawlResult(null); setCrawlError(""); }} required />
+            <button className="button button-primary" type="submit" disabled={!submittedDomain.trim() || isAnalyzing || isCrawling}>{isAnalyzing ? "Analyzing…" : isCrawling ? "Crawling…" : "Search"} <span>↗</span></button>
           </div>
-          <p className="tb-stage-form-note">Free to use · No registration required · Public pages only · Sitemap mode crawls sitemap URLs only</p>
-          <button className="tb-sitemap-button" type="button" onClick={handleSitemapDiscovery} disabled={!submittedDomain.trim() || isDiscoveringSitemap}>{isDiscoveringSitemap ? "Discovering sitemap…" : "Preview sitemap URLs"}</button>
-          <button className="tb-sitemap-button" type="button" onClick={handleSiteCrawl} disabled={!submittedDomain.trim() || isCrawling}>{isCrawling ? "Crawling sitemap URLs…" : "Crawl sitemap URLs"}</button>
+          <p className="tb-stage-form-note">{auditMode === "single" ? "Checks only the exact URL entered." : "Discovers sitemap files and audits their listed pages only."} Free to use · No registration required · Public pages only</p>
           {isCrawling && <div className="tb-analysis-status" role="status">Crawling only URLs listed in the discovered sitemap files that Googlebot robots.txt rules allow. Links found on pages are not followed. You can cancel this run. <button type="button" onClick={() => crawlController?.abort()}>Cancel crawl</button></div>}
           {crawlError && <div className="tb-analysis-error" role="alert">{crawlError}</div>}
           {crawlResult && <section className="tb-sitemap-results tb-site-audit-results" aria-live="polite">
@@ -199,15 +194,6 @@ function Home() {
               </details>)}</div>
             </section>
           </section>}
-          {isDiscoveringSitemap && <p className="tb-analysis-status" role="status">Checking robots.txt and sitemap files. This runs only when you request it.</p>}
-          {sitemapError && <div className="tb-analysis-error" role="alert">{sitemapError}</div>}
-          {sitemapResult && <section className="tb-sitemap-results" aria-live="polite">
-            <div className="tb-sitemap-results-heading"><div><span className="section-kicker">SITEMAP DISCOVERY</span><h2>{sitemapResult.totalUrls.toLocaleString()} URLs discovered</h2><p>{sitemapResult.domain} · {sitemapResult.sitemapSources.length} sitemap documents checked</p></div><span className="tb-sitemap-count">{sitemapResult.robots?.found ? "robots.txt found" : "robots.txt not found"}</span></div>
-            <div className="tb-sitemap-sources"><h3>Sitemap sources</h3>{sitemapResult.sitemapSources.map((source, index) => <div className="tb-sitemap-source" key={source.url + index}><span>{source.type}</span><a href={source.url} target="_blank" rel="noreferrer">{source.url}</a><small>HTTP {source.status} · {source.discoveredUrls} URLs</small></div>)}</div>
-            {sitemapResult.errors.length > 0 && <div className="tb-sitemap-errors"><h3>Discovery notes</h3>{sitemapResult.errors.map((item, index) => <p key={item.source + index}>{item.source}: {item.message}</p>)}</div>}
-            <details className="tb-sitemap-url-list" open><summary>Discovered URLs ({sitemapResult.totalUrls.toLocaleString()})</summary><ol>{sitemapResult.urls.map((url, index) => <li key={url}><a href={url} target="_blank" rel="noreferrer">{url}</a></li>)}</ol></details>
-            {sitemapResult.limits?.truncated && <p className="tb-sitemap-truncated">Discovery stopped at a safety limit. The URL list may be incomplete.</p>}
-          </section> }
           {isAnalyzing && <p className="tb-analysis-status" role="status">Fetching the page and checking its SEO elements…</p>}
           {analysisError && <div className="tb-analysis-error" role="alert">{analysisError}</div>}
 
@@ -257,7 +243,7 @@ function Home() {
       </div>
       <details><summary>Is the website SEO audit free?</summary><p>Yes. The public page audit is free to use.</p></details>
       <details><summary>Do I need to create an account?</summary><p>No account is required to run this public page check.</p></details>
-      <details><summary>Does this check my entire website?</summary><p>The current homepage tool checks the URL you submit. It does not claim to crawl every page of your website.</p></details>
+      <details><summary>Can I audit my entire website?</summary><p>Choose Crawl Sitemap to discover sitemap files and audit the page URLs listed there. Choose Crawl Single Page to check only one exact URL.</p></details>
       <details><summary>Does the result affect my Google ranking?</summary><p>No. TargetBud reports technical page signals; it does not change your website or provide a Google ranking score.</p></details>
     </section>
     <section className="tb-stage-final-cta">
