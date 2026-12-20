@@ -84,7 +84,7 @@ function Home() {
             <button className="button button-primary" type="submit" disabled={!submittedDomain.trim()}>Search <span>↗</span></button>
           </div>
           <p className="tb-stage-form-note">{auditMode === "single" ? "Checks only the exact URL entered." : "Discovers sitemap files and audits their listed pages only."} Free to use · No registration required · Public pages only</p>
-          {inputError && <p className="tb-analysis-error" role="alert">{inputError}</p>
+        </form>
       </div>
       <div className="tb-stage-hero-art" aria-hidden="true">
         <div className="tb-stage-report">
