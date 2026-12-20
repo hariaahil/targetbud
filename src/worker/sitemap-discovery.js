@@ -227,7 +227,7 @@ export async function discoverSitemap(rawDomain, requestSignal) {
       const response = await fetchText(sitemapUrl, origin, robotsRules, requestSignal);
       if (response.status < 200 || response.status >= 300) {
         documents.push({ url: response.url, status: response.status, type: "unavailable", discoveredUrls: 0, invalidLocations: 0 });
-        errors.push({ source: response.url, message: "Sitemap returned HTTP " + response.status + "." });
+        if (response.status !== 404) errors.push({ source: response.url, message: "Sitemap returned HTTP " + response.status + "." });
         continue;
       }
       const parsed = parseXml(response.body, response.url, origin);
