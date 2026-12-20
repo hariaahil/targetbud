@@ -39,7 +39,9 @@ test("crawl discovers internal links beyond sitemap, builds graph, detects orpha
   assert.equal(result.summary.orphanPages, 1);
   assert.equal(result.summary.brokenLinks, 1);
   assert.equal(result.summary.internalLinks, 6);
-  assert.equal(result.pages[0].textContent, undefined);\n  assert.equal(result.pages[0].fingerprint, undefined);\n  assert.equal(result.pages[0].externalLinkCount, 1);
+  assert.equal(result.pages[0].textContent, undefined);
+  assert.equal(result.pages[0].fingerprint, undefined);
+  assert.equal(result.pages[0].externalLinkCount, 1);
   assert.equal(result.summary.maxDepth, 2);
   assert.ok(result.summary.linkDiscovered >= 2);
   assert.ok(result.discovery.linkGraph.nodes.some(node => node.url === "https://example.com/deep"));
