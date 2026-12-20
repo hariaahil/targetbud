@@ -58,6 +58,8 @@ export function analyzeHtml(html, url, headers, status) {
   let invalidJsonLd = 0;
   const structuredDataTypes = new Set();
   const structuredDataEntities = [];
+  const structuredDataRecommendations = [];
+  const recommendedStructuredDataProperties = { Article:["headline","author","datePublished"], NewsArticle:["headline","author","datePublished"], BlogPosting:["headline","author","datePublished"], Product:["name","offers"], Organization:["name","url"], LocalBusiness:["name","address"], WebSite:["name","url"] };
   const knownStructuredDataTypes = new Set(["Article","NewsArticle","BlogPosting","Product","Offer","Organization","LocalBusiness","WebSite","WebPage","BreadcrumbList","Person","Event","Recipe","Review","FAQPage","HowTo","VideoObject","JobPosting","Course","SoftwareApplication"]);
   for (const block of jsonLdBlocks) {
     try {
@@ -67,7 +69,7 @@ export function analyzeHtml(html, url, headers, status) {
         if (Array.isArray(value)) { value.forEach(visit); return; }
         if (!value || typeof value !== "object") return;
         const types = Array.isArray(value["@type"]) ? value["@type"] : [value["@type"]];
-        for (const type of types) if (typeof type === "string") structuredDataTypes.add(type.split("/").pop().split("#").pop());
+        for (const type of types) if (typeof type === "string") {\n          const localType = type.split("/").pop().split("#").pop();\n          structuredDataTypes.add(localType);\n          const missing = (recommendedStructuredDataProperties[localType] || []).filter(property => value[property] == null || value[property] === "");\n          if (missing.length) structuredDataRecommendations.push({ type: localType, missing });\n        }
         if (value["@id"] || value.name || value.url) structuredDataEntities.push({ id: value["@id"] || "", name: typeof value.name === "string" ? value.name : "", url: typeof value.url === "string" ? value.url : "" });
         Object.values(value).forEach(visit);
       };
@@ -111,7 +113,7 @@ export function analyzeHtml(html, url, headers, status) {
     url, checkedAt: new Date().toISOString(), checks,
     page: { status, title, description, h1Count: h1.length, imageCount: images.length, imagesWithoutAlt: missingAlt,
       canonical, canonicalValid: !!canonical && canonicalTags.length === 1 && !canonicalError, canonicalError, robots: robots || "Not specified", ogTitle, ogDescription, viewport, htmlLang, h2Count, headingLevels: headings, headingHierarchyIssue,
-      structuredData, structuredDataBlocks: jsonLdBlocks.length, invalidStructuredDataBlocks: invalidJsonLd, structuredDataTypes: [...structuredDataTypes], unknownStructuredDataTypes, structuredDataEntities: structuredDataEntities.slice(0, 100), canonicalCount: canonicalTags.length, hreflangCount: hreflangTags.length, hreflangAlternates, hreflangSelfReference: hreflangTags.length ? hreflangSelfReference : null, invalidHreflangCount: invalidHreflang, metaRefresh, responseRobots: headers.get("x-robots-tag") || "" }
+      structuredData, structuredDataBlocks: jsonLdBlocks.length, invalidStructuredDataBlocks: invalidJsonLd, structuredDataTypes: [...structuredDataTypes], unknownStructuredDataTypes, structuredDataEntities: structuredDataEntities.slice(0, 100), structuredDataRecommendations: structuredDataRecommendations.slice(0, 100), canonicalCount: canonicalTags.length, hreflangCount: hreflangTags.length, hreflangAlternates, hreflangSelfReference: hreflangTags.length ? hreflangSelfReference : null, invalidHreflangCount: invalidHreflang, metaRefresh, responseRobots: headers.get("x-robots-tag") || "" }
   };
 }
 
