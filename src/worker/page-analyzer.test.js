@@ -46,3 +46,11 @@ test("does not flag valid JSON-LD, a valid canonical, or ordinary heading progre
   assert.equal(byKey.structured_data_json.status, "good");
   assert.equal(byKey.heading_hierarchy.status, "good");
 });
+
+
+test("malformed numeric HTML entities do not crash page analysis", () => {
+  const html = '<html><head><title>Bad &#99999999; and &#xD800; entities</title><meta name="description" content="Description"></head><body><h1>Safe</h1></body></html>';
+  const result = analyzeHtml(html, "https://example.com/", headers, 200);
+  assert.match(result.page.title, /�/);
+  assert.ok(result.checks.length > 0);
+});
