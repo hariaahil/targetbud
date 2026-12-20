@@ -27,6 +27,7 @@ test("website crawl report displays aggregate findings and per-page SEO checks",
   assert.match(report, /SITE-WIDE FINDINGS/);
   assert.match(report, /PAGE-BY-PAGE RESULTS/);
   assert.match(report, /page\.audit\.checks\.map/);
-  assert.match(report, /prioritizedIssues\.map|issues\.map/);
+  assert.match(report, /prioritizedIssues\.map/);
+  assert.match(report, /issues\.filter\(issue => \(issue\.bad \|\| 0\) > 0 \|\| \(issue\.warn \|\| 0\) > 0\)/);
   assert.match(report, /summary\.totalChecks/);
 });
