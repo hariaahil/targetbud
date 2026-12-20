@@ -71,7 +71,7 @@ test("does not request sitemap documents disallowed by Googlebot robots rules", 
   t.mock.method(globalThis, "fetch", async input => {
     const url = new URL(String(input));
     requested.push(url.pathname);
-    if (url.pathname === "/robots.txt") return new Response("User-agent: Googlebot\\nDisallow: /private-sitemap.xml\\nSitemap: https://example.com/private-sitemap.xml", { status: 200, headers: { "content-type": "text/plain" } });
+    if (url.pathname === "/robots.txt") return new Response("User-agent: Googlebot\nDisallow: /private-sitemap.xml\nSitemap: https://example.com/private-sitemap.xml", { status: 200, headers: { "content-type": "text/plain" } });
     return new Response("missing", { status: 404 });
   });
   const result = await discoverSitemap("example.com");

@@ -414,12 +414,26 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     }
     issueMap.set(check.issueKey, issue);
   }
-  const issues = [...issueMap.values()].map(issue => ({ ...issue, checked: issue.good + issue.warn + issue.bad, affectedPageCount: issue.affectedUrls.length }))
-    .sort((a, b) => (b.bad - a.bad) || (b.warn - a.warn) || a.name.localeCompare(b.name));
+  const issues = [...issueMap.values()].map(issue => ({
+    ...issue,
+    severity: issue.affectedUrls.some(url => allChecks.some(check => check.url === url && check.issueKey === issue.issueKey && check.severity === "error"))
+      ? "error"
+      : issue.affectedUrls.some(url => allChecks.some(check => check.url === url && check.issueKey === issue.issueKey && check.severity === "warning"))
+        ? "warning" : null,
+    checked: issue.good + issue.warn + issue.bad,
+    affectedPageCount: new Set(issue.affectedUrls).size,
+    affectedUrls: [...new Set(issue.affectedUrls)]
+  })).sort((a, b) => (b.bad - a.bad) || (b.warn - a.warn) || a.name.localeCompare(b.name));
   const passedChecks = allChecks.filter(check => check.status === "good").length;
   const warningChecks = allChecks.filter(check => check.status === "warn").length;
   const failedChecks = allChecks.filter(check => check.status === "bad").length;
   const totalChecks = allChecks.length;
+  const healthPenalty = issues.reduce((penalty, issue) => {
+    const weight = issue.severity === "error" ? 20 : issue.severity === "warning" ? 8 : 0;
+    const coverage = crawledPages.length ? issue.affectedPageCount / crawledPages.length : 0;
+    return penalty + weight * coverage;
+  }, 0);
+  const healthScore = crawledPages.length ? Math.max(0, Math.min(100, Math.round(100 - healthPenalty))) : null;
   const discovered = new Set([...sitemapUrls, ...pages.map(page => page.requestedUrl || page.url).filter(Boolean)]).size;
   const linkDiscoveredCount = crawledPages.filter(page => page.discoverySource === "internal-link").length;
   const crawledSitemapCount = crawledPages.filter(page => sitemapSet.has(page.requestedUrl || page.url)).length;
