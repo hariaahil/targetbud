@@ -1,4 +1,4 @@
-import { analyzeHtml } from "./page-analyzer.js";
+import { analyzeHtml, attributes, decode, meta } from "./page-analyzer.js";
 import { handleLegacyApi } from "./legacy-adapter.js";
 import { discoverSitemap } from "./sitemap-discovery.js";
 import { crawlTargetBud } from "./site-crawl.js";
