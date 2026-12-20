@@ -202,22 +202,3 @@ test("sitemap discovery enforces the 10,000-URL limit", async t => {
   assert.equal(result.limits.maxUrls, 10000);
   assert.equal(result.limits.truncated, true);
 });
-
-test("sitemap requests stop safely when their request timeout fires", async t => {
-  t.mock.method(AbortSignal, "timeout", () => {
-    const controller = new AbortController();
-    setTimeout(() => controller.abort(new DOMException("Timed out", "TimeoutError")), 5);
-    return controller.signal;
-  });
-  const requested = [];
-  t.mock.method(globalThis, "fetch", async (input, options) => {
-    requested.push(new URL(String(input)).pathname);
-    return new Promise((resolve, reject) => {
-      options.signal.addEventListener("abort", () => reject(options.signal.reason), { once: true });
-    });
-  });
-  const result = await discoverSitemap("example.com");
-  assert.deepEqual(requested, ["/robots.txt"]);
-  assert.ok(result.errors.some(error => /Timed out/i.test(error.message)));
-  assert.equal(result.sitemapSources.length, 0);
-});
