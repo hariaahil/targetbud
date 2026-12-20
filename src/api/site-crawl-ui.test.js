@@ -9,7 +9,7 @@ test("report page runs the sitemap crawl with cancellation and renders per-page 
   assert.match(report, /new AbortController/);
   assert.match(report, /signal: controller\.signal/);
   assert.match(report, /api\/site-crawl/);
-  assert.match(report, /crawlResult\.pages\.map|pages\.map/);
+  assert.match(report, /crawlResult\.pages\.map|filteredPages\.map|pages\.map/);
   assert.match(report, /canonical duplicates/);
   assert.match(report, /Googlebot robots rules/);
   assert.doesNotMatch(home, /fetch\(|crawlResult|FULL WEBSITE SEO AUDIT|SITE-WIDE FINDINGS|PAGE-BY-PAGE RESULTS/);
