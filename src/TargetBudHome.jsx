@@ -131,7 +131,7 @@ function Home() {
 
 
 function downloadSiteAuditCsv(result) {
-  const columns = ["URL", "Title", "HTTP status", "Crawl state", "Depth", "Discovery source", "Canonical URL", "Noindex", "Redirects", "Duplicate content of", "Duplicate title of", "Advanced technical findings"];
+  const columns = ["URL", "Title", "HTTP status", "Crawl state", "Depth", "Discovery source", "Canonical URL", "Noindex", "Redirects", "Duplicate content of", "Duplicate title of", "Finding severity", "Finding category", "Finding", "Evidence", "Recommendation", "Heuristic"];
   const rows = [columns];
   for (const page of result.pages || []) {
     rows.push([
@@ -174,7 +174,7 @@ function ReportPage() {
   const [pageQuery, setPageQuery] = useState("");
   const [pageFilter, setPageFilter] = useState("all");
   const [pageSort, setPageSort] = useState("priority");
-  const [technicalSeverity, setTechnicalSeverity] = useState("all");
+  const [technicalSeverity, setTechnicalSeverity] = useState("all");\n  const [technicalCategory, setTechnicalCategory] = useState("all");
   const controllerRef = useRef(null);
 
   useEffect(() => {
@@ -242,7 +242,7 @@ function ReportPage() {
     });
     const prioritizedIssues = issues.filter(issue => (issue.bad || 0) > 0 || (issue.warn || 0) > 0).sort((a, b) => (b.bad || 0) - (a.bad || 0) || (b.warn || 0) - (a.warn || 0));
     const advancedTechnical = result.advancedTechnical || { findings: [], issues: [], bySeverity: {} };
-    const visibleTechnicalIssues = advancedTechnical.issues.filter(issue => technicalSeverity === "all" || issue.severity === technicalSeverity);
+    const visibleTechnicalIssues = advancedTechnical.issues.filter(issue => (technicalSeverity === "all" || issue.severity === technicalSeverity) && (technicalCategory === "all" || issue.category === technicalCategory));
     const filteredPages = [...matchingPages].sort((a, b) => {
       if (pageSort === "url") return (a.url || "").localeCompare(b.url || "");
       if (pageSort === "title") return (a.audit?.page?.title || a.title || a.url || "").localeCompare(b.audit?.page?.title || b.title || b.url || "");
@@ -296,7 +296,7 @@ function ReportPage() {
         {prioritizedIssues.length > 0 && <section className="tb-site-audit-issues" id="issues"><div className="tb-site-audit-section-head"><div><span className="section-kicker">SITE-WIDE FINDINGS</span><h3>Issues across your website</h3></div><span>{issues.filter(issue => issue.warn + issue.bad > 0).length} check types need attention</span></div><div className="tb-site-audit-issue-list">{prioritizedIssues.map(issue => <article key={issue.issueKey}><div className="tb-site-audit-issue-title"><strong>{issue.name}</strong><span>{issue.affectedPageCount} affected pages / {issue.checked} checked</span></div><div className="tb-site-audit-issue-counts"><span className="good">{issue.good} passed</span><span className="warn">{issue.warn} warnings</span><span className="bad">{issue.bad} failed</span></div>{issue.examples?.length > 0 && <details><summary>View affected URL examples</summary><ul>{issue.examples.map(example => <li key={example.url}><a href={example.url} target="_blank" rel="noreferrer">{example.url}</a><p>{example.detail}</p></li>)}</ul></details>}</article>)}</div></section>}
         {advancedTechnical.total > 0 && <section className="tb-site-audit-issues" id="technical-findings">
           <div className="tb-site-audit-section-head"><div><span className="section-kicker">PHASE 2 · ADVANCED TECHNICAL SEO</span><h3>Technical findings</h3><p>Evidence-based diagnostics from the pages and internal links TargetBud could crawl. Heuristic candidates are labelled.</p></div><span>{advancedTechnical.total} findings</span></div>
-          <div className="tb-report-page-tools"><label className="tb-report-page-filter"><span className="tb-report-sr-only">Filter technical finding severity</span><select value={technicalSeverity} onChange={event => setTechnicalSeverity(event.target.value)}><option value="all">All severities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="informational">Informational</option></select></label><span className="tb-report-page-result-count">{visibleTechnicalIssues.length} of {advancedTechnical.issues.length} finding types</span></div>
+          <div className="tb-report-page-tools"><label className="tb-report-page-filter"><span className="tb-report-sr-only">Filter technical finding severity</span><select value={technicalSeverity} onChange={event => setTechnicalSeverity(event.target.value)}><option value="all">All severities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="informational">Informational</option></select></label><label className="tb-report-page-filter"><span className="tb-report-sr-only">Filter technical finding category</span><select value={technicalCategory} onChange={event => setTechnicalCategory(event.target.value)}><option value="all">All categories</option>{[...new Set(advancedTechnical.issues.map(issue => issue.category))].sort().map(category => <option key={category} value={category}>{category.replace(/_/g," ")}</option>)}</select></label><span className="tb-report-page-result-count">{visibleTechnicalIssues.length} of {advancedTechnical.issues.length} finding types</span></div>
           <div className="tb-site-audit-issue-list">{visibleTechnicalIssues.map(issue => <article key={issue.issueKey}>
             <div className="tb-site-audit-issue-title"><strong>{issue.title}</strong><span>{issue.affectedPageCount} affected URLs · {issue.severity.toUpperCase()}</span></div>
             <div className="tb-site-audit-issue-counts"><span>{issue.category.replace(/_/g," ")}</span><span>{issue.affectedPageCount} affected</span></div>

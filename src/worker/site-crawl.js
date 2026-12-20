@@ -490,7 +490,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const truncated = pageLimitReached || sitemapDiscoveryTruncated || linkDiscoveryTruncated || notAttempted > 0;
   const linkDiscoveredCount = internalLinkCandidates.size;
 
-  const advancedTechnical = buildAdvancedTechnicalFindings(pages, { nodes: graphNodes, edges: graphEdges }, robots);
+  const advancedTechnical = buildAdvancedTechnicalFindings(pages, { nodes: graphNodes, edges: graphEdges }, { ...robots, sitemapUrls });
 
   return {
     domain: sitemap.domain, origin, checkedAt: new Date().toISOString(),
