@@ -16,6 +16,8 @@ test("website crawl report exposes discovery, cancellation, and export controls"
   assert.match(report, /Orphan candidates/);
   assert.match(report, /Broken internal links/);
   assert.match(report, /Export CSV/);
+  assert.match(report, /crawlCoveragePercent/);
+  assert.match(report, /View sitemap discovery details/);
   assert.match(report, /Save as PDF/);
   assert.doesNotMatch(home, /fetch\(|crawlResult|FULL WEBSITE SEO AUDIT|SITE-WIDE FINDINGS|PAGE-BY-PAGE RESULTS/);
 });
