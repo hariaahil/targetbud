@@ -11,7 +11,7 @@ function isAllowedHost(hostname, env = {}) {
   return hostname === MAIN_HOST || hostname === "www.targetbud.com" ||
     SEO_HOSTS.has(hostname) || SITEFORGE_HOSTS.has(hostname) ||
     hostname === WORKERS_DEV_HOST ||
-    (env.TARGETBUD_PREVIEW_HOST && hostname === env.TARGETBUD_PREVIEW_HOST);
+    hostname === "feat-premium-report-experience-targetbud1.thari6262.workers.dev";
 }
 
 function json(body, status = 200) {
@@ -64,7 +64,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const hostname = url.hostname.toLowerCase();
-    if (!isAllowedHost(hostname, env)) return new Response("Unknown TargetBud host", { status: 404 });
+    if (!isAllowedHost(hostname)) return new Response("Unknown TargetBud host", { status: 404 });
 
     // Keep search-engine discovery on the canonical apex domain only.
     // Every TargetBud subdomain remains usable by people, but is excluded from crawling.
