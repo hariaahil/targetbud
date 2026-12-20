@@ -38,15 +38,13 @@ function Footer() {
 function Home() {
   const [submittedDomain, setSubmittedDomain] = useState("");
   const [auditMode, setAuditMode] = useState("single");
-  const [isOpeningReport, setIsOpeningReport] = useState(false);
   const handleSearch = event => {
     event.preventDefault();
-    if (!submittedDomain.trim() || isOpeningReport) return;
+    if (!submittedDomain.trim()) return;
     const reportUrl = "/report?mode=" + encodeURIComponent(auditMode) + "&url=" + encodeURIComponent(submittedDomain.trim());
     const tab = window.open(reportUrl, "_blank");
     if (!tab) window.location.assign(reportUrl);
     else tab.focus();
-    setIsOpeningReport(true);
   };
 
   const checks = [
@@ -83,7 +81,7 @@ function Home() {
           <label htmlFor="tb-domain-input">{auditMode === "single" ? "Enter a page URL" : "Enter your website domain"}</label>
           <div className="tb-domain-analyze-row">
             <input id="tb-domain-input" type="text" inputMode="url" autoComplete="url" placeholder={auditMode === "single" ? "https://example.com/page" : "https://example.com"} value={submittedDomain} onChange={event => setSubmittedDomain(event.target.value)} required />
-            <button className="button button-primary" type="submit" disabled={!submittedDomain.trim() || isOpeningReport}>{isOpeningReport ? "Opening report…" : "Search"} <span>↗</span></button>
+            <button className="button button-primary" type="submit" disabled={!submittedDomain.trim()}>Search <span>↗</span></button>
           </div>
           <p className="tb-stage-form-note">{auditMode === "single" ? "Checks only the exact URL entered." : "Discovers sitemap files and audits their listed pages only."} Free to use · No registration required · Public pages only</p>
           {inputError && <p className="tb-analysis-error" role="alert">{inputError}</p>
