@@ -3,6 +3,7 @@ import { discoverSitemap } from "./sitemap-discovery.js";
 
 const USER_AGENT = "TargetBudSEOAnalyzer/1.0 (+https://targetbud.com)";
 const MAX_PAGES = 100;
+const MAX_BLOCKED_SAMPLES = 100;
 const MAX_LINKS_PER_PAGE = 500;
 const CONCURRENCY = 3;
 const MAX_HTML_BYTES = 1_000_000;
@@ -123,8 +124,8 @@ function inspectPage(html, finalUrl, headers, status, origin) {
   }
   const links = [];
   const seen = new Set();
-  for (const m of html.matchAll(/<a\b[^>]*>/gi)) {
-    const attrs = tagAttributes(m[0]);
+  for (const m of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi)) {
+    const attrs = tagAttributes("<a " + m[1] + ">");
     const raw = (attrs.href || "").trim();
     if (!raw || /^(mailto:|tel:|javascript:|data:|sms:)/i.test(raw)) continue;
     try {
@@ -138,7 +139,7 @@ function inspectPage(html, finalUrl, headers, status, origin) {
       const key = target + "|" + (external ? "external" : "internal");
       if (!seen.has(key)) {
         seen.add(key);
-        links.push({ url: target, type: external ? "external" : "internal", nofollow: rel.includes("nofollow") || rel.includes("sponsored") || rel.includes("ugc"), anchor: (m[0].match(/>([^<]*)</)?.[1] || "").trim().slice(0, 160) });
+        links.push({ url: target, type: external ? "external" : "internal", nofollow: rel.includes("nofollow") || rel.includes("sponsored") || rel.includes("ugc"), anchor: decode(m[2].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).slice(0, 160) });
         if (links.length >= MAX_LINKS_PER_PAGE) break;
       }
     } catch {}
@@ -337,7 +338,25 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     }
   }
 
-  for (const url of blocked) pages.push({ url, requestedUrl: url, status: 0, state: "blocked", error: "Disallowed by Googlebot robots.txt rules; URL was not requested.", depth: depthByUrl.get(url) ?? null, discoverySource: sourceByUrl.get(url) || "internal-link" });
+  const blockedPageUrls = new Set(pages.filter(page => page.state === "blocked").map(page => page.requestedUrl || page.url));
+  const redirectBlockedCount = [...blockedPageUrls].filter(url => !blocked.has(url)).length;
+  const blockedCount = blocked.size + redirectBlockedCount;
+  for (const url of blocked) {
+    if (blockedPageUrls.has(url)) continue;
+    if (blockedPageUrls.size >= MAX_BLOCKED_SAMPLES) break;
+    pages.push({ url, requestedUrl: url, status: 0, state: "blocked", error: "Disallowed by Googlebot robots.txt rules; URL was not requested.", depth: depthByUrl.get(url) ?? null, discoverySource: sourceByUrl.get(url) || "internal-link" });
+    blockedPageUrls.add(url);
+  }
+  const blockedExamplesShown = blockedPageUrls.size;
+  const blockedExamplesTruncated = blockedCount > blockedExamplesShown;
+
+  // A sitemap candidate may already be queued or fetched when a later page links to it.
+  // Apply the best-known source and shortest known homepage depth after discovery completes.
+  for (const page of pages) {
+    const candidateUrl = page.requestedUrl || page.url;
+    if (depthByUrl.has(candidateUrl)) page.depth = depthByUrl.get(candidateUrl);
+    if (sourceByUrl.has(candidateUrl)) page.discoverySource = sourceByUrl.get(candidateUrl);
+  }
 
   const pageByRequested = new Map();
   const pageByFinal = new Map();
@@ -427,13 +446,12 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const warningChecks = allChecks.filter(check => check.status === "warn").length;
   const failedChecks = allChecks.filter(check => check.status === "bad").length;
   const totalChecks = allChecks.length;
-  const healthPenalty = issues.reduce((penalty, issue) => {
-    const weight = issue.severity === "error" ? 20 : issue.severity === "warning" ? 8 : 0;
-    const coverage = crawledPages.length ? issue.affectedPageCount / crawledPages.length : 0;
-    return penalty + weight * coverage;
-  }, 0);
-  const healthScore = crawledPages.length ? Math.max(0, Math.min(100, Math.round(100 - healthPenalty))) : null;
   const discovered = discoveredCandidates.size;
+  const analyzedCount = crawledPages.length;
+  const failedCount = pages.filter(page => page.state === "failed").length;
+  const skippedCount = pages.filter(page => page.state === "skipped").length;
+  const notAttempted = Math.max(0, discovered - analyzedCount - blockedCount - failedCount - skippedCount);
+  const pageLimitReached = fetchedCount >= MAX_PAGES && notAttempted > 0;
   const linkDiscoveredCount = internalLinkCandidates.size;
   const crawledSitemapCount = crawledPages.filter(page => sitemapSet.has(page.requestedUrl || page.url)).length;
   const sitemapNotLinked = sitemapUrls.filter(url => !incoming.has(url) && url !== rootUrl);
@@ -444,22 +462,20 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     summary: {
       discovered, sitemapDiscovered: sitemapUrls.length, linkDiscovered: linkDiscoveredCount,
       crawled: crawledPages.length, analyzed: crawledPages.length,
-      blocked: pages.filter(page => page.state === "blocked").length,
-      failed: pages.filter(page => page.state === "failed").length,
-      skipped: pages.filter(page => page.state === "skipped").length,
+      blocked: blockedCount, blockedExamplesShown, blockedExamplesTruncated, failed: failedCount, skipped: skippedCount, notAttempted, pageLimitReached,
+      sitemapTruncated: sitemap.limits.truncated,
       duplicates: duplicatePages.length, duplicateContent: crawledPages.filter(page => page.duplicateContentOf).length,
       duplicateCanonical: crawledPages.filter(page => page.duplicateCanonicalOf).length,
       duplicateTitles: crawledPages.filter(page => page.duplicateTitleOf).length,
       orphanPages: orphanPages.length, brokenLinks: brokenLinks.length, redirectLinks: redirectLinks.length,
       internalLinks: edgeMap.size, externalLinks: pages.reduce((sum, page) => sum + (page.externalLinkCount || 0), 0), maxDepth, totalChecks, passedChecks, warningChecks, failedChecks,
-      healthScore, healthScoreMethod: "severity-weighted-unique-issue-types-with-affected-page-coverage",
-      limit: MAX_PAGES, truncated: sitemap.limits.truncated || queue.length > 0 || fetchedCount >= MAX_PAGES && pages.length < discovered
+      limit: MAX_PAGES, truncated: sitemap.limits.truncated || pageLimitReached || queue.length > 0
     },
     siteAudit: { totalChecks, passed: passedChecks, warnings: warningChecks, failed: failedChecks, issues },
     robots: { found: robots.found, status: robots.status, rulesChecked: robots.rules.length, policy: "Googlebot" },
     sitemap: {
       discovered: sitemap.totalUrls, crawled: crawledSitemapCount, sourcesChecked: sitemap.sitemapSources.length,
-      sources: sitemap.sitemapSources, errors: sitemap.errors, notLinkedCount: sitemapNotLinked.length, linkedCoveragePercent: sitemapCoverage,
+      sources: sitemap.sitemapSources, errors: sitemap.errors, limits: sitemap.limits, notLinkedCount: sitemapNotLinked.length, linkedCoveragePercent: sitemapCoverage,
       crawlCoveragePercent: sitemap.totalUrls ? Math.round(crawledSitemapCount / sitemap.totalUrls * 100) : null,
       notLinked: sitemapNotLinked.slice(0, 200)
     },
@@ -467,8 +483,8 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       strategy: "homepage-and-internal-links-plus-sitemap",
       orphanPages, brokenLinks: brokenLinks.slice(0, 500), redirectLinks: redirectLinks.slice(0, 500),
       duplicates: duplicatePages.map(page => ({ url: page.url, canonicalOf: page.duplicateCanonicalOf || null, contentOf: page.duplicateContentOf || null, titleOf: page.duplicateTitleOf || null })),
-      crawlDepth: crawledPages.map(page => ({ url: page.url, depth: page.depth, incomingLinks: incoming.get(page.requestedUrl || page.url) || incoming.get(page.url) || 0, outgoingLinks: outgoing.get(page.requestedUrl || page.url) || 0 })),
-      linkGraph: { nodes: crawledPages.map(page => ({ url: page.url, title: page.title || "", depth: page.depth, status: page.status })), edges: [...edgeMap.values()].slice(0, 5000) }
+      crawlDepth: crawledPages.map(page => ({ url: page.requestedUrl || page.url, finalUrl: page.url, depth: page.depth, incomingLinks: incoming.get(page.requestedUrl || page.url) || incoming.get(page.url) || 0, outgoingLinks: outgoing.get(page.requestedUrl || page.url) || 0 })),
+      linkGraph: { nodes: crawledPages.map(page => ({ url: page.requestedUrl || page.url, finalUrl: page.url, title: page.title || "", depth: page.depth, status: page.status, redirects: page.redirects || 0 })), edges: [...edgeMap.values()].slice(0, 5000) }
     },
     pages: pages.map(({ fingerprint, ...page }) => page), errors
   };

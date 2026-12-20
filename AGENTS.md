@@ -123,9 +123,11 @@ Use screenshots the user supplies as visual references when a specific screen ne
 - Do not use or request paid/authenticated browser access for TargetBud.com QA unless the user explicitly changes this instruction.
 
 
-## 11. Site Audit scoring contract
+## 11. Legacy Site Audit scoring contract — not Phase 1
 
-- TargetBud's Site Health score is a first-party, severity-weighted score. Never label it as Semrush's score or a Google ranking metric.
+- These weighted Site Health scoring rules apply only to legacy or future authenticated workspaces, not the public TargetBud.com Phase 1 report.
+- Phase 1 must report measured passed, warning and failed check totals and may show the transparent passed-check ratio. Do not expose a weighted Site Health score in its crawler API or report.
+- For other tools, TargetBud's Site Health score is a first-party, severity-weighted score. Never label it as Semrush's score or a Google ranking metric.
 - Count unique issue types, not duplicate checks from separate API stages. Errors weigh more than warnings; affected-page coverage adjusts issue impact.
 - Informational notices (such as absent pagination hints, optional social tags, recommended text lengths, and hreflang absence where variants are not established) and unavailable measurements (such as PageSpeed not configured) must not reduce Site Health.
 - Keep evidence and affected URL counts attached to issue records. Distinguish sampled checks, crawl limits, unsupported checks, and measured failures.

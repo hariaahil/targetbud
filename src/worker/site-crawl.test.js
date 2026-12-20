@@ -19,7 +19,7 @@ function installSite(t, { sitemap = true } = {}) {
       return new Response("<urlset><url><loc>https://example.com/</loc></url><url><loc>https://example.com/about</loc></url><url><loc>https://example.com/orphan</loc></url><url><loc>https://example.com/private</loc></url></urlset>", { status: 200, headers: { "content-type": "application/xml" } });
     }
     if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
-    if (url.pathname === "/") return html("Home", '<a href="/about">About</a><a href="/broken">Broken</a><a href="/private">Private</a><a href="https://external.example/path">External</a>');
+    if (url.pathname === "/") return html("Home", '<a href="/about"><span>About</span> us</a><a href="/broken">Broken</a><a href="/private">Private</a><a href="https://external.example/path">External</a>');
     if (url.pathname === "/about") return html("About", '<a href="/deep">Deep</a><a href="/">Home</a>');
     if (url.pathname === "/deep") return html("Deep", '<a href="/about">About</a>');
     if (url.pathname === "/orphan") return html("Orphan");
@@ -41,6 +41,7 @@ test("crawl discovers internal links beyond sitemap, builds graph, detects orpha
   assert.equal(result.sitemap.crawlCoveragePercent, 75);
   assert.ok(result.pages.some(page => page.state === "blocked" && page.url.endsWith("/private")));
   assert.equal(result.summary.internalLinks, 6);
+  assert.equal(result.discovery.linkGraph.edges.find(edge => edge.target === "https://example.com/about").anchor, "About us");
   assert.equal(result.pages[0].textContent, undefined);
   assert.equal(result.pages[0].fingerprint, undefined);
   assert.equal(result.pages[0].externalLinkCount, 1);
@@ -154,13 +155,16 @@ test("crawl reports redirect chains and detects redirect loops", async t => {
   const loopPage = result.pages.find(page => page.requestedUrl === "https://example.com/loop");
   assert.equal(oldPage.redirects, 2);
   assert.equal(oldPage.url, "https://example.com/final");
+  const redirectNode = result.discovery.linkGraph.nodes.find(node => node.url === "https://example.com/old");
+  assert.equal(redirectNode.finalUrl, "https://example.com/final");
+  assert.equal(redirectNode.redirects, 2);
   assert.equal(loopPage.state, "failed");
   assert.match(loopPage.error, /Redirect loop detected/);
   assert.equal(result.summary.redirectLinks, 1);
   assert.ok(result.discovery.redirectLinks.some(link => link.target === "https://example.com/old" && link.redirects === 2));
 });
 
-test("site health score uses unique issue severity and affected-page coverage", async t => {
+test("Phase 1 reports measured check totals without a weighted Site Health score", async t => {
   t.mock.method(globalThis, "fetch", async input => {
     const url = new URL(String(input));
     if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
@@ -170,8 +174,10 @@ test("site health score uses unique issue severity and affected-page coverage", 
     throw new Error("Unexpected request: " + url.toString());
   });
   const result = await crawlTargetBud("example.com");
-  assert.equal(result.summary.healthScoreMethod, "severity-weighted-unique-issue-types-with-affected-page-coverage");
-  assert.ok(result.summary.healthScore >= 0 && result.summary.healthScore <= 100);
+  assert.equal(result.summary.totalChecks, result.siteAudit.totalChecks);
+  assert.equal(result.summary.passedChecks + result.summary.warningChecks + result.summary.failedChecks, result.summary.totalChecks);
+  assert.equal("healthScore" in result.summary, false);
+  assert.equal("healthScoreMethod" in result.summary, false);
   assert.ok(result.siteAudit.issues.every(issue => issue.affectedPageCount <= result.summary.crawled));
 });
 
@@ -249,6 +255,9 @@ test("website crawl enforces the 100-page limit and three-request concurrency", 
   assert.equal(result.summary.limit, 100);
   assert.equal(result.summary.discovered, 102);
   assert.equal(result.summary.truncated, true);
+  assert.equal(result.summary.pageLimitReached, true);
+  assert.equal(result.summary.notAttempted, 2);
+  assert.equal(result.summary.sitemapTruncated, false);
   assert.equal(pageRequests, 100);
   assert.ok(maxActive > 1 && maxActive <= 3);
 });
@@ -320,4 +329,78 @@ test("website crawl propagates cancellation during sitemap discovery", async t =
   controller.abort();
   await assert.rejects(pending, /cancelled by the user/i);
   assert.equal(signal.aborted, true);
+});
+
+
+test("sitemap-seeded pages linked by another crawled page receive the internal-link source without inventing homepage depth", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (url.pathname === "/sitemap.xml") return new Response(
+      "<urlset><url><loc>https://example.com/first</loc></url><url><loc>https://example.com/second</loc></url></urlset>",
+      { status: 200, headers: { "content-type": "application/xml" } }
+    );
+    if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/") return html("Home");
+    if (url.pathname === "/first") return html("First", '<a href="/second">Second</a>');
+    if (url.pathname === "/second") return html("Second");
+    throw new Error("Unexpected request: " + url.pathname);
+  });
+  const result = await crawlTargetBud("example.com");
+  const second = result.pages.find(page => page.requestedUrl === "https://example.com/second");
+  assert.equal(second.discoverySource, "internal-link");
+  assert.equal(second.depth, null, "a sitemap-only parent has no known homepage depth");
+  assert.equal(result.summary.linkDiscovered, 1);
+  assert.equal(result.summary.maxDepth, 0);
+});
+
+
+
+
+test("crawl cancellation aborts an active page request", async t => {
+  let upstreamSignal;
+  let markStarted;
+  const started = new Promise(resolve => { markStarted = resolve; });
+  t.mock.method(globalThis, "fetch", async (input, init = {}) => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (["/sitemap.xml", "/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/") return html("Home", '<a href="/slow">Slow page</a>');
+    if (url.pathname === "/slow") {
+      upstreamSignal = init.signal;
+      markStarted();
+      return new Promise((resolve, reject) => {
+        const abort = () => reject(init.signal.reason || new DOMException("Aborted", "AbortError"));
+        if (init.signal.aborted) abort();
+        else init.signal.addEventListener("abort", abort, { once: true });
+      });
+    }
+    throw new Error("Unexpected request: " + url.pathname);
+  });
+  const controller = new AbortController();
+  const pending = crawlTargetBud("example.com", controller.signal);
+  await started;
+  controller.abort();
+  await assert.rejects(pending, /cancelled/i);
+  assert.equal(upstreamSignal.aborted, true);
+});
+
+
+test("blocked sitemap candidates are counted accurately and only a bounded sample is returned", async t => {
+  const locations = Array.from({ length: 150 }, (_, index) => "<url><loc>https://example.com/blocked-" + index + "</loc></url>").join("");
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *\nDisallow: /blocked", { status: 200 });
+    if (url.pathname === "/sitemap.xml") return new Response("<urlset>" + locations + "</urlset>", { status: 200 });
+    if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/") return html("Home");
+    throw new Error("Unexpected request: " + url.pathname);
+  });
+  const result = await crawlTargetBud("example.com");
+  assert.equal(result.summary.blocked, 150);
+  assert.equal(result.summary.blockedExamplesShown, 100);
+  assert.equal(result.summary.blockedExamplesTruncated, true);
+  assert.equal(result.summary.notAttempted, 0);
+  assert.equal(result.pages.filter(page => page.state === "blocked").length, 100);
+  assert.equal(result.summary.truncated, false);
 });
