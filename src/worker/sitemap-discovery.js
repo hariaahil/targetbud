@@ -110,7 +110,9 @@ async function readLimited(response, maxBytes = MAX_XML_BYTES) {
 
 async function fetchText(rawUrl, origin, rules = [], requestSignal, maxBytes = MAX_XML_BYTES) {
   let url = new URL(rawUrl);
-  if (url.origin !== origin) throw new Error("Cross-domain sitemap source is not allowed.");
+  if (url.origin !== origin || url.username || url.password) {
+    throw new Error("Sitemap source must stay on the submitted origin and cannot contain credentials.");
+  }
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const response = await fetch(url.toString(), {
       method: "GET",
@@ -123,7 +125,9 @@ async function fetchText(rawUrl, origin, rules = [], requestSignal, maxBytes = M
       await response.body?.cancel();
       if (!location || hop === MAX_REDIRECTS) throw new Error("Redirect limit exceeded.");
       const next = new URL(location, url);
-      if (next.origin !== origin) throw new Error("Redirect left the submitted domain and was blocked.");
+      if (next.origin !== origin || next.username || next.password || !["http:", "https:"].includes(next.protocol)) {
+        throw new Error("Redirect left the submitted domain or contained credentials and was blocked.");
+      }
       if (!allowedByRobots(next.pathname + next.search, rules)) throw new Error("Redirect target is disallowed by Googlebot robots.txt rules and was not requested.");
       url = next;
       continue;
