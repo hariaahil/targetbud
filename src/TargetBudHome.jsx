@@ -84,7 +84,7 @@ function Home() {
             <input id="tb-domain-input" type="text" inputMode="url" autoComplete="url" placeholder={auditMode === "single" ? "https://example.com/page" : "https://example.com"} value={submittedDomain} onChange={event => setSubmittedDomain(event.target.value)} required />
             <button className="button button-primary" type="submit" disabled={!submittedDomain.trim()}>Search <span>↗</span></button>
           </div>
-          <p className="tb-stage-form-note">{auditMode === "single" ? "Checks only the exact URL entered." : "Discovers sitemap files, starts from the homepage and follows same-origin internal links."} Free to use · No registration required · Public pages only</p>
+          <p className="tb-stage-form-note">{auditMode === "single" ? "Checks only the exact URL entered." : "Discovers sitemap files, starts from the homepage and follows same-origin internal links. Limited to 100 pages per run; external links are recorded but not fetched, and JavaScript-only links may be missed."} Free to use · No registration required · Public pages only</p>
         </form>
       </div>
 
