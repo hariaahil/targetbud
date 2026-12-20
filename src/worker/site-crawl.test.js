@@ -155,6 +155,10 @@ test("crawl reports redirect chains and detects redirect loops", async t => {
   const loopPage = result.pages.find(page => page.requestedUrl === "https://example.com/loop");
   assert.equal(oldPage.redirects, 2);
   assert.equal(oldPage.url, "https://example.com/final");
+  assert.deepEqual(oldPage.redirectChain.map(hop => [hop.status, hop.from, hop.location]), [
+    [301, "https://example.com/old", "/middle"], [302, "https://example.com/middle", "/final"]
+  ]);
+  assert.equal(loopPage.redirectChain.length, 1);
   const redirectNode = result.discovery.linkGraph.nodes.find(node => node.url === "https://example.com/old");
   assert.equal(redirectNode.finalUrl, "https://example.com/final");
   assert.equal(redirectNode.redirects, 2);
