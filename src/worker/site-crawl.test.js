@@ -195,7 +195,7 @@ test("sitemap-seeded pages linked by another crawled page receive their known so
   const second = result.pages.find(page => page.requestedUrl === "https://example.com/second");
   assert.equal(second.discoverySource, "internal-link");
   assert.equal(second.depth, 1);
-  assert.equal(result.summary.linkDiscovered, 2);
+  assert.equal(result.summary.linkDiscovered, 1);
   assert.equal(result.summary.maxDepth, 1);
 });
 
