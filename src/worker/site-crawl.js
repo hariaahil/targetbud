@@ -1,3 +1,4 @@
+import { analyzeHtml } from "./seo-api.js";
 const USER_AGENT = "TargetBudSEOAnalyzer/1.0 (+https://targetbud.com)";
 const MAX_PAGES = 100;
 const CONCURRENCY = 3;
@@ -171,7 +172,12 @@ async function fetchPage(rawUrl, requestSignal, origin) {
       return { url: url.toString(), status: response.status, error: "HTTP " + response.status, redirects };
     }
     const html = await readHtml(response);
-    return { ...inspectPage(html, url.toString(), response.headers, response.status, origin), redirects };
+    const pageAudit = analyzeHtml(html, url.toString(), response.headers, response.status);
+    return {
+      ...inspectPage(html, url.toString(), response.headers, response.status, origin),
+      redirects,
+      audit: pageAudit
+    };
   }
   throw new Error("Unable to retrieve page.");
 }
@@ -256,19 +262,54 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     }
   }
 
+  const crawledPages = pages.filter(page => page.state === "crawled" && page.audit);
+  const allChecks = crawledPages.flatMap(page => page.audit.checks.map(check => ({
+    ...check, url: page.url, pageTitle: page.audit.page.title || page.title || ""
+  })));
+  const issueMap = new Map();
+  for (const check of allChecks) {
+    let issue = issueMap.get(check.issueKey);
+    if (!issue) {
+      issue = { issueKey: check.issueKey, name: check.name, good: 0, warn: 0, bad: 0, affectedUrls: [], examples: [] };
+      issueMap.set(check.issueKey, issue);
+    }
+    issue[check.status] = (issue[check.status] || 0) + 1;
+    if (check.status !== "good") {
+      issue.affectedUrls.push(check.url);
+      if (issue.examples.length < 5) issue.examples.push({ url: check.url, detail: check.detail, status: check.status });
+    }
+  }
+  const issues = [...issueMap.values()].map(issue => ({
+    ...issue,
+    checked: issue.good + issue.warn + issue.bad,
+    affectedPageCount: issue.affectedUrls.length
+  })).sort((a, b) => (b.bad - a.bad) || (b.warn - a.warn) || a.name.localeCompare(b.name));
+  const passedChecks = allChecks.filter(check => check.status === "good").length;
+  const warningChecks = allChecks.filter(check => check.status === "warn").length;
+  const failedChecks = allChecks.filter(check => check.status === "bad").length;
+  const totalChecks = allChecks.length;
+  const analyzedCount = crawledPages.length;
+
   return {
     domain: sitemap.domain,
     origin,
     checkedAt: new Date().toISOString(),
     summary: {
       discovered: candidates.length,
-      crawled: pages.filter(page => page.state === "crawled").length,
+      crawled: crawledPages.length,
+      analyzed: analyzedCount,
       blocked: pages.filter(page => page.state === "blocked").length,
       failed: pages.filter(page => page.state === "failed").length,
       duplicates: pages.filter(page => page.duplicateOf).length,
+      totalChecks,
+      passedChecks,
+      warningChecks,
+      failedChecks,
+      healthScore: totalChecks ? Math.round((passedChecks / totalChecks) * 100) : 0,
       limit: MAX_PAGES,
       truncated: crawlQueue.length > MAX_PAGES
     },
+    siteAudit: { totalChecks, passed: passedChecks, warnings: warningChecks, failed: failedChecks, issues },
     robots: { found: robots.found, status: robots.status, rulesChecked: robots.rules.length, policy: "Googlebot" },
     sitemap: { discovered: sitemap.totalUrls, sourcesChecked: sitemap.sitemapSources.length, sources: sitemap.sitemapSources },
     pages,
