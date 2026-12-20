@@ -178,7 +178,8 @@ function ReportPage() {
   const [pageQuery, setPageQuery] = useState("");
   const [pageFilter, setPageFilter] = useState("all");
   const [pageSort, setPageSort] = useState("priority");
-  const [technicalSeverity, setTechnicalSeverity] = useState("all");\n  const [technicalCategory, setTechnicalCategory] = useState("all");
+  const [technicalSeverity, setTechnicalSeverity] = useState("all");
+  const [technicalCategory, setTechnicalCategory] = useState("all");
   const controllerRef = useRef(null);
 
   useEffect(() => {
