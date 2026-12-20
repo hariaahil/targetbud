@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { trackPageView } from "./src/targetbud-analytics.js";
 import "./targetbud-home.css";
 import "./targetbud-home-completion.css";
@@ -175,10 +175,12 @@ function ReportPage() {
   const [pageQuery, setPageQuery] = useState("");
   const [pageFilter, setPageFilter] = useState("all");
   const [pageSort, setPageSort] = useState("priority");
+  const controllerRef = useRef(null);
 
   useEffect(() => {
     if (!url) { setStatus("error"); setError("No URL was provided. Return to the homepage and start a new audit."); return; }
     const controller = new AbortController();
+    controllerRef.current = controller;
     const run = async () => {
       setStatus("loading");
       setError("");
@@ -195,17 +197,18 @@ function ReportPage() {
         setResult(payload);
         setStatus("complete");
       } catch (err) {
-        if (err.name === "AbortError") return;
+        if (err.name === "AbortError") { setStatus("cancelled"); setError("The audit was cancelled. You can start it again."); return; }
         setError(err.message || "The audit could not be completed. Please try again.");
         setStatus("error");
       }
     };
     run();
-    return () => controller.abort();
+    return () => { controller.abort(); if (controllerRef.current === controller) controllerRef.current = null; };
   }, [mode, url]);
 
   if (!url) return <main className="tb-report-shell"><div className="tb-report-error"><h1>No audit URL provided</h1><p>Start a new audit from the TargetBud homepage.</p><a className="button button-primary" href="/">Run an audit</a></div></main>;
-  if (status === "loading") return <main className="tb-report-shell"><div className="tb-report-topline"><div><span className="tb-stage-eyebrow"><i /> TARGETBUD / {mode === "sitemap" ? "WEBSITE CRAWL" : "PAGE AUDIT"}</span><h1>{mode === "sitemap" ? "Website SEO audit" : "SEO audit report"}</h1><p className="tb-report-url">{url}</p></div><a className="tb-report-new" href="/">＋ New audit</a></div><div className="tb-report-loading"><span className="tb-report-spinner" /><h2>{mode === "sitemap" ? "Crawling your website" : "Analyzing your page"}</h2><p>{mode === "sitemap" ? "Discovering pages through internal links and sitemaps, then checking each accessible page. Larger websites may take a little longer." : "TargetBud is fetching the submitted page and checking its SEO elements."}</p></div></main>;
+  if (status === "loading") return <main className="tb-report-shell"><div className="tb-report-topline"><div><span className="tb-stage-eyebrow"><i /> TARGETBUD / {mode === "sitemap" ? "WEBSITE CRAWL" : "PAGE AUDIT"}</span><h1>{mode === "sitemap" ? "Website SEO audit" : "SEO audit report"}</h1><p className="tb-report-url">{url}</p></div><a className="tb-report-new" href="/">＋ New audit</a></div><div className="tb-report-loading"><span className="tb-report-spinner" /><h2>{mode === "sitemap" ? "Crawling your website" : "Analyzing your page"}</h2><p>{mode === "sitemap" ? "Discovering pages through internal links and sitemaps, then checking each accessible page. Larger websites may take a little longer." : "TargetBud is fetching the submitted page and checking its SEO elements."}</p><button className="tb-report-new" type="button" onClick={() => controllerRef.current?.abort()}>Cancel audit</button></div></main>;
+  if (status === "cancelled") return <main className="tb-report-shell"><div className="tb-report-error"><h1>Audit cancelled</h1><p>{error}</p><a className="button button-primary" href="/">Start another audit</a></div></main>;
   if (status === "error") return <main className="tb-report-shell"><div className="tb-report-topline"><div><span className="tb-stage-eyebrow"><i /> TARGETBUD / AUDIT REPORT</span><h1>Audit could not be completed</h1><p className="tb-report-url">{url}</p></div><a className="tb-report-new" href="/">＋ New audit</a></div><div className="tb-report-error"><h2>We couldn't complete this audit</h2><p>{error}</p><a className="button button-primary" href="/">Try another URL</a></div></main>;
 
   if (mode === "sitemap") {
