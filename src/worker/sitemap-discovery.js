@@ -96,7 +96,8 @@ async function readLimited(response, maxBytes = MAX_XML_BYTES) {
       size += value.byteLength;
       if (size > maxBytes) {
         await reader.cancel();
-        throw new Error(`Response exceeds the ${Math.round(maxBytes / 1024)} KB safety limit.`);
+        const limitLabel = maxBytes >= 1_000_000 ? (maxBytes / 1_000_000) + " MB" : Math.round(maxBytes / 1_000) + " KB";
+        throw new Error(`Response exceeds the ${limitLabel} safety limit.`);
       }
       chunks.push(value);
     }
