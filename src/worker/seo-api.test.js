@@ -141,3 +141,17 @@ test("sitemap discovery API rejects private targets before outbound fetch", asyn
   assert.equal(response.status, 400);
   assert.equal(called, false);
 });
+
+
+test("single-page API rejects local and private hosts with trailing DNS dots", async t => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => { calls++; return new Response(""); });
+  for (const url of ["http://localhost./", "https://127.0.0.1./"]) {
+    const response = await handleSeoApi(new Request("https://targetbud.com/api/analyze", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ url })
+    }), env());
+    assert.equal(response.status, 400);
+  }
+  assert.equal(calls, 0);
+});
