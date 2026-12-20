@@ -25,8 +25,8 @@ test("site crawl API follows same-origin internal links discovered from the home
     if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200, headers: { "content-type": "text/plain" } });
     if (url.pathname === "/sitemap.xml") return new Response("<urlset><url><loc>https://example.com/about</loc></url></urlset>", { status: 200, headers: { "content-type": "application/xml" } });
     if (url.pathname === "/sitemap_index.xml" || url.pathname === "/sitemap-index.xml") return new Response("missing", { status: 404 });
-    if (url.pathname === "/") return new Response(`<html><head><title>Home</title></head><body><a href="/about">About</a></body></html>`, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
-    if (url.pathname === "/about") return new Response(`<html><head><title>About Example</title></head><body>About</body></html>`, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+    if (url.pathname === "/") return new Response('<html><head><title>Home</title></head><body><a href="/about">About</a></body></html>', { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+    if (url.pathname === "/about") return new Response('<html><head><title>About Example</title></head><body>About</body></html>', { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
     throw new Error("Unexpected request: " + url.toString());
   });
   const response = await handleSeoApi(new Request("https://targetbud.com/api/site-crawl", {
