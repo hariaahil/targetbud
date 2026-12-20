@@ -7,6 +7,75 @@ const SEO_HOSTS = new Set(["seo.targetbud.com", "insights.targetbud.com"]);
 const SITEFORGE_HOSTS = new Set(["site.targetbud.com", "siteforge.targetbud.com"]);
 const WORKERS_DEV_HOST = "targetbud1.thari6262.workers.dev";
 
+const PUBLIC_PAGE_META = {
+  "/": {
+    title: "Free Website SEO Audit Tool | TargetBud",
+    description: "Run a free website SEO audit with TargetBud. Check page titles, meta descriptions, headings, canonical tags, robots directives and more."
+  },
+  "/about": {
+    title: "About TargetBud | Free Website SEO Audit",
+    description: "Learn about TargetBud, a free website SEO audit tool for checking technical and on-page SEO issues."
+  },
+  "/contact": {
+    title: "Contact TargetBud | Support and Feedback",
+    description: "Contact TargetBud with questions, feedback or suggestions about the free website SEO audit tool."
+  },
+  "/privacy-policy": {
+    title: "Privacy Policy | TargetBud",
+    description: "Read the TargetBud privacy policy and learn how information is handled when you visit the website or use its tools."
+  },
+  "/terms": {
+    title: "Terms of Service | TargetBud",
+    description: "Read the terms for using TargetBud's free website SEO audit tools and services."
+  },
+  "/disclaimer": {
+    title: "Disclaimer | TargetBud",
+    description: "Understand the limitations of TargetBud SEO audit scores, recommendations and third-party data."
+  },
+  "/cookie-policy": {
+    title: "Cookie Policy | TargetBud",
+    description: "Learn how TargetBud uses essential, analytics and advertising cookies and how to manage your choices."
+  }
+};
+
+const PUBLIC_PAGE_LINKS = [
+  ["/", "Home"],
+  ["/about", "About"],
+  ["/contact", "Contact"],
+  ["/privacy-policy", "Privacy Policy"],
+  ["/terms", "Terms"]
+];
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+function addPublicPageSeo(html, pathname) {
+  const meta = PUBLIC_PAGE_META[pathname];
+  if (!meta || !/<head\b/i.test(html)) return html;
+
+  const title = escapeHtml(meta.title);
+  const description = escapeHtml(meta.description);
+  const canonical = `https://targetbud.com${pathname === "/" ? "/" : pathname}`;
+  let output = html
+    .replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, `<title>${title}</title>`)
+    .replace(/<meta\s+name=["']description["'][^>]*>/i, `<meta name="description" content="${description}" />`)
+    .replace(/<link\s+rel=["']canonical["'][^>]*>/i, `<link rel="canonical" href="${canonical}" />`)
+    .replace(/<meta\s+property=["']og:title["'][^>]*>/i, `<meta property="og:title" content="${title}" />`)
+    .replace(/<meta\s+property=["']og:description["'][^>]*>/i, `<meta property="og:description" content="${description}" />`)
+    .replace(/<meta\s+name=["']twitter:title["'][^>]*>/i, `<meta name="twitter:title" content="${title}" />`)
+    .replace(/<meta\s+name=["']twitter:description["'][^>]*>/i, `<meta name="twitter:description" content="${description}" />`);
+
+  const crawlableLinks = PUBLIC_PAGE_LINKS
+    .map(([href, label]) => `<a href="${href}">${label}</a>`)
+    .join(" ");
+  const noscriptNav = `<noscript><nav aria-label="TargetBud pages">${crawlableLinks}</nav></noscript>`;
+  return output.replace(/<body\b[^>]*>/i, (bodyTag) => bodyTag + noscriptNav);
+}
+
+
 function isAllowedHost(hostname, env = {}) {
   return hostname === MAIN_HOST || hostname === "www.targetbud.com" ||
     SEO_HOSTS.has(hostname) || SITEFORGE_HOSTS.has(hostname) ||
@@ -136,6 +205,24 @@ export default {
     headers.set("x-content-type-options", "nosniff");
     headers.set("referrer-policy", "strict-origin-when-cross-origin");
     if (isDocumentNavigation(request)) headers.set("cache-control", "no-cache");
+    if (
+      request.method === "GET" &&
+      response.status === 200 &&
+      (hostname === MAIN_HOST || hostname === "www.targetbud.com") &&
+      (headers.get("content-type") || "").includes("text/html")
+    ) {
+      const html = await response.text();
+      const transformedHeaders = new Headers(headers);
+      // The transformed HTML has a different byte length and representation.
+      transformedHeaders.delete("content-length");
+      transformedHeaders.delete("content-encoding");
+      transformedHeaders.delete("etag");
+      return new Response(addPublicPageSeo(html, url.pathname), {
+        status: response.status,
+        statusText: response.statusText,
+        headers: transformedHeaders
+      });
+    }
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,
