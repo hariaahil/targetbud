@@ -88,3 +88,22 @@ test("flags case and trailing-slash URL variants without collapsing query values
   assert.ok(result.findings.some(item=>item.issueKey==="url_path_variants" && item.heuristic));
   assert.equal(result.findings.filter(item=>item.issueKey==="url_path_variants").length, 1);
 });
+
+test("reports canonical targets outside the bounded crawl as unverified, not broken", () => {
+  const pages=[{url:"https://example.com/a",requestedUrl:"https://example.com/a",state:"crawled",status:200,canonical:"https://example.com/preferred",canonicalSameOrigin:true,audit:{page:{}}}];
+  const result=buildAdvancedTechnicalFindings(pages,{nodes:[{url:"https://example.com/a",state:"crawled",depth:0}],edges:[]},{});
+  assert.ok(result.findings.some(item=>item.issueKey==="canonical_target_not_crawled" && item.severity==="informational"));
+  assert.equal(result.findings.some(item=>item.issueKey==="canonical_broken_target"),false);
+});
+
+test("returns incoming/outgoing and anchor distribution metrics", () => {
+  const graph={nodes:[{url:"https://example.com/",state:"crawled",depth:0},{url:"https://example.com/about",state:"crawled",depth:1}],edges:[
+    {source:"https://example.com/",target:"https://example.com/about",status:"ok",anchor:"About"},
+    {source:"https://example.com/",target:"https://example.com/about",status:"ok",anchor:"Company",nofollow:true}
+  ]};
+  const result=buildAdvancedTechnicalFindings([],graph,{});
+  const about=result.linkMetrics.find(item=>item.url==="https://example.com/about");
+  assert.equal(about.incomingLinks,2);
+  assert.equal(about.uniqueAnchorTexts,2);
+  assert.equal(about.nofollowIncoming,1);
+});
