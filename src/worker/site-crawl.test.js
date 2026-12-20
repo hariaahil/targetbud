@@ -384,3 +384,23 @@ test("crawl cancellation aborts an active page request", async t => {
   await assert.rejects(pending, /cancelled/i);
   assert.equal(upstreamSignal.aborted, true);
 });
+
+
+test("blocked sitemap candidates are counted accurately and only a bounded sample is returned", async t => {
+  const locations = Array.from({ length: 150 }, (_, index) => "<url><loc>https://example.com/blocked-" + index + "</loc></url>").join("");
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *\nDisallow: /blocked", { status: 200 });
+    if (url.pathname === "/sitemap.xml") return new Response("<urlset>" + locations + "</urlset>", { status: 200 });
+    if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/") return html("Home");
+    throw new Error("Unexpected request: " + url.pathname);
+  });
+  const result = await crawlTargetBud("example.com");
+  assert.equal(result.summary.blocked, 150);
+  assert.equal(result.summary.blockedExamplesShown, 100);
+  assert.equal(result.summary.blockedExamplesTruncated, true);
+  assert.equal(result.summary.notAttempted, 0);
+  assert.equal(result.pages.filter(page => page.state === "blocked").length, 100);
+  assert.equal(result.summary.truncated, false);
+});
