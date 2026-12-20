@@ -42,6 +42,16 @@ test("crawl uses only URLs from nested same-origin sitemaps and skips Googlebot-
   assert.equal(requests.some(url => url.includes("outside.example")), false);
   assert.equal(requests.some(url => new URL(url).pathname === "/"), false);
   assert.equal(result.robots.policy, "Googlebot");
+  assert.equal(result.summary.analyzed, 3);
+  assert.equal(result.summary.totalChecks, 36);
+  assert.equal(result.siteAudit.totalChecks, 36);
+  assert.equal(result.siteAudit.issues.length, 12);
+  assert.ok(result.summary.passedChecks + result.summary.warningChecks + result.summary.failedChecks === 36);
+  for (const page of result.pages.filter(item => item.state === "crawled")) {
+    assert.equal(page.audit.checks.length, 12);
+    assert.equal(page.audit.page.title, "About Example");
+    assert.equal(page.audit.checks[0].issueKey, "http_status");
+  }
 });
 
 test("crawl rejects a domain when no valid sitemap URLs are discovered", async t => {
