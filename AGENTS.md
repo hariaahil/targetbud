@@ -170,3 +170,13 @@ The connected **TargetBud Browser MCP** is an approved, available project tool. 
 - Search opens `/report` with the selected mode and entered URL. The report page owns input validation, audit execution, loading/error states, and all single-page or sitemap report output.
 - Support direct loading and refresh of report URLs using query parameters; sitemap mode uses the site-crawl API and single-page mode uses the page analyzer API.
 
+
+## 13C. Report page UX and responsive design
+
+- Treat `/report` as the complete customer-facing audit experience for both single-page and sitemap modes.
+- Design desktop and mobile together. Mobile reports must avoid horizontal page scrolling, keep controls touch-friendly, and present tables/lists as readable stacked content.
+- Lead with a clear overview, explain the meaning of each status in plain language, and prioritize errors before warnings and passed checks.
+- Provide report-section navigation and searchable/filterable page results for sitemap crawls.
+- Keep technical evidence available without overwhelming beginners; use expandable details for affected URLs and per-page checks.
+- Use only actual crawler response data. Do not fabricate health scores, issue counts, recommendations, page metrics, or performance measurements.
+- Preserve existing audit APIs, crawler limits, cancellation behavior, and accurate crawl coverage disclosures while improving presentation.
