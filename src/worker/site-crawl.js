@@ -6,6 +6,7 @@ const MAX_PAGES = 100;
 const MAX_BLOCKED_SAMPLES = 100;
 const MAX_LINKS_PER_PAGE = 500;
 const MAX_GRAPH_EDGES = 5000;
+const MAX_GRAPH_NODES = 5000;
 const MAX_BROKEN_LINK_EXAMPLES = 500;
 const MAX_REDIRECT_LINK_EXAMPLES = 500;
 const MAX_SITEMAP_NOT_LINKED_EXAMPLES = 200;
@@ -467,7 +468,20 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const redirectLinkExamplesTruncated = redirectLinks.length > MAX_REDIRECT_LINK_EXAMPLES;
   const sitemapNotLinkedExamplesTruncated = sitemapNotLinked.length > MAX_SITEMAP_NOT_LINKED_EXAMPLES;
   const graphEdges = [...edgeMap.values()];
+  const graphNodes = [...discoveredCandidates].slice(0, MAX_GRAPH_NODES).map(url => {
+    const page = pageByRequested.get(url) || pageByFinal.get(url);
+    return {
+      url, finalUrl: page?.url || null, title: page?.title || "",
+      depth: depthByUrl.get(url) ?? null,
+      status: page?.status ?? (blocked.has(url) ? 0 : null),
+      state: page?.state || (blocked.has(url) ? "blocked" : "not-crawled"),
+      discoverySource: sourceByUrl.get(url) || (url === rootUrl ? "homepage" : "sitemap"),
+      redirects: page?.redirects || 0
+    };
+  });
   const graphEdgesTruncated = graphEdges.length > MAX_GRAPH_EDGES;
+  const graphNodesTruncated = discoveredCandidates.size > MAX_GRAPH_NODES;
+  const graphTruncated = graphEdgesTruncated || graphNodesTruncated;
   const truncated = pageLimitReached || sitemapDiscoveryTruncated || linkDiscoveryTruncated || notAttempted > 0;
   const linkDiscoveredCount = internalLinkCandidates.size;
   const crawledSitemapCount = crawledPages.filter(page => sitemapSet.has(page.requestedUrl || page.url)).length;
@@ -481,7 +495,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       crawled: crawledPages.length, analyzed: crawledPages.length,
       blocked: blockedCount, blockedExamplesShown, blockedExamplesTruncated, failed: failedCount, skipped: skippedCount, notAttempted, pageLimitReached,
       sitemapDiscoveryTruncated, linkDiscoveryTruncated, linkDiscoveryTruncatedPages,
-      maxLinksPerPage: MAX_LINKS_PER_PAGE, maxGraphEdges: MAX_GRAPH_EDGES, maxConcurrency: CONCURRENCY,
+      maxLinksPerPage: MAX_LINKS_PER_PAGE, maxGraphEdges: MAX_GRAPH_EDGES, maxGraphNodes: MAX_GRAPH_NODES, linkGraphTruncated: graphTruncated, maxConcurrency: CONCURRENCY,
       maxHtmlBytes: MAX_HTML_BYTES, requestTimeoutMs: TIMEOUT_MS, maxRedirects: MAX_REDIRECTS,
       brokenLinkExamplesTruncated, redirectLinkExamplesTruncated, sitemapNotLinkedExamplesTruncated,
       duplicates: duplicatePages.length, duplicateContent: crawledPages.filter(page => page.duplicateContentOf).length,
@@ -506,8 +520,9 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       orphanPages, brokenLinks: brokenLinks.slice(0, MAX_BROKEN_LINK_EXAMPLES), brokenLinkExamplesTruncated,
       redirectLinks: redirectLinks.slice(0, MAX_REDIRECT_LINK_EXAMPLES), redirectLinkExamplesTruncated,
       duplicates: duplicatePages.map(page => ({ url: page.url, canonicalOf: page.duplicateCanonicalOf || null, contentOf: page.duplicateContentOf || null, titleOf: page.duplicateTitleOf || null })),
-      crawlDepth: crawledPages.map(page => ({ url: page.requestedUrl || page.url, finalUrl: page.url, depth: page.depth, incomingLinks: incoming.get(page.requestedUrl || page.url) || incoming.get(page.url) || 0, outgoingLinks: outgoing.get(page.requestedUrl || page.url) || 0 })),
-      linkGraph: { nodes: crawledPages.map(page => ({ url: page.requestedUrl || page.url, finalUrl: page.url, title: page.title || "", depth: page.depth, status: page.status, redirects: page.redirects || 0 })), edges: graphEdges.slice(0, MAX_GRAPH_EDGES), totalEdges: graphEdges.length, edgeLimit: MAX_GRAPH_EDGES, truncated: graphEdgesTruncated }
+      crawlDepth: graphNodes.map(node => ({ ...node, incomingLinks: incoming.get(node.url) || 0, outgoingLinks: outgoing.get(node.url) || 0 })),
+      crawlDepthTotal: discoveredCandidates.size, crawlDepthTruncated: graphNodesTruncated,
+      linkGraph: { nodes: graphNodes, totalNodes: discoveredCandidates.size, nodeLimit: MAX_GRAPH_NODES, nodesTruncated: graphNodesTruncated, edges: graphEdges.slice(0, MAX_GRAPH_EDGES), totalEdges: graphEdges.length, edgeLimit: MAX_GRAPH_EDGES, edgesTruncated: graphEdgesTruncated, truncated: graphTruncated }
     },
     pages: pages.map(({ fingerprint, ...page }) => page), errors
   };
