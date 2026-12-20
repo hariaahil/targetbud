@@ -23,10 +23,17 @@ test("homepage exposes only the Stage 1 audit navigation", () => {
   assert.doesNotMatch(component, /Open SiteForge|Browser MCP|Keyword Research|Backlink Explorer|Rank Tracking|Coming soon/);
 });
 
-test("homepage preserves the public page analyzer and describes its scope accurately", () => {
+test("homepage offers two crawl modes above one shared search input", () => {
+  assert.match(component, /name="audit-mode" value="single"/);
+  assert.match(component, /name="audit-mode" value="sitemap"/);
+  assert.match(component, /Crawl Single Page/);
+  assert.match(component, /Crawl Sitemap/);
+  assert.match(component, /onSubmit={handleSearch}/);
   assert.match(component, /fetch\("\/api\/analyze"/);
-  assert.match(component, /The current homepage tool checks the URL you submit/);
-  assert.match(component, /does not claim that every page/);
+  assert.match(component, /fetch\("\/api\/site-crawl"/);
+  assert.match(component, /Checks only the exact URL entered/);
+  assert.match(component, /audits their listed pages only/);
+  assert.doesNotMatch(component, /Preview sitemap URLs|Crawl sitemap URLs/);
 });
 
 test("footer retains compact legal and contact navigation", () => {
@@ -40,8 +47,8 @@ test("homepage includes responsive and reduced-motion styling", async () => {
   assert.match(css, /max-width:650px/);
   assert.match(css, /prefers-reduced-motion/);
   assert.match(css, /:focus-visible/);
+  assert.match(css, /tb-audit-mode-picker/);
 });
-
 
 test("audit opens a dedicated report route and renders visual detailed findings", () => {
   assert.match(component, /window\.open\("\/report\?reportId=/);
