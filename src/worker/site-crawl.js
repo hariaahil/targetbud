@@ -1,4 +1,4 @@
-import { analyzeHtml } from "./seo-api.js";
+import { analyzeHtml } from "./page-analyzer.js";
 const USER_AGENT = "TargetBudSEOAnalyzer/1.0 (+https://targetbud.com)";
 const MAX_PAGES = 100;
 const CONCURRENCY = 3;
