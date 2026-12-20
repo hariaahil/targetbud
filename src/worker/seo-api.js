@@ -357,7 +357,7 @@ export async function handleSeoApi(request, env, ctx) {
       return json(result);
     }
     if (url.pathname === "/api/site-crawl") {
-      const result = await crawlTargetBud(body?.url || "https://targetbud.com", request.signal);
+      const result = await crawlTargetBud(body?.domain ?? body?.url, request.signal);
       return json(result);
     }
     if (url.pathname === "/api/analyze") {
