@@ -79,3 +79,21 @@ test("crawl never follows a sitemap URL or redirect to another origin", async t 
   await assert.rejects(() => crawlTargetBud("example.com"), /No valid same-domain URLs/);
   assert.equal(requestedOffOrigin, false);
 });
+
+test("HTML 404 sitemap URLs still receive a page audit with a failed HTTP status check", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("Sitemap: https://example.com/sitemap.xml", { status: 200 });
+    if (url.pathname === "/sitemap.xml") return new Response("<urlset><url><loc>https://example.com/missing</loc></url></urlset>", { status: 200 });
+    if (url.pathname === "/sitemap_index.xml" || url.pathname === "/sitemap-index.xml") return new Response("missing", { status: 404 });
+    if (url.pathname === "/missing") return new Response("<html><head><title>Not found</title></head><body>Missing</body></html>", {
+      status: 404, headers: { "content-type": "text/html; charset=utf-8" }
+    });
+    throw new Error("Unexpected request: " + url.toString());
+  });
+  const result = await crawlTargetBud("example.com");
+  assert.equal(result.summary.analyzed, 1);
+  assert.equal(result.summary.failed, 0);
+  assert.equal(result.pages[0].audit.page.status, 404);
+  assert.equal(result.pages[0].audit.checks[0].status, "bad");
+});
