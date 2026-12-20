@@ -112,7 +112,7 @@ function Home() {
       const response = await fetch("/api/site-crawl", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url: "https://targetbud.com/" }),
+        body: JSON.stringify({ domain: submittedDomain.trim() }),
         signal: controller.signal
       });
       const payload = await response.json().catch(() => ({}));
@@ -150,13 +150,13 @@ function Home() {
         <form className="tb-domain-analyze" id="analyze" onSubmit={handleAnalyze} aria-busy={isAnalyzing}>
           <label htmlFor="tb-domain-input">Enter a website URL</label>
           <div className="tb-domain-analyze-row">
-            <input id="tb-domain-input" type="text" inputMode="url" autoComplete="url" placeholder="https://example.com" value={submittedDomain} onChange={event => { setSubmittedDomain(event.target.value); setAnalysisError(""); setAnalysisResult(null); }} required />
+            <input id="tb-domain-input" type="text" inputMode="url" autoComplete="url" placeholder="https://example.com" value={submittedDomain} onChange={event => { setSubmittedDomain(event.target.value); setAnalysisError(""); setAnalysisResult(null); setSitemapResult(null); setCrawlResult(null); }} required />
             <button className="button button-primary" type="submit" disabled={isAnalyzing}>{isAnalyzing ? "Checking…" : "Run free audit"} <span>↗</span></button>
           </div>
-          <p className="tb-stage-form-note">Free to use · No registration required · Public pages only</p>
+          <p className="tb-stage-form-note">Free to use · No registration required · Public pages only · Sitemap mode crawls sitemap URLs only</p>
           <button className="tb-sitemap-button" type="button" onClick={handleSitemapDiscovery} disabled={!submittedDomain.trim() || isDiscoveringSitemap}>{isDiscoveringSitemap ? "Discovering sitemap…" : "Discover sitemap URLs"}</button>
-          <button className="tb-sitemap-button" type="button" onClick={handleSiteCrawl} disabled={isCrawling}>{isCrawling ? "Crawling targetbud.com…" : "Run full-site crawl (targetbud.com)"}</button>
-          {isCrawling && <div className="tb-analysis-status" role="status">Crawling up to 100 pages with three concurrent requests. You can cancel this run. <button type="button" onClick={() => crawlController?.abort()}>Cancel crawl</button></div>}
+          <button className="tb-sitemap-button" type="button" onClick={handleSiteCrawl} disabled={!submittedDomain.trim() || isCrawling}>{isCrawling ? "Crawling sitemap URLs…" : "Crawl sitemap URLs"}</button>
+          {isCrawling && <div className="tb-analysis-status" role="status">Crawling only URLs listed in the discovered sitemap files that Googlebot robots.txt rules allow. Links found on pages are not followed. You can cancel this run. <button type="button" onClick={() => crawlController?.abort()}>Cancel crawl</button></div>}
           {crawlError && <div className="tb-analysis-error" role="alert">{crawlError}</div>}
           {crawlResult && <section className="tb-sitemap-results" aria-live="polite">
             <div className="tb-sitemap-results-heading"><div><span className="section-kicker">ON-DEMAND SITE CRAWL</span><h2>{crawlResult.summary.crawled} pages crawled</h2><p>{crawlResult.domain} · {crawlResult.summary.discovered} URLs discovered</p></div><span className="tb-sitemap-count">{crawlResult.summary.truncated ? "Page limit reached" : "Crawl complete"}</span></div>
