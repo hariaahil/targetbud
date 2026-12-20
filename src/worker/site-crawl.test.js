@@ -257,7 +257,7 @@ test("website crawl enforces the 100-page limit and three-request concurrency", 
   assert.equal(result.summary.truncated, true);
   assert.equal(result.summary.pageLimitReached, true);
   assert.equal(result.summary.notAttempted, 2);
-  assert.equal(result.summary.sitemapTruncated, false);
+  assert.equal(result.summary.sitemapDiscoveryTruncated, false);
   assert.equal(pageRequests, 100);
   assert.ok(maxActive > 1 && maxActive <= 3);
 });
