@@ -161,7 +161,7 @@ function inspectPage(html, finalUrl, headers, status, origin) {
 
 async function contentFingerprint(text) {
   const normalized = String(text || "").toLowerCase().replace(/\s+/g, " ").trim();
-  if (normalized.length < 250 || normalized.split(/\s+/).length < 40) return "";
+  if (!normalized) return "";
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalized));
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
