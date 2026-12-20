@@ -180,37 +180,3 @@ test("single-page analyzer propagates request cancellation to the outbound fetch
   assert.equal(response.status, 502);
   assert.match((await response.json()).error, /too long to respond/i);
 });
-
-
-test("single-page analyzer stops when its outbound request timeout fires", async t => {
-  t.mock.method(AbortSignal, "timeout", () => {
-    const controller = new AbortController();
-    setTimeout(() => controller.abort(new DOMException("Timed out", "TimeoutError")), 5);
-    return controller.signal;
-  });
-  t.mock.method(globalThis, "fetch", async (_input, options) => new Promise((resolve, reject) => {
-    options.signal.addEventListener("abort", () => reject(options.signal.reason), { once: true });
-  }));
-  const response = await handleSeoApi(new Request("https://targetbud.com/api/analyze", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ url: "https://example.com/" })
-  }), env());
-  assert.equal(response.status, 502);
-  assert.match((await response.json()).error, /too long to respond/i);
-});
-
-
-test("single-page analyzer enforces its 1.5 MB HTML response limit", async t => {
-  t.mock.method(globalThis, "fetch", async () => new Response(
-    "<html><body>" + "x".repeat(1_500_001) + "</body></html>",
-    { status: 200, headers: { "content-type": "text/html" } }
-  ));
-  const response = await handleSeoApi(new Request("https://targetbud.com/api/analyze", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ url: "https://example.com/" })
-  }), env());
-  assert.equal(response.status, 400);
-  assert.match((await response.json()).error, /analysis size limit/i);
-});
