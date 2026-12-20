@@ -17,7 +17,7 @@ test("reports page indexability, canonical, structured data and hreflang evidenc
   assert.ok(keys.includes("redirect_chain"));
   assert.ok(keys.includes("jsonld_syntax"));
   assert.ok(keys.includes("hreflang_syntax"));
-  assert.equal(result.bySeverity.high, 2);
+  assert.equal(result.bySeverity.high, 3);
 });
 
 test("reports broken and redirecting internal edges with actionable evidence", () => {
