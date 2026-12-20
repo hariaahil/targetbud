@@ -3,6 +3,7 @@ import { discoverSitemap } from "./sitemap-discovery.js";
 
 const USER_AGENT = "TargetBudSEOAnalyzer/1.0 (+https://targetbud.com)";
 const MAX_PAGES = 100;
+const MAX_BLOCKED_SAMPLES = 100;
 const MAX_LINKS_PER_PAGE = 500;
 const CONCURRENCY = 3;
 const MAX_HTML_BYTES = 1_000_000;
@@ -337,7 +338,17 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     }
   }
 
-  for (const url of blocked) pages.push({ url, requestedUrl: url, status: 0, state: "blocked", error: "Disallowed by Googlebot robots.txt rules; URL was not requested.", depth: depthByUrl.get(url) ?? null, discoverySource: sourceByUrl.get(url) || "internal-link" });
+  const blockedPageUrls = new Set(pages.filter(page => page.state === "blocked").map(page => page.requestedUrl || page.url));
+  const redirectBlockedCount = [...blockedPageUrls].filter(url => !blocked.has(url)).length;
+  const blockedCount = blocked.size + redirectBlockedCount;
+  for (const url of blocked) {
+    if (blockedPageUrls.has(url)) continue;
+    if (blockedPageUrls.size >= MAX_BLOCKED_SAMPLES) break;
+    pages.push({ url, requestedUrl: url, status: 0, state: "blocked", error: "Disallowed by Googlebot robots.txt rules; URL was not requested.", depth: depthByUrl.get(url) ?? null, discoverySource: sourceByUrl.get(url) || "internal-link" });
+    blockedPageUrls.add(url);
+  }
+  const blockedExamplesShown = blockedPageUrls.size;
+  const blockedExamplesTruncated = blockedCount > blockedExamplesShown;
 
   // A sitemap candidate may already be queued or fetched when a later page links to it.
   // Apply the best-known source and shortest known homepage depth after discovery completes.
@@ -437,7 +448,6 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const totalChecks = allChecks.length;
   const discovered = discoveredCandidates.size;
   const analyzedCount = crawledPages.length;
-  const blockedCount = pages.filter(page => page.state === "blocked").length;
   const failedCount = pages.filter(page => page.state === "failed").length;
   const skippedCount = pages.filter(page => page.state === "skipped").length;
   const notAttempted = Math.max(0, discovered - analyzedCount - blockedCount - failedCount - skippedCount);
@@ -452,7 +462,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     summary: {
       discovered, sitemapDiscovered: sitemapUrls.length, linkDiscovered: linkDiscoveredCount,
       crawled: crawledPages.length, analyzed: crawledPages.length,
-      blocked: blockedCount, failed: failedCount, skipped: skippedCount, notAttempted, pageLimitReached,
+      blocked: blockedCount, blockedExamplesShown, blockedExamplesTruncated, failed: failedCount, skipped: skippedCount, notAttempted, pageLimitReached,
       sitemapTruncated: sitemap.limits.truncated,
       duplicates: duplicatePages.length, duplicateContent: crawledPages.filter(page => page.duplicateContentOf).length,
       duplicateCanonical: crawledPages.filter(page => page.duplicateCanonicalOf).length,
