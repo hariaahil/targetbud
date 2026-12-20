@@ -436,6 +436,12 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const failedChecks = allChecks.filter(check => check.status === "bad").length;
   const totalChecks = allChecks.length;
   const discovered = discoveredCandidates.size;
+  const analyzedCount = crawledPages.length;
+  const blockedCount = pages.filter(page => page.state === "blocked").length;
+  const failedCount = pages.filter(page => page.state === "failed").length;
+  const skippedCount = pages.filter(page => page.state === "skipped").length;
+  const notAttempted = Math.max(0, discovered - analyzedCount - blockedCount - failedCount - skippedCount);
+  const pageLimitReached = fetchedCount >= MAX_PAGES && notAttempted > 0;
   const linkDiscoveredCount = internalLinkCandidates.size;
   const crawledSitemapCount = crawledPages.filter(page => sitemapSet.has(page.requestedUrl || page.url)).length;
   const sitemapNotLinked = sitemapUrls.filter(url => !incoming.has(url) && url !== rootUrl);
@@ -446,21 +452,20 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     summary: {
       discovered, sitemapDiscovered: sitemapUrls.length, linkDiscovered: linkDiscoveredCount,
       crawled: crawledPages.length, analyzed: crawledPages.length,
-      blocked: pages.filter(page => page.state === "blocked").length,
-      failed: pages.filter(page => page.state === "failed").length,
-      skipped: pages.filter(page => page.state === "skipped").length,
+      blocked: blockedCount, failed: failedCount, skipped: skippedCount, notAttempted, pageLimitReached,
+      sitemapTruncated: sitemap.limits.truncated,
       duplicates: duplicatePages.length, duplicateContent: crawledPages.filter(page => page.duplicateContentOf).length,
       duplicateCanonical: crawledPages.filter(page => page.duplicateCanonicalOf).length,
       duplicateTitles: crawledPages.filter(page => page.duplicateTitleOf).length,
       orphanPages: orphanPages.length, brokenLinks: brokenLinks.length, redirectLinks: redirectLinks.length,
       internalLinks: edgeMap.size, externalLinks: pages.reduce((sum, page) => sum + (page.externalLinkCount || 0), 0), maxDepth, totalChecks, passedChecks, warningChecks, failedChecks,
-      limit: MAX_PAGES, truncated: sitemap.limits.truncated || queue.length > 0 || fetchedCount >= MAX_PAGES && pages.length < discovered
+      limit: MAX_PAGES, truncated: sitemap.limits.truncated || pageLimitReached || queue.length > 0
     },
     siteAudit: { totalChecks, passed: passedChecks, warnings: warningChecks, failed: failedChecks, issues },
     robots: { found: robots.found, status: robots.status, rulesChecked: robots.rules.length, policy: "Googlebot" },
     sitemap: {
       discovered: sitemap.totalUrls, crawled: crawledSitemapCount, sourcesChecked: sitemap.sitemapSources.length,
-      sources: sitemap.sitemapSources, errors: sitemap.errors, notLinkedCount: sitemapNotLinked.length, linkedCoveragePercent: sitemapCoverage,
+      sources: sitemap.sitemapSources, errors: sitemap.errors, limits: sitemap.limits, notLinkedCount: sitemapNotLinked.length, linkedCoveragePercent: sitemapCoverage,
       crawlCoveragePercent: sitemap.totalUrls ? Math.round(crawledSitemapCount / sitemap.totalUrls * 100) : null,
       notLinked: sitemapNotLinked.slice(0, 200)
     },
