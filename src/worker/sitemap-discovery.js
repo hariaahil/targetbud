@@ -189,6 +189,7 @@ export async function discoverSitemap(rawDomain, requestSignal) {
       robots.sitemapDirectives = [...robotsText.matchAll(/^\s*Sitemap\s*:\s*(\S+)/gim)].map(match => match[1]);
     } else if (result.status !== 404) errors.push({ source: robotsUrl, message: "robots.txt returned HTTP " + result.status + "." });
   } catch (error) {
+    if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user.");
     errors.push({ source: robotsUrl, message: error.message || "Could not retrieve robots.txt." });
   }
 
@@ -246,6 +247,7 @@ export async function discoverSitemap(rawDomain, requestSignal) {
       documents.push({ url: response.url, status: response.status, type: parsed.type, discoveredUrls: added, invalidLocations: parsed.invalidCount });
       if (parsed.invalidCount) errors.push({ source: response.url, message: parsed.invalidCount + " sitemap location(s) were invalid or outside the submitted domain." });
     } catch (error) {
+      if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user.");
       const blocked = /disallowed by Googlebot/i.test(error.message || "");
       documents.push({ url: sitemapUrl, status: 0, type: blocked ? "blocked" : "error", discoveredUrls: 0, invalidLocations: 0 });
       errors.push({ source: sitemapUrl, message: error.message || "Sitemap could not be retrieved." });
