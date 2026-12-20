@@ -16,5 +16,5 @@ test("CSV export neutralizes formula-leading and whitespace-prefixed cells", () 
   assert.match(csv, /"'  @SUM/);
   assert.match(csv, /"'+1\+1"/);
   assert.match(csv, /"'-1\+2"/);
-  assert.ok(csv.includes("\\r\\n"));
+  assert.ok(csv.includes("\r\n"));
 });
