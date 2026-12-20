@@ -62,6 +62,44 @@ This is the current source of truth for the active SEO workspace work. It supers
 - Google OAuth was not clicked or tested in production. Do not claim the live connection works until the migration and Worker secrets are configured and the complete OAuth/property/metrics flow is tested with the user's approval.
 - This branch has not been deployed. Review and merge only after build and regression checks pass.
 
+## AUTHORITATIVE PRODUCT RELEASE ROADMAP — LOGIN AND ACCESS RULES
+
+This roadmap is the durable product decision for all future ChatGPT conversations, AI coding tools and developers. Read it before planning or implementing SEO product phases. These are planned release scopes, not claims that every feature is already implemented.
+
+### Release principle
+Ship TargetBud incrementally. Each phase must be independently production-ready, deployed to production, verified, documented and regression-tested before the next phase is treated as released. Do not accumulate multiple unfinished phases and call them a release. Preserve existing live functionality during every release.
+
+### Phase-by-phase release plan
+
+| Phase | Production release | Login requirement | Access model |
+|---|---|---|---|
+| Phase 1 | Basic SEO Audit and Website Crawler | **Not required** | Anonymous public audit; bounded crawl and rate limits; view and download a basic report |
+| Phase 2 | Advanced Technical SEO | **Not required** | Anonymous public audit within strict resource limits |
+| Phase 3 | Content SEO Intelligence | **Required** | Registered account to save projects, reports and optimization progress; may include registered Free access |
+| Phase 4 | Website Performance | **Not required** | Anonymous, bounded performance audit and basic report |
+| Phase 5 | Competitor Intelligence | **Required** | Registered account to save competitor projects and comparison history |
+| Phase 6 | SEO Monitoring and Historical Reports | **Required** | Registered account for saved projects, audit history, scheduled monitoring and notifications |
+| Phase 7 | Agency and Business Platform | **Required** | Authenticated accounts, roles, client/team workspaces and subscription-based entitlements |
+| Phase 8 | Google and Third-party Integrations | **Required** | Authenticated Paid capability; explicit provider authorization and project/property permissions |
+
+### Authentication and plan rules
+- "Login required" means a user must authenticate before using that phase's protected functionality. It does not automatically mean the feature is Paid.
+- Registered Free accounts may access features explicitly assigned to Free. Paid-only capabilities must be gated by subscription entitlements.
+- Phases 1, 2 and 4 must remain usable without creating an account. Anonymous usage must be protected with rate limits, crawl/page/concurrency/time/response-size limits, abuse prevention and SSRF protections.
+- Phase 3 and phases 5–8 require login as specified above. Saved projects, reports, monitoring data and integrations must be user-scoped with correct authorization and tenant isolation.
+- **Free plan must not offer third-party integrations.** Do not add Google OAuth, Google Search Console, Google Analytics, third-party SEO data providers or other external account connections to Free. Third-party integrations are reserved for the appropriate Paid capability in Phase 8.
+- Core Free SEO auditing and analysis must use TargetBud's own crawler, first-party algorithms and publicly accessible website content. Never require a third-party connection for the core audit.
+- Do not invent traffic, rankings, search volume, backlink metrics, authority scores or other private/provider data. Clearly label unavailable information and the data source for any externally sourced metric.
+- Public, unauthenticated phases must not silently create persistent user projects. Offer account creation only as an optional way to save results where appropriate.
+
+### Production acceptance requirements for every phase
+Each phase must have a written scope and acceptance criteria; complete implementation; unit/integration/regression tests; security and authorization checks; real-world tests; responsive desktop/mobile QA; successful Cloudflare production deployment; verification of the actual production URL and primary user journey; and README/handoff updates. A build passing alone is not a production release. Do not begin the next phase's release until the current phase passes its production gates.
+
+### Current implementation status
+The roadmap above defines intended releases and authentication policy. It does not certify that future-phase features are implemented. Always inspect the current code and record each feature as not started, in progress, implemented, or production-verified. Do not advertise roadmap features as currently available.
+
+---
+
 ## 1. Our product strategy: free-first, competitor-quality
 
 Our goal is to build a broad, genuinely useful digital-marketing toolkit that can compete with established products.
