@@ -167,12 +167,12 @@ export default {
           aiProviderConfigured: Boolean(env.OPENROUTER_API_KEY)
         });
       }
-      const missing = [];
-      if (!env.SUPABASE_SERVICE_ROLE_KEY) missing.push("SUPABASE_SERVICE_ROLE_KEY");
+      // Phase 1's public SEO crawler has no Supabase or AI-provider dependency.
+      // Keep this health check scoped to the Worker runtime and static asset binding.
       return json({
         ok: true,
-        ready: missing.length === 0,
-        missingSecrets: missing,
+        ready: Boolean(env.ASSETS && typeof env.ASSETS.fetch === "function"),
+        missingSecrets: [],
         service: "targetbud-edge",
         release: "cloudflare-seo-worker"
       });
