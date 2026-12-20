@@ -468,7 +468,8 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const redirectLinkExamplesTruncated = redirectLinks.length > MAX_REDIRECT_LINK_EXAMPLES;
   const sitemapNotLinkedExamplesTruncated = sitemapNotLinked.length > MAX_SITEMAP_NOT_LINKED_EXAMPLES;
   const graphEdges = [...edgeMap.values()];
-  const graphNodes = [...discoveredCandidates].slice(0, MAX_GRAPH_NODES).map(url => {
+  const graphNodeUrls = [...new Set([rootUrl, ...pages.map(page => page.requestedUrl || page.url), ...discoveredCandidates])].slice(0, MAX_GRAPH_NODES);
+  const graphNodes = graphNodeUrls.map(url => {
     const page = pageByRequested.get(url) || pageByFinal.get(url);
     return {
       url, finalUrl: page?.url || null, title: page?.title || "",
@@ -480,7 +481,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     };
   });
   const graphEdgesTruncated = graphEdges.length > MAX_GRAPH_EDGES;
-  const graphNodesTruncated = discoveredCandidates.size > MAX_GRAPH_NODES;
+  const graphNodesTruncated = discoveredCandidates.size > graphNodeUrls.length;
   const graphTruncated = graphEdgesTruncated || graphNodesTruncated;
   const truncated = pageLimitReached || sitemapDiscoveryTruncated || linkDiscoveryTruncated || notAttempted > 0;
   const linkDiscoveredCount = internalLinkCandidates.size;
