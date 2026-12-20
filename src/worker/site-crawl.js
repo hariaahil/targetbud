@@ -5,6 +5,10 @@ const USER_AGENT = "TargetBudSEOAnalyzer/1.0 (+https://targetbud.com)";
 const MAX_PAGES = 100;
 const MAX_BLOCKED_SAMPLES = 100;
 const MAX_LINKS_PER_PAGE = 500;
+const MAX_GRAPH_EDGES = 5000;
+const MAX_BROKEN_LINK_EXAMPLES = 500;
+const MAX_REDIRECT_LINK_EXAMPLES = 500;
+const MAX_SITEMAP_NOT_LINKED_EXAMPLES = 200;
 const CONCURRENCY = 3;
 const MAX_HTML_BYTES = 1_000_000;
 const TIMEOUT_MS = 8_000;
@@ -124,6 +128,7 @@ function inspectPage(html, finalUrl, headers, status, origin) {
   }
   const links = [];
   const seen = new Set();
+  let linksTruncated = false;
   for (const m of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi)) {
     const attrs = tagAttributes("<a " + m[1] + ">");
     const raw = (attrs.href || "").trim();
@@ -138,9 +143,12 @@ function inspectPage(html, finalUrl, headers, status, origin) {
       const target = external ? parsed.toString() : normalizeUrl(parsed.toString(), origin, finalUrl).toString();
       const key = target + "|" + (external ? "external" : "internal");
       if (!seen.has(key)) {
+        if (links.length >= MAX_LINKS_PER_PAGE) {
+          linksTruncated = true;
+          break;
+        }
         seen.add(key);
         links.push({ url: target, type: external ? "external" : "internal", nofollow: rel.includes("nofollow") || rel.includes("sponsored") || rel.includes("ugc"), anchor: decode(m[2].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).slice(0, 160) });
-        if (links.length >= MAX_LINKS_PER_PAGE) break;
       }
     } catch {}
   }
@@ -156,7 +164,7 @@ function inspectPage(html, finalUrl, headers, status, origin) {
     url: finalUrl, status, title, description: descriptionTag?.content || "",
     canonical, canonicalSameOrigin,
     noindex: /noindex/i.test(robotsTag?.content || "") || /noindex/i.test(headers.get("x-robots-tag") || ""),
-    links, textContent
+    links, linksTruncated, textContent
   };
 }
 
@@ -453,7 +461,14 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const notAttempted = Math.max(0, discovered - analyzedCount - blockedCount - failedCount - skippedCount);
   const pageLimitReached = fetchedCount >= MAX_PAGES && notAttempted > 0;
   const sitemapDiscoveryTruncated = Boolean(sitemap.limits.truncated);
-  const truncated = pageLimitReached || sitemapDiscoveryTruncated || notAttempted > 0;
+  const linkDiscoveryTruncatedPages = crawledPages.filter(page => page.linksTruncated).length;
+  const linkDiscoveryTruncated = linkDiscoveryTruncatedPages > 0;
+  const brokenLinkExamplesTruncated = brokenLinks.length > MAX_BROKEN_LINK_EXAMPLES;
+  const redirectLinkExamplesTruncated = redirectLinks.length > MAX_REDIRECT_LINK_EXAMPLES;
+  const sitemapNotLinkedExamplesTruncated = sitemapNotLinked.length > MAX_SITEMAP_NOT_LINKED_EXAMPLES;
+  const graphEdges = [...edgeMap.values()];
+  const graphEdgesTruncated = graphEdges.length > MAX_GRAPH_EDGES;
+  const truncated = pageLimitReached || sitemapDiscoveryTruncated || linkDiscoveryTruncated || notAttempted > 0;
   const linkDiscoveredCount = internalLinkCandidates.size;
   const crawledSitemapCount = crawledPages.filter(page => sitemapSet.has(page.requestedUrl || page.url)).length;
   const sitemapNotLinked = sitemapUrls.filter(url => !incoming.has(url) && url !== rootUrl);
@@ -465,7 +480,9 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       discovered, sitemapDiscovered: sitemapUrls.length, linkDiscovered: linkDiscoveredCount,
       crawled: crawledPages.length, analyzed: crawledPages.length,
       blocked: blockedCount, blockedExamplesShown, blockedExamplesTruncated, failed: failedCount, skipped: skippedCount, notAttempted, pageLimitReached,
-      sitemapDiscoveryTruncated,
+      sitemapDiscoveryTruncated, linkDiscoveryTruncated, linkDiscoveryTruncatedPages,
+      maxLinksPerPage: MAX_LINKS_PER_PAGE, maxGraphEdges: MAX_GRAPH_EDGES,
+      brokenLinkExamplesTruncated, redirectLinkExamplesTruncated, sitemapNotLinkedExamplesTruncated,
       duplicates: duplicatePages.length, duplicateContent: crawledPages.filter(page => page.duplicateContentOf).length,
       duplicateCanonical: crawledPages.filter(page => page.duplicateCanonicalOf).length,
       duplicateTitles: crawledPages.filter(page => page.duplicateTitleOf).length,
@@ -479,14 +496,17 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       discovered: sitemap.totalUrls, crawled: crawledSitemapCount, sourcesChecked: sitemap.sitemapSources.length,
       sources: sitemap.sitemapSources, errors: sitemap.errors, limits: sitemap.limits, notLinkedCount: sitemapNotLinked.length, linkedCoveragePercent: sitemapCoverage,
       crawlCoveragePercent: sitemap.totalUrls ? Math.round(crawledSitemapCount / sitemap.totalUrls * 100) : null,
-      notLinked: sitemapNotLinked.slice(0, 200)
+      notLinked: sitemapNotLinked.slice(0, MAX_SITEMAP_NOT_LINKED_EXAMPLES),
+      notLinkedExamplesShown: Math.min(sitemapNotLinked.length, MAX_SITEMAP_NOT_LINKED_EXAMPLES),
+      notLinkedExamplesTruncated: sitemapNotLinkedExamplesTruncated
     },
     discovery: {
       strategy: "homepage-and-internal-links-plus-sitemap",
-      orphanPages, brokenLinks: brokenLinks.slice(0, 500), redirectLinks: redirectLinks.slice(0, 500),
+      orphanPages, brokenLinks: brokenLinks.slice(0, MAX_BROKEN_LINK_EXAMPLES), brokenLinkExamplesTruncated,
+      redirectLinks: redirectLinks.slice(0, MAX_REDIRECT_LINK_EXAMPLES), redirectLinkExamplesTruncated,
       duplicates: duplicatePages.map(page => ({ url: page.url, canonicalOf: page.duplicateCanonicalOf || null, contentOf: page.duplicateContentOf || null, titleOf: page.duplicateTitleOf || null })),
       crawlDepth: crawledPages.map(page => ({ url: page.requestedUrl || page.url, finalUrl: page.url, depth: page.depth, incomingLinks: incoming.get(page.requestedUrl || page.url) || incoming.get(page.url) || 0, outgoingLinks: outgoing.get(page.requestedUrl || page.url) || 0 })),
-      linkGraph: { nodes: crawledPages.map(page => ({ url: page.requestedUrl || page.url, finalUrl: page.url, title: page.title || "", depth: page.depth, status: page.status, redirects: page.redirects || 0 })), edges: [...edgeMap.values()].slice(0, 5000) }
+      linkGraph: { nodes: crawledPages.map(page => ({ url: page.requestedUrl || page.url, finalUrl: page.url, title: page.title || "", depth: page.depth, status: page.status, redirects: page.redirects || 0 })), edges: graphEdges.slice(0, MAX_GRAPH_EDGES), totalEdges: graphEdges.length, edgeLimit: MAX_GRAPH_EDGES, truncated: graphEdgesTruncated }
     },
     pages: pages.map(({ fingerprint, ...page }) => page), errors
   };
