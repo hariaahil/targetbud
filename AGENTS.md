@@ -188,3 +188,22 @@ The connected **TargetBud Browser MCP** is an approved, available project tool. 
 - Prioritize clarity, hierarchy, accessibility, and responsive behavior over decorative effects.
 - Use charts only when they visualize real measured or calculated product data; label derived ratios precisely and never present a simple pass rate as a weighted Site Health score.
 - Validate meaningful visual changes in the connected TargetBud Browser on desktop and mobile before declaring them complete.
+
+## 15. Authoritative release roadmap and authentication policy
+
+The README section **"AUTHORITATIVE PRODUCT RELEASE ROADMAP — LOGIN AND ACCESS RULES"** is the source of truth for release phases and login requirements. Read it before planning or implementing phase work, and keep it synchronized with this file.
+
+Mandatory phase access matrix:
+- Phase 1 — Basic SEO Audit and Website Crawler: **login not required**; anonymous public audit with strict crawl and abuse limits.
+- Phase 2 — Advanced Technical SEO: **login not required**; anonymous bounded use.
+- Phase 3 — Content SEO Intelligence: **login required**; account required to save projects, reports and progress. Login does not automatically mean Paid.
+- Phase 4 — Website Performance: **login not required**; anonymous bounded audit.
+- Phase 5 — Competitor Intelligence: **login required**.
+- Phase 6 — SEO Monitoring and Historical Reports: **login required**.
+- Phase 7 — Agency and Business Platform: **login required**.
+- Phase 8 — Google and Third-party Integrations: **login required** and reserved for Paid capability with explicit provider authorization.
+
+Free plan must not include third-party integrations, including Google OAuth, Search Console, Analytics or third-party SEO data providers. Core Free SEO functionality must run on TargetBud's own crawler/analysis and public website data. Do not make third-party integrations a prerequisite for the core audit.
+
+Every phase is a separate production release. Finish its scope, tests, security checks, real-site QA, Cloudflare deployment, production-browser verification, regression checks and documentation before calling it live or moving the release milestone forward. The roadmap is a plan, not evidence that a feature exists. Clearly distinguish planned, implemented and production-verified capabilities.
+
