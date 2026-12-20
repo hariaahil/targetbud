@@ -132,7 +132,7 @@ function Home() {
       <div className="tb-stage-hero-copy">
         <span className="tb-stage-eyebrow"><i /> FREE WEBSITE SEO AUDIT</span>
         <h1>Find what's holding your website back.</h1>
-        <p>Check a public website page for common technical and on-page SEO issues. Get clear results you can act on.</p>
+        <p>Check one page or crawl your website sitemap for technical and on-page SEO issues. Get clear results you can act on.</p>
         <form className="tb-domain-analyze" id="analyze" onSubmit={handleSearch} aria-busy={isAnalyzing || isCrawling}>
           <fieldset className="tb-audit-mode-picker">
             <legend>Choose what to crawl</legend>
@@ -230,9 +230,9 @@ function Home() {
         <h2>A simple check. Clear next steps.</h2>
       </div>
       <div className="tb-stage-steps">
-        <article><b>01</b><h3>Enter your URL</h3><p>Submit a publicly accessible website page.</p></article>
-        <article><b>02</b><h3>Run the audit</h3><p>TargetBud retrieves the page and checks its on-page SEO elements.</p></article>
-        <article><b>03</b><h3>Review the results</h3><p>See which checks passed and which items may need attention.</p></article>
+        <article><b>01</b><h3>Choose your crawl</h3><p>Audit one page directly or select sitemap mode for a website-wide crawl.</p></article>
+        <article><b>02</b><h3>Run the audit</h3><p>TargetBud checks the submitted page or the URLs listed in the discovered sitemap.</p></article>
+        <article><b>03</b><h3>Review the results</h3><p>See page-level findings or an aggregated website report with individual page details.</p></article>
       </div>
     </section>
 
