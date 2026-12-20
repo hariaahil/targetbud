@@ -351,7 +351,8 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   }
   for (const edge of edgeMap.values()) {
     const target = pageByRequested.get(edge.target) || pageByFinal.get(edge.target);
-    if (!target) edge.status = blocked.has(edge.target) ? "blocked" : "not-crawled";
+    if (blocked.has(edge.target) || target?.state === "blocked") edge.status = "blocked";
+    else if (!target) edge.status = "not-crawled";
     else if (target.error) edge.status = "broken";
     else if (target.status >= 400) edge.status = "broken";
     else if (target.redirects > 0) edge.status = "redirect";
