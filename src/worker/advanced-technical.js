@@ -103,6 +103,9 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
       "Confirm the cross-domain canonical is intentional and points to a valid preferred page.");
     if (canonical && page.canonicalSameOrigin) {
       const target = pageByUrl.get(canonical);
+      if (!target) add("canonical_target_not_crawled", "canonicalization", "informational", page,
+        "Canonical target was not verified in this crawl", canonical + " was not among the successfully discovered crawl URLs.",
+        "Verify that the canonical target resolves and is the preferred indexable URL; it was not fetched separately to preserve crawl limits.");
       if (target?.state === "failed" || target?.status >= 400) add("canonical_broken_target", "canonicalization", "high", page,
         "Canonical target returns an error", canonical + " was discovered but returned " + (target.status || "a fetch failure") + ".",
         "Point the canonical to a working preferred URL.");
