@@ -216,8 +216,10 @@ function ReportPage() {
     const passedChecks = Number(summary.passedChecks || 0);
     const warningChecks = Number(summary.warningChecks || 0);
     const failedChecks = Number(summary.failedChecks || 0);
-    const passRate = totalChecks ? Math.round((passedChecks / totalChecks) * 100) : 0;
-    const passShare = totalChecks ? (passedChecks / totalChecks) * 100 : 0;
+    const hasChecks = totalChecks > 0;
+    const hasAnalyzedPages = Number(summary.analyzed ?? summary.crawled ?? 0) > 0;
+    const passRate = hasChecks ? Math.round((passedChecks / totalChecks) * 100) : null;
+    const passShare = hasChecks ? (passedChecks / totalChecks) * 100 : 0;
     const warningShare = totalChecks ? (warningChecks / totalChecks) * 100 : 0;
     const failedShare = totalChecks ? (failedChecks / totalChecks) * 100 : 0;
     const issues = result.siteAudit?.issues || [];
@@ -258,23 +260,23 @@ function ReportPage() {
       <section className="tb-site-audit-results" id="overview">
         <div className="tb-sitemap-results-heading"><div><span className="section-kicker">FULL WEBSITE SEO AUDIT</span><h2>{summary.analyzed || summary.crawled || 0} pages analyzed</h2><p>{result.domain || url} · {summary.discovered || 0} total URLs discovered</p></div><span className="tb-sitemap-count">{summary.truncated ? "100-page limit reached" : "Audit complete"}</span></div>
         <section className="tb-site-health-panel" aria-label="Audit check pass rate">
-          <div className="tb-site-health-ring" style={{"--pass-share": passShare + "%","--warning-share": warningShare + "%","--failed-share": failedShare + "%"}} role="img" aria-label={passRate + " percent of SEO checks passed"}>
-            <div><strong>{passRate}%</strong><span>checks passed</span></div>
+          <div className="tb-site-health-ring" style={{"--pass-share": passShare + "%","--warning-share": warningShare + "%","--failed-share": failedShare + "%"}} role="img" aria-label={hasChecks ? passRate + " percent of SEO checks passed" : "No SEO checks available"}>
+            <div><strong>{hasChecks ? passRate + "%" : "—"}</strong><span>{hasChecks ? "checks passed" : "no checks available"}</span></div>
           </div>
           <div className="tb-site-health-copy">
             <span className="tb-site-health-eyebrow">AUDIT QUALITY SNAPSHOT</span>
-            <h3>{passRate >= 90 ? "Strong check coverage" : passRate >= 70 ? "Some improvements needed" : "Prioritize these findings"}</h3>
-            <p>This is the share of checks that passed—not a Google ranking score or a weighted site-health rating.</p>
+            <h3>{!hasChecks ? "No audit checks available" : passRate >= 90 ? "Strong check coverage" : passRate >= 70 ? "Some improvements needed" : "Prioritize these findings"}</h3>
+            <p>{hasChecks ? "This is the share of checks that passed—not a Google ranking score or a weighted site-health rating." : hasAnalyzedPages ? "No SEO checks were returned for the analyzed pages." : "No HTML pages could be analyzed. Review blocked, failed and skipped URLs below."}</p>
             <div className="tb-site-health-legend">
               <span><i className="is-pass"/>Passed <b>{passedChecks}</b></span>
               <span><i className="is-warning"/>Warnings <b>{warningChecks}</b></span>
               <span><i className="is-failed"/>Failed <b>{failedChecks}</b></span>
             </div>
-            <div className="tb-site-health-bar" role="img" aria-label={passedChecks + " passed, " + warningChecks + " warnings, " + failedChecks + " failed"}>
+            {hasChecks && <div className="tb-site-health-bar" role="img" aria-label={passedChecks + " passed, " + warningChecks + " warnings, " + failedChecks + " failed"}>
               <i className="is-pass" style={{width: passShare + "%"}}/>
               <i className="is-warning" style={{width: warningShare + "%"}}/>
               <i className="is-failed" style={{width: failedShare + "%"}}/>
-            </div>
+            </div>}
           </div>
         </section>
         <div className="tb-site-audit-overview">
