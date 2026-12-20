@@ -100,15 +100,17 @@ Each phase must have a written scope and acceptance criteria; complete implement
 ### Current implementation status
 The roadmap above defines intended releases and authentication policy. It does not certify that future-phase features are implemented. Always inspect the current code and record each feature as not started, in progress, implemented, or production-verified. Do not advertise roadmap features as currently available.
 
-### Phase 1 production checkpoint — 2026-12-20
-**Status: In progress.** The Phase 1 public crawler and report journey are deployed to production and core flows have been verified, but Phase 1 is not yet declared fully complete until every acceptance requirement in `AGENTS.md` sections 12–15 is audited.
+### Phase 1 production release — 2026-12-20
+**Status: Production-verified. Phase 1 is complete and released.** This checkpoint supersedes older Phase 1 status notes later in this historical README.
 
-- **Production:** `https://targetbud.com/` is bound to Cloudflare Worker `targetbud1`. The sole deployment path is the existing Cloudflare Workers Builds trigger `TargetBud production - main` (GitHub `main`, root `/src`); no GitHub Actions Cloudflare API secrets are required.
-- **Latest production build:** commit `9153808b8ebc8de83c264a181ffffbbd90c97f82`; Cloudflare build `5dfd1400-2932-4333-927b-68edb7414732` completed successfully; Worker version `230` (`4f43a244-8dd3-48a7-9ec8-6de66af91807`) is deployed to 100% of traffic.
-- **Automated checks:** 143 SEO/Worker tests passed, 25 SiteForge regression tests passed, production build completed, and Wrangler deployment completed.
-- **TargetBud MCP Free production QA:** homepage and both crawl modes returned successfully; single-page mode called `/api/analyze`; website mode called `/api/site-crawl`; report direct-load and refresh worked; a one-page website report completed; 390px mobile viewport had no horizontal overflow; no TargetBud console errors or failed TargetBud requests were observed; `/health` returned HTTP 200 with `ready: true`.
-- **Dependencies:** Phase 1 does not require Supabase, OpenRouter, Google OAuth, or third-party SEO data providers. Its public audit uses the first-party crawler and Cloudflare Worker rate limiter.
-- **Next:** finish the remaining Phase 1 acceptance/security/coverage audit, fix any gaps, rerun tests and production QA, and only then mark Phase 1 production-verified.
+- **Production:** `https://targetbud.com/` and `www.targetbud.com` are served by Cloudflare Worker `targetbud1`. The sole production deployment path is the Cloudflare Workers Builds trigger `TargetBud production - main` (GitHub `main`, root `/src`).
+- **Released source:** merge commit `d52b5a1b6cc7fcfe250b2cf8ef52b664928fba05` (PR #64, Phase 1 acceptance and crawler hardening).
+- **Cloudflare production build:** `24bd31b1-4393-414f-8c75-4667db762632` — success. Build ran `npm run test:seo && npm run test:siteforge && npm run build`, then `npx wrangler deploy --config wrangler.jsonc`. Deployed Worker version 236: `5bfc4cc3-c5d9-47c9-8577-af9f519bb490`, serving 100% of traffic.
+- **Automated validation:** 173 SEO/API/Worker tests passed; 25 SiteForge regression tests passed; production Vite build passed; Wrangler deployment completed. The suite covers public-target validation and SSRF/redirect protections, rate-limit responses, sitemap and page limits, timeouts, concurrency, cancellation, crawl graph/counts, duplicates, report UI and export behavior.
+- **TargetBud MCP Free production QA:** both homepage modes were exercised. Single-page mode returned HTTP 200 and 19 measured checks; website mode returned HTTP 200 and analyzed all 5 discovered public pages (95 checks, 0 blocked, 0 failed, 0 skipped, 0 not attempted, no truncation). Direct report loading and refresh worked. Page search/filter and empty-state handling worked; CSV generation produced a CSV blob/download link; print media retained the full website report. At 390px, the report had no horizontal overflow.
+- **Live security/availability checks:** `/health` returned HTTP 200 with `ready: true`; loopback URL analysis was rejected with HTTP 400; a live burst reached HTTP 429 from the configured rate limiter. About, Contact, Privacy, Terms, `robots.txt` and `sitemap.xml` returned HTTP 200. No console errors were observed during normal page/report/legal-page journeys.
+- **Phase 1 boundaries:** anonymous and on-demand; no persistent projects or third-party SEO integrations. Website crawl is limited to 100 fetched pages, 3 concurrent requests, 8-second page timeout, one transient retry, 1 MB HTML per page, 500 extracted links per page, 50 sitemap documents and 10,000 sitemap URLs. External links are recorded but not fetched; JavaScript-rendered links may be missed; robots behavior simulates Googlebot policy; exact normalized-text duplicate detection is not semantic analysis; orphan results are candidates, not proof of indexing.
+- **Next:** proceed to Phase 2 only. Keep the Phase 1 production flow stable and rerun its regression suite for shared Worker changes.
 
 ---
 
