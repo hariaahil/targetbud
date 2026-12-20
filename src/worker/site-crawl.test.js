@@ -17,9 +17,9 @@ test("crawl uses only URLs from nested same-origin sitemaps and skips Googlebot-
       return new Response("<sitemapindex><sitemap><loc>https://example.com/pages.xml</loc></sitemap></sitemapindex>", { status: 200 });
     }
     if (url.pathname === "/pages.xml") {
-      return new Response("<urlset><url><loc>https://example.com/about</loc></url><url><loc>https://example.com/private</loc></url><url><loc>https://example.com/not-in-sitemap</loc></url><url><loc>https://outside.example/</loc></url></urlset>", { status: 200 });
+      return new Response("<urlset><url><loc>https://example.com/about</loc></url><url><loc>https://example.com/private</loc></url><url><loc>https://example.com/private/public</loc></url><url><loc>https://example.com/exact</loc></url><url><loc>https://example.com/exact/child</loc></url><url><loc>https://outside.example/</loc></url></urlset>", { status: 200 });
     }
-    if (url.pathname === "/about") {
+    if (url.pathname === "/about" || url.pathname === "/private/public" || url.pathname === "/exact/child") {
       return new Response('<html><head><title>About Example</title></head><body><a href="/not-in-sitemap">Unlisted link</a></body></html>', {
         status: 200, headers: { "content-type": "text/html; charset=utf-8" }
       });
@@ -30,11 +30,14 @@ test("crawl uses only URLs from nested same-origin sitemaps and skips Googlebot-
   const result = await crawlTargetBud("https://example.com/");
   assert.equal(result.domain, "example.com");
   assert.equal(result.origin, "https://example.com");
-  assert.equal(result.summary.discovered, 3);
-  assert.equal(result.summary.crawled, 1);
-  assert.equal(result.summary.blocked, 1);
+  assert.equal(result.summary.discovered, 5);
+  assert.equal(result.summary.crawled, 3);
+  assert.equal(result.summary.blocked, 2);
   assert.equal(result.pages.find(page => page.url === "https://example.com/private").state, "blocked");
-  assert.equal(requests.some(url => url.includes("/private")), false);
+  assert.equal(requests.some(url => new URL(url).pathname === "/private"), false);
+  assert.equal(requests.some(url => new URL(url).pathname === "/exact"), false);
+  assert.equal(requests.some(url => new URL(url).pathname === "/private/public"), true);
+  assert.equal(requests.some(url => new URL(url).pathname === "/exact/child"), true);
   assert.equal(requests.some(url => url.includes("/not-in-sitemap")), false);
   assert.equal(requests.some(url => url.includes("outside.example")), false);
   assert.equal(requests.some(url => new URL(url).pathname === "/"), false);
