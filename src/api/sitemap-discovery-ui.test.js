@@ -11,7 +11,7 @@ test("homepage sends selected crawl mode and URL to the dedicated report page", 
   assert.match(home, /external links are recorded but not fetched/);
   assert.match(home, /onSubmit={handleSearch}/);
   assert.match(home, /mode=/);
-  assert.match(home, /window\.open\(reportUrl, "_blank"\)/);
+  assert.match(home, /window\.location\.assign\(reportUrl\)/);
   assert.doesNotMatch(home, /FULL WEBSITE SEO AUDIT|SITE-WIDE FINDINGS|PAGE-BY-PAGE RESULTS|DETAILED FINDINGS|fetch\(/);
 });
 
