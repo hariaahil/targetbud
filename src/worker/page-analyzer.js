@@ -39,18 +39,19 @@ export function analyzeHtml(html, url, headers, status) {
   const htmlTag = html.match(/<html\b[^>]*>/i)?.[0] || "";
   const htmlLang = attributes(htmlTag).lang || "";
   const structuredData = /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>/i.test(html);
+  const metaTags = [...html.matchAll(/<meta\b[^>]*>/gi)].map(match => attributes(match[0]));
   const noindex = /noindex/i.test(robots) || /noindex/i.test(headers.get("x-robots-tag") || "");
-  const titleTags = [...html.matchAll(/<title\\b[^>]*>/gi)];
+  const titleTags = [...html.matchAll(/<title\b[^>]*>/gi)];
   const descriptionTags = metaTags.filter(tag => (tag.name || "").toLowerCase() === "description");
-  const headings = [...html.matchAll(/<h([1-6])\\b[^>]*>/gi)].map(match => Number(match[1]));
+  const headings = [...html.matchAll(/<h([1-6])\b[^>]*>/gi)].map(match => Number(match[1]));
   const headingHierarchyIssue = headings.some((level, index) => index > 0 && level > headings[index - 1] + 1);
-  const canonicalTags = [...html.matchAll(/<link\\b[^>]*>/gi)].map(match => tagAttributes(match[0])).filter(tag => (tag.rel || "").toLowerCase().split(/\\s+/).includes("canonical"));
+  const canonicalTags = [...html.matchAll(/<link\b[^>]*>/gi)].map(match => attributes(match[0])).filter(tag => (tag.rel || "").toLowerCase().split(/\s+/).includes("canonical"));
   let canonicalError = "";
   if (canonical) { try { const target = new URL(canonical, url); if (!["http:", "https:"].includes(target.protocol) || target.username || target.password) canonicalError = "Canonical target must be a public HTTP(S) URL."; else if (target.hash) canonicalError = "Canonical target should not contain a URL fragment."; } catch { canonicalError = "Canonical href is not a valid URL."; } }
-  const jsonLdBlocks = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)].filter(match => (tagAttributes("<script " + match[1] + ">").type || "").toLowerCase() === "application/ld+json");
+  const jsonLdBlocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(match => (attributes("<script " + match[1] + ">").type || "").toLowerCase() === "application/ld+json");
   let invalidJsonLd = 0;
   for (const block of jsonLdBlocks) { try { const parsed = JSON.parse(block[2].trim()); if (!parsed || typeof parsed !== "object") invalidJsonLd++; } catch { invalidJsonLd++; } }
-  const hreflangTags = [...html.matchAll(/<link\\b[^>]*>/gi)].map(match => tagAttributes(match[0])).filter(tag => (tag.rel || "").toLowerCase().split(/\\s+/).includes("alternate") && tag.hreflang);
+  const hreflangTags = [...html.matchAll(/<link\b[^>]*>/gi)].map(match => attributes(match[0])).filter(tag => (tag.rel || "").toLowerCase().split(/\s+/).includes("alternate") && tag.hreflang);
   const invalidHreflang = hreflangTags.filter(tag => { try { const code = (tag.hreflang || "").trim(); if (!code || (code.toLowerCase() !== "x-default" && !Intl.getCanonicalLocales(code).length)) return true; return !tag.href || !["http:", "https:"].includes(new URL(tag.href, url).protocol); } catch { return true; } }).length;
   const metaRefresh = metaTags.some(tag => (tag["http-equiv"] || "").toLowerCase() === "refresh");
   const checks = [
