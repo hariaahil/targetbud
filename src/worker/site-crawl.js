@@ -217,6 +217,7 @@ async function fetchPage(rawUrl, requestSignal, origin, robotsRules) {
       if (!allowedByRobots(url, robotsRules)) {
         const blocked = new Error("Redirect target is disallowed by Googlebot robots.txt rules and was not requested.");
         blocked.name = "RobotsBlockedError";
+        blocked.redirectChain = redirectChain;
         throw blocked;
       }
       redirects++;
