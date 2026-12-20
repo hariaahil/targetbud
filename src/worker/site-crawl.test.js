@@ -249,6 +249,8 @@ test("website crawl enforces the 100-page limit and three-request concurrency", 
   assert.equal(result.summary.limit, 100);
   assert.equal(result.summary.discovered, 102);
   assert.equal(result.summary.truncated, true);
+  assert.equal(result.summary.pageLimitReached, true);
+  assert.equal(result.summary.sitemapDiscoveryTruncated, false);
   assert.equal(pageRequests, 100);
   assert.ok(maxActive > 1 && maxActive <= 3);
 });
@@ -320,4 +322,24 @@ test("website crawl propagates cancellation during sitemap discovery", async t =
   controller.abort();
   await assert.rejects(pending, /cancelled by the user/i);
   assert.equal(signal.aborted, true);
+});
+
+
+test("sitemap document truncation is not mislabeled as the 100-page limit", async t => {
+  const nested = Array.from({ length: 51 }, (_, index) => "<sitemap><loc>https://example.com/child-" + index + ".xml</loc></sitemap>").join("");
+  t.mock.method(globalThis, "fetch", async input => {
+    const path = new URL(String(input)).pathname;
+    if (path === "/robots.txt") return new Response("Sitemap: https://example.com/index.xml", { status: 200 });
+    if (path === "/sitemap.xml" || path === "/sitemap_index.xml" || path === "/sitemap-index.xml") return new Response("missing", { status: 404 });
+    if (path === "/index.xml") return new Response("<sitemapindex>" + nested + "</sitemapindex>", { status: 200 });
+    if (/^\/child-\d+\.xml$/.test(path)) return new Response("<urlset></urlset>", { status: 200 });
+    if (path === "/") return html("Home");
+    throw new Error("Unexpected request: " + path);
+  });
+  const result = await crawlTargetBud("example.com");
+  assert.equal(result.summary.crawled, 1);
+  assert.equal(result.summary.pageLimitReached, false);
+  assert.equal(result.summary.sitemapDiscoveryTruncated, true);
+  assert.equal(result.summary.truncated, true);
+  assert.equal(result.sitemap.limits.maxDocuments, 50);
 });
