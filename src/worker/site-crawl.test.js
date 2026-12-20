@@ -220,3 +220,33 @@ test("crawl fails closed when robots.txt cannot be read", async t => {
   await assert.rejects(() => crawlTargetBud("example.com"), /robots\.txt could not be read successfully/i);
   assert.deepEqual(requested, ["/robots.txt"]);
 });
+
+
+test("website crawl enforces the 100-page limit and three-request concurrency", async t => {
+  const urls = Array.from({ length: 101 }, (_, index) => "https://example.com/p" + index);
+  let active = 0;
+  let maxActive = 0;
+  let pageRequests = 0;
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (url.pathname === "/sitemap.xml") return new Response("<urlset>" + urls.map(value => "<url><loc>" + value + "</loc></url>").join("") + "</urlset>", { status: 200 });
+    if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/" || /^\/p\d+$/.test(url.pathname)) {
+      pageRequests++;
+      active++;
+      maxActive = Math.max(maxActive, active);
+      await new Promise(resolve => setTimeout(resolve, 2));
+      active--;
+      return html(url.pathname, "");
+    }
+    throw new Error("Unexpected request: " + url.pathname);
+  });
+  const result = await crawlTargetBud("example.com");
+  assert.equal(result.summary.crawled, 100);
+  assert.equal(result.summary.limit, 100);
+  assert.equal(result.summary.discovered, 102);
+  assert.equal(result.summary.truncated, true);
+  assert.equal(pageRequests, 100);
+  assert.ok(maxActive > 1 && maxActive <= 3);
+});
