@@ -211,6 +211,8 @@ export async function discoverSitemap(rawDomain, requestSignal) {
   const seen = new Set();
   const urls = new Set();
   const documents = [];
+  let documentQueueTruncated = false;
+  let urlLimitReached = false;
   while (queue.length && documents.length < MAX_DOCUMENTS && urls.size < MAX_URLS) {
     if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user.");
     const candidate = queue.shift();
@@ -243,10 +245,18 @@ export async function discoverSitemap(rawDomain, requestSignal) {
       let added = 0;
       for (const location of parsed.locations) {
         if (parsed.type === "index") {
-          if (!queued.has(location) && queue.length < MAX_DOCUMENTS * 2) queue.push(location);
-        } else if (!urls.has(location) && urls.size < MAX_URLS) {
-          urls.add(location);
-          added++;
+          if (!queued.has(location) && !queue.includes(location)) {
+            if (queue.length < MAX_DOCUMENTS * 2) queue.push(location);
+            else documentQueueTruncated = true;
+          }
+        } else if (!urls.has(location)) {
+          if (urls.size < MAX_URLS) {
+            urls.add(location);
+            added++;
+          } else {
+            urlLimitReached = true;
+            break;
+          }
         }
       }
       documents.push({ url: response.url, status: response.status, type: parsed.type, discoveredUrls: added, invalidLocations: parsed.invalidCount });
@@ -258,7 +268,7 @@ export async function discoverSitemap(rawDomain, requestSignal) {
       errors.push({ source: sitemapUrl, message: error.message || "Sitemap could not be retrieved." });
     }
   }
-  const truncated = queue.length > 0 || urls.size >= MAX_URLS || documents.length >= MAX_DOCUMENTS;
+  const truncated = queue.length > 0 || documentQueueTruncated || urlLimitReached;
   if (truncated) errors.push({ source: origin, message: "Discovery reached a safety limit (" + MAX_DOCUMENTS + " sitemap documents or " + MAX_URLS + " URLs). Results may be incomplete." });
   if (!documents.some(item => item.type === "urlset" || item.type === "index")) errors.push({ source: origin, message: "No valid same-domain sitemap was found. Add a Sitemap directive to robots.txt or publish /sitemap.xml." });
   return {
