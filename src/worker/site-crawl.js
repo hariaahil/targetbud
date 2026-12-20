@@ -438,6 +438,9 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const crawledSitemapCount = crawledPages.filter(page => sitemapSet.has(page.requestedUrl || page.url)).length;
   const sitemapNotLinked = sitemapUrls.filter(url => !incoming.has(url) && url !== rootUrl);
   const sitemapCoverage = sitemapUrls.length ? Math.round((sitemapUrls.length - sitemapNotLinked.length) / sitemapUrls.length * 100) : null;
+  const pageLimitReached = fetchedCount >= MAX_PAGES && (queue.length > 0 || !sitemapSeedsAdded);
+  const sitemapDiscoveryTruncated = Boolean(sitemap.limits.truncated);
+  const truncated = pageLimitReached || sitemapDiscoveryTruncated;
 
   return {
     domain: sitemap.domain, origin, checkedAt: new Date().toISOString(),
@@ -453,13 +456,13 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       orphanPages: orphanPages.length, brokenLinks: brokenLinks.length, redirectLinks: redirectLinks.length,
       internalLinks: edgeMap.size, externalLinks: pages.reduce((sum, page) => sum + (page.externalLinkCount || 0), 0), maxDepth, totalChecks, passedChecks, warningChecks, failedChecks,
       healthScore, healthScoreMethod: "severity-weighted-unique-issue-types-with-affected-page-coverage",
-      limit: MAX_PAGES, truncated: sitemap.limits.truncated || queue.length > 0 || fetchedCount >= MAX_PAGES && pages.length < discovered
+      limit: MAX_PAGES, pageLimitReached, sitemapDiscoveryTruncated, truncated
     },
     siteAudit: { totalChecks, passed: passedChecks, warnings: warningChecks, failed: failedChecks, issues },
     robots: { found: robots.found, status: robots.status, rulesChecked: robots.rules.length, policy: "Googlebot" },
     sitemap: {
       discovered: sitemap.totalUrls, crawled: crawledSitemapCount, sourcesChecked: sitemap.sitemapSources.length,
-      sources: sitemap.sitemapSources, errors: sitemap.errors, notLinkedCount: sitemapNotLinked.length, linkedCoveragePercent: sitemapCoverage,
+      sources: sitemap.sitemapSources, errors: sitemap.errors, limits: sitemap.limits, notLinkedCount: sitemapNotLinked.length, linkedCoveragePercent: sitemapCoverage,
       crawlCoveragePercent: sitemap.totalUrls ? Math.round(crawledSitemapCount / sitemap.totalUrls * 100) : null,
       notLinked: sitemapNotLinked.slice(0, 200)
     },
