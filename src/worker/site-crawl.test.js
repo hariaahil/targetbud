@@ -19,7 +19,7 @@ function installSite(t, { sitemap = true } = {}) {
       return new Response("<urlset><url><loc>https://example.com/</loc></url><url><loc>https://example.com/about</loc></url><url><loc>https://example.com/orphan</loc></url><url><loc>https://example.com/private</loc></url></urlset>", { status: 200, headers: { "content-type": "application/xml" } });
     }
     if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
-    if (url.pathname === "/") return html("Home", '<a href="/about">About</a><a href="/broken">Broken</a><a href="/private">Private</a><a href="https://external.example/path">External</a>');
+    if (url.pathname === "/") return html("Home", '<a href="/about"><span>About</span> us</a><a href="/broken">Broken</a><a href="/private">Private</a><a href="/orphan" rel="nofollow">Orphan</a><a href="https://external.example/path">External</a>');
     if (url.pathname === "/about") return html("About", '<a href="/deep">Deep</a><a href="/">Home</a>');
     if (url.pathname === "/deep") return html("Deep", '<a href="/about">About</a>');
     if (url.pathname === "/orphan") return html("Orphan");
@@ -40,7 +40,9 @@ test("crawl discovers internal links beyond sitemap, builds graph, detects orpha
   assert.equal(result.summary.brokenLinks, 1);
   assert.equal(result.sitemap.crawlCoveragePercent, 75);
   assert.ok(result.pages.some(page => page.state === "blocked" && page.url.endsWith("/private")));
-  assert.equal(result.summary.internalLinks, 6);
+  assert.equal(result.summary.internalLinks, 7);
+  assert.equal(result.discovery.linkGraph.edges.find(edge => edge.target === "https://example.com/about").anchor, "About us");
+  assert.equal(result.discovery.linkGraph.edges.find(edge => edge.target === "https://example.com/orphan").nofollow, true);
   assert.equal(result.pages[0].textContent, undefined);
   assert.equal(result.pages[0].fingerprint, undefined);
   assert.equal(result.pages[0].externalLinkCount, 1);
@@ -154,6 +156,9 @@ test("crawl reports redirect chains and detects redirect loops", async t => {
   const loopPage = result.pages.find(page => page.requestedUrl === "https://example.com/loop");
   assert.equal(oldPage.redirects, 2);
   assert.equal(oldPage.url, "https://example.com/final");
+  const redirectNode = result.discovery.linkGraph.nodes.find(node => node.url === "https://example.com/old");
+  assert.equal(redirectNode.finalUrl, "https://example.com/final");
+  assert.equal(redirectNode.redirects, 2);
   assert.equal(loopPage.state, "failed");
   assert.match(loopPage.error, /Redirect loop detected/);
   assert.equal(result.summary.redirectLinks, 1);
@@ -265,4 +270,33 @@ test("detects exact duplicate normalized content even on short pages", async t =
   });
   const result = await crawlTargetBud("example.com");
   assert.equal(result.summary.duplicateContent, 1);
+});
+
+
+test("crawl cancellation aborts an active page request", async t => {
+  let upstreamSignal;
+  let markStarted;
+  const started = new Promise(resolve => { markStarted = resolve; });
+  t.mock.method(globalThis, "fetch", async (input, init = {}) => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (["/sitemap.xml", "/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/") return html("Home", '<a href="/slow">Slow page</a>');
+    if (url.pathname === "/slow") {
+      upstreamSignal = init.signal;
+      markStarted();
+      return new Promise((resolve, reject) => {
+        const abort = () => reject(init.signal.reason || new DOMException("Aborted", "AbortError"));
+        if (init.signal.aborted) abort();
+        else init.signal.addEventListener("abort", abort, { once: true });
+      });
+    }
+    throw new Error("Unexpected request: " + url.pathname);
+  });
+  const controller = new AbortController();
+  const pending = crawlTargetBud("example.com", controller.signal);
+  await started;
+  controller.abort();
+  await assert.rejects(pending, /cancelled/i);
+  assert.equal(upstreamSignal.aborted, true);
 });
