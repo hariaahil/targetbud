@@ -86,25 +86,14 @@ function Home() {
           <p className="tb-stage-form-note">{auditMode === "single" ? "Checks only the exact URL entered." : "Discovers sitemap files and audits their listed pages only."} Free to use · No registration required · Public pages only</p>
         </form>
       </div>
-      <div className="tb-stage-hero-art" aria-hidden="true">
-        <div className="tb-stage-report">
-          <div className="tb-stage-report-top"><span> TARGETBUD / PAGE AUDIT</span><b>SEO CHECK</b></div>
-          <div className="tb-stage-report-title">Your page. Clearly checked.</div>
-          <div className="tb-stage-report-row"><span>Page title</span><b>✓</b></div>
-          <div className="tb-stage-report-row"><span>Meta description</span><b>✓</b></div>
-          <div className="tb-stage-report-row"><span>Heading structure</span><b>✓</b></div>
-          <div className="tb-stage-report-row"><span>Mobile viewport</span><b>✓</b></div>
-          <div className="tb-stage-report-row"><span>Image alt attributes</span><b>!</b></div>
-          <small>Illustrative report preview</small>
-        </div>
-      </div>
+
     </section>
 
     <section className="tb-stage-checks" id="checks">
       <div className="tb-stage-section-heading">
         <span className="section-kicker">WHAT THE AUDIT CHECKS</span>
         <h2>Essential on-page SEO signals.</h2>
-        <p>The current public check inspects the HTML returned for the URL you submit.</p>
+        <p>Single-page mode checks one URL; sitemap mode audits the pages listed in your website sitemap.</p>
       </div>
       <div className="tb-stage-check-grid">{checks.map(([name, description]) => <article key={name}>
         <span aria-hidden="true">✓</span><div><h3>{name}</h3><p>{description}</p></div>
