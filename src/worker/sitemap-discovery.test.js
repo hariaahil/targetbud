@@ -155,3 +155,23 @@ test("rejects localhost and private IP hostnames with trailing DNS dots", async 
   }
   assert.equal(calls, 0);
 });
+
+
+test("rejects same-origin robots redirects containing embedded credentials before fetching them", async t => {
+  const requested = [];
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    requested.push(url.toString());
+    if (url.pathname === "/robots.txt") {
+      return new Response(null, {
+        status: 302,
+        headers: { location: "https://user:secret@example.com/robots-redirected.txt" }
+      });
+    }
+    return new Response("unexpected", { status: 200 });
+  });
+  const result = await discoverSitemap("example.com");
+  assert.deepEqual(requested, ["https://example.com/robots.txt"]);
+  assert.equal(result.robots.found, false);
+  assert.ok(result.errors.some(error => /contained credentials/i.test(error.message)));
+});
