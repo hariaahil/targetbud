@@ -123,8 +123,8 @@ function inspectPage(html, finalUrl, headers, status, origin) {
   }
   const links = [];
   const seen = new Set();
-  for (const m of html.matchAll(/<a\b[^>]*>/gi)) {
-    const attrs = tagAttributes(m[0]);
+  for (const m of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi)) {
+    const attrs = tagAttributes("<a " + m[1] + ">");
     const raw = (attrs.href || "").trim();
     if (!raw || /^(mailto:|tel:|javascript:|data:|sms:)/i.test(raw)) continue;
     try {
@@ -138,7 +138,7 @@ function inspectPage(html, finalUrl, headers, status, origin) {
       const key = target + "|" + (external ? "external" : "internal");
       if (!seen.has(key)) {
         seen.add(key);
-        links.push({ url: target, type: external ? "external" : "internal", nofollow: rel.includes("nofollow") || rel.includes("sponsored") || rel.includes("ugc"), anchor: (m[0].match(/>([^<]*)</)?.[1] || "").trim().slice(0, 160) });
+        links.push({ url: target, type: external ? "external" : "internal", nofollow: rel.includes("nofollow") || rel.includes("sponsored") || rel.includes("ugc"), anchor: decode(m[2].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).slice(0, 160) });
         if (links.length >= MAX_LINKS_PER_PAGE) break;
       }
     } catch {}
@@ -466,8 +466,8 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       strategy: "homepage-and-internal-links-plus-sitemap",
       orphanPages, brokenLinks: brokenLinks.slice(0, 500), redirectLinks: redirectLinks.slice(0, 500),
       duplicates: duplicatePages.map(page => ({ url: page.url, canonicalOf: page.duplicateCanonicalOf || null, contentOf: page.duplicateContentOf || null, titleOf: page.duplicateTitleOf || null })),
-      crawlDepth: crawledPages.map(page => ({ url: page.url, depth: page.depth, incomingLinks: incoming.get(page.requestedUrl || page.url) || incoming.get(page.url) || 0, outgoingLinks: outgoing.get(page.requestedUrl || page.url) || 0 })),
-      linkGraph: { nodes: crawledPages.map(page => ({ url: page.url, title: page.title || "", depth: page.depth, status: page.status })), edges: [...edgeMap.values()].slice(0, 5000) }
+      crawlDepth: crawledPages.map(page => ({ url: page.requestedUrl || page.url, finalUrl: page.url, depth: page.depth, incomingLinks: incoming.get(page.requestedUrl || page.url) || incoming.get(page.url) || 0, outgoingLinks: outgoing.get(page.requestedUrl || page.url) || 0 })),
+      linkGraph: { nodes: crawledPages.map(page => ({ url: page.requestedUrl || page.url, finalUrl: page.url, title: page.title || "", depth: page.depth, status: page.status, redirects: page.redirects || 0 })), edges: [...edgeMap.values()].slice(0, 5000) }
     },
     pages: pages.map(({ fingerprint, ...page }) => page), errors
   };
