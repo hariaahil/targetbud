@@ -155,3 +155,17 @@ test("rejects localhost and private IP hostnames with trailing DNS dots", async 
   }
   assert.equal(calls, 0);
 });
+
+
+test("optional fallback sitemap 404s are not reported as errors when a valid sitemap exists", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const path = new URL(String(input)).pathname;
+    if (path === "/robots.txt") return new Response("missing", { status: 404 });
+    if (path === "/sitemap.xml") return new Response("<urlset><url><loc>https://example.com/</loc></url></urlset>", { status: 200 });
+    return new Response("missing", { status: 404 });
+  });
+  const result = await discoverSitemap("example.com");
+  assert.equal(result.totalUrls, 1);
+  assert.equal(result.errors.length, 0);
+  assert.equal(result.sitemapSources.filter(source => source.status === 404).length, 2);
+});
