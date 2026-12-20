@@ -230,7 +230,9 @@ async function fetchTextFile(rawUrl) {
     const response = await fetch(url.toString(), {
       method: "GET", redirect: "manual",
       headers: { "user-agent": USER_AGENT, accept: "text/plain,application/xml,text/html;q=0.8,*/*;q=0.2" },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+      signal: requestSignal
+        ? AbortSignal.any([requestSignal, AbortSignal.timeout(FETCH_TIMEOUT_MS)])
+        : AbortSignal.timeout(FETCH_TIMEOUT_MS)
     });
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get("location");
