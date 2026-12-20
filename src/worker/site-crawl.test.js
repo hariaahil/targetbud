@@ -8,7 +8,7 @@ test("crawl uses only URLs from nested same-origin sitemaps and skips Googlebot-
     const url = new URL(String(input));
     requests.push(url.toString());
     if (url.pathname === "/robots.txt") {
-      return new Response("User-agent: Googlebot\nDisallow: /private\nSitemap: https://example.com/sitemap-index.xml", {
+      return new Response("User-agent: Googlebot\nDisallow: /private\nAllow: /private/public\nDisallow: /exact$\nSitemap: https://example.com/sitemap-index.xml", {
         status: 200, headers: { "content-type": "text/plain" }
       });
     }
