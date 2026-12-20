@@ -29,7 +29,7 @@ test("homepage offers two crawl modes and one shared search input, without rende
   assert.match(home, /name="audit-mode" value="single"/);
   assert.match(home, /name="audit-mode" value="sitemap"/);
   assert.match(home, /Crawl Single Page/);
-  assert.match(home, /Crawl Sitemap/);
+  assert.match(home, /Crawl Website/);
   assert.match(home, /onSubmit={handleSearch}/);
   assert.match(home, /window\.open\(reportUrl, "_blank"\)/);
   assert.doesNotMatch(home, /FULL WEBSITE SEO AUDIT|SITE-WIDE FINDINGS|PAGE-BY-PAGE RESULTS|PAGE CHECK SCORE|DETAILED FINDINGS|tb-stage-hero-art|fetch\("\/api\//);
