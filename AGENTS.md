@@ -4,21 +4,22 @@ This file is the source of truth for ongoing work on TargetBud. Read it before m
 
 ## 1. Product goal
 
-Build **TargetBud Insights** as a useful, free Semrush-style SEO toolkit. The goal is a coherent product workflow, not a collection of disconnected SEO widgets or a landing page full of promotional copy.
+Build **TargetBud's public free website SEO audit and crawler** according to the authoritative phase roadmap in `README.md`. The active product scope is `https://targetbud.com/` and its numbered phases. Legacy Insights and SiteForge work is out of scope unless the user explicitly reopens it.
 
 The user expects the assistant to own the work end-to-end: inspect the current implementation, make sensible decisions, implement, test, deploy, and verify in the real browser. Do not repeatedly ask the user to decide routine implementation details.
 
 ## 2. Hosting and deployment — do not get this wrong
 
-- Production app: `https://insights.targetbud.com/`
+- Production site: `https://targetbud.com/`
 - Hosting/deployment: **Cloudflare Workers Builds**, Worker/script named `targetbud1`.
 - GitHub repository: `hariaahil/targetbud`
 - Production branch: `main`
 - Cloudflare build root directory: `/src`
-- Build command: `npm run build`
+- Build command: `npm run test:seo && npm run test:siteforge && npm run build`
 - Deploy command: `npx wrangler deploy --config wrangler.jsonc`
+- Cloudflare Workers Builds is the sole production deployment path and uses its configured build token. Do not require Cloudflare API secrets in GitHub Actions or add a duplicate GitHub Actions deployment workflow.
 - Do not use Vercel as the deployment target. Do not report a Vercel build as a production deployment.
-- After each change, verify the matching Cloudflare build commit and outcome. Then open the production URL in the browser and inspect a screenshot.
+- After each change, verify the matching Cloudflare build commit and outcome. Then open `https://targetbud.com/` in TargetBud MCP Free and inspect the live result.
 
 ## 3. User's working preference
 
