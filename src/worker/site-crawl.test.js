@@ -250,3 +250,17 @@ test("website crawl enforces the 100-page limit and three-request concurrency", 
   assert.equal(pageRequests, 100);
   assert.ok(maxActive > 1 && maxActive <= 3);
 });
+
+
+test("detects exact duplicate normalized content even on short pages", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (url.pathname === "/sitemap.xml") return new Response("<urlset><url><loc>https://example.com/</loc></url><url><loc>https://example.com/copy</loc></url></urlset>", { status: 200 });
+    if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/" || url.pathname === "/copy") return html("Page " + url.pathname, "<p>Short but exactly duplicated body content.</p>");
+    throw new Error("Unexpected request: " + url.pathname);
+  });
+  const result = await crawlTargetBud("example.com");
+  assert.equal(result.summary.duplicateContent, 1);
+});
