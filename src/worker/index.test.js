@@ -75,10 +75,8 @@ test("migrated API routes reject non-POST methods with a method error", async ()
   assert.equal((await response.json()).error, "Method not allowed.");
 });
 
-test("health endpoint does not require a cron secret", async () => {
-  const response = await worker.fetch(request("targetbud.com", "/health", "application/json"), {
-    SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key"
-  });
+test("Phase 1 health endpoint is ready without Supabase or AI-provider secrets", async () => {
+  const response = await worker.fetch(request("targetbud.com", "/health", "application/json"), {});
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.ok, true);
