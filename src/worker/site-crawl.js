@@ -340,6 +340,14 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
 
   for (const url of blocked) pages.push({ url, requestedUrl: url, status: 0, state: "blocked", error: "Disallowed by Googlebot robots.txt rules; URL was not requested.", depth: depthByUrl.get(url) ?? null, discoverySource: sourceByUrl.get(url) || "internal-link" });
 
+  // A sitemap candidate may already be queued or fetched when a later page links to it.
+  // Apply the best-known source and shortest known homepage depth after discovery completes.
+  for (const page of pages) {
+    const candidateUrl = page.requestedUrl || page.url;
+    if (depthByUrl.has(candidateUrl)) page.depth = depthByUrl.get(candidateUrl);
+    if (sourceByUrl.has(candidateUrl)) page.discoverySource = sourceByUrl.get(candidateUrl);
+  }
+
   const pageByRequested = new Map();
   const pageByFinal = new Map();
   for (const page of pages) {
@@ -426,12 +434,6 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const warningChecks = allChecks.filter(check => check.status === "warn").length;
   const failedChecks = allChecks.filter(check => check.status === "bad").length;
   const totalChecks = allChecks.length;
-  const healthPenalty = issues.reduce((penalty, issue) => {
-    const weight = issue.severity === "error" ? 20 : issue.severity === "warning" ? 8 : 0;
-    const coverage = crawledPages.length ? issue.affectedPageCount / crawledPages.length : 0;
-    return penalty + weight * coverage;
-  }, 0);
-  const healthScore = crawledPages.length ? Math.max(0, Math.min(100, Math.round(100 - healthPenalty))) : null;
   const discovered = discoveredCandidates.size;
   const linkDiscoveredCount = crawledPages.filter(page => page.discoverySource === "internal-link").length;
   const crawledSitemapCount = crawledPages.filter(page => sitemapSet.has(page.requestedUrl || page.url)).length;
@@ -451,7 +453,6 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       duplicateTitles: crawledPages.filter(page => page.duplicateTitleOf).length,
       orphanPages: orphanPages.length, brokenLinks: brokenLinks.length, redirectLinks: redirectLinks.length,
       internalLinks: edgeMap.size, externalLinks: pages.reduce((sum, page) => sum + (page.externalLinkCount || 0), 0), maxDepth, totalChecks, passedChecks, warningChecks, failedChecks,
-      healthScore, healthScoreMethod: "severity-weighted-unique-issue-types-with-affected-page-coverage",
       limit: MAX_PAGES, truncated: sitemap.limits.truncated || queue.length > 0 || fetchedCount >= MAX_PAGES && pages.length < discovered
     },
     siteAudit: { totalChecks, passed: passedChecks, warnings: warningChecks, failed: failedChecks, issues },
