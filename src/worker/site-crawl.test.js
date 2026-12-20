@@ -324,3 +324,26 @@ test("website page requests stop after the configured request timeout", async t 
   assert.equal(result.summary.failed, 1);
   assert.match(result.pages[0].error, /Timed out/i);
 });
+
+
+test("website crawl propagates cancellation during sitemap discovery", async t => {
+  const controller = new AbortController();
+  let signal;
+  let start;
+  const started = new Promise(resolve => { start = resolve; });
+  t.mock.method(globalThis, "fetch", async (input, options) => {
+    const path = new URL(String(input)).pathname;
+    if (path === "/robots.txt") return new Response("missing", { status: 404 });
+    if (path === "/sitemap.xml") {
+      signal = options.signal;
+      start();
+      return new Promise((resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
+    }
+    throw new Error("Unexpected request after cancellation: " + path);
+  });
+  const pending = crawlTargetBud("example.com", controller.signal);
+  await started;
+  controller.abort();
+  await assert.rejects(pending, /cancelled by the user/i);
+  assert.equal(signal.aborted, true);
+});
