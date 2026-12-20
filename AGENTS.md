@@ -151,4 +151,6 @@ The connected **TargetBud Browser MCP** is an approved, available project tool. 
 - Revalidate every sitemap URL and redirect against the exact submitted origin; reject off-origin, private, local, credential-bearing, and non-standard-port targets.
 - Crawl only after an explicit user action. Do not add scheduled/background crawls, queues, cron triggers, recurring jobs, or report delivery.
 - Enforce bounded sitemap document count, URL count, page count, concurrency, response size and timeouts; support request cancellation.
-- Report discovered, crawled, blocked, failed, duplicate and truncated counts accurately. Sitemap inclusion is a discovery hint, not proof of Google indexing.
+- Run the shared page-level SEO analyzer on every successfully fetched HTML sitemap URL. Each crawled page must return its complete page checks and technical snapshot, not only its URL/title/status.
+- Aggregate page findings into site-wide check totals and issue groups with affected-page counts and representative affected URLs. Show both the overall audit and expandable per-page findings in the public result.
+- Report discovered, crawled, analyzed, blocked, failed, duplicate and truncated counts accurately. Sitemap inclusion is a discovery hint, not proof of Google indexing.
