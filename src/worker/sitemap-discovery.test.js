@@ -109,3 +109,39 @@ test("does not request sitemap documents when robots.txt cannot be read safely",
   assert.equal(result.sitemapSources.length, 0);
   assert.ok(result.errors.some(error => /HTTP 503/i.test(error.message)));
 });
+
+
+test("robots.txt is bounded to 100 KB and stops discovery when oversized", async t => {
+  const requested = [];
+  t.mock.method(globalThis, "fetch", async input => {
+    const path = new URL(String(input)).pathname;
+    requested.push(path);
+    if (path === "/robots.txt") return new Response("x".repeat(100_001), { status: 200 });
+    return new Response("unexpected", { status: 404 });
+  });
+  const result = await discoverSitemap("example.com");
+  assert.deepEqual(requested, ["/robots.txt"]);
+  assert.equal(result.sitemapSources.length, 0);
+  assert.ok(result.errors.some(error => /100 KB safety limit/i.test(error.message)));
+});
+
+test("sitemap XML responses are bounded to 2 MB", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const path = new URL(String(input)).pathname;
+    if (path === "/robots.txt") return new Response("missing", { status: 404 });
+    if (path === "/sitemap.xml") return new Response("x".repeat(2_000_001), { status: 200 });
+    return new Response("missing", { status: 404 });
+  });
+  const result = await discoverSitemap("example.com");
+  assert.equal(result.totalUrls, 0);
+  assert.ok(result.errors.some(error => /safety limit/i.test(error.message)));
+});
+
+test("pre-cancelled sitemap discovery performs no network requests", async t => {
+  let requests = 0;
+  t.mock.method(globalThis, "fetch", async () => { requests++; return new Response(""); });
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(() => discoverSitemap("example.com", controller.signal), /cancelled/i);
+  assert.equal(requests, 0);
+});
