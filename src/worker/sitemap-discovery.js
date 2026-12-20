@@ -12,7 +12,7 @@ function domainTarget(raw) {
   let url;
   try { url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(input) ? input : "https://" + input); }
   catch { throw new Error("Enter a valid domain, such as example.com."); }
-  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.+$/, "");
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
       (url.port && !((url.protocol === "http:" && url.port === "80") || (url.protocol === "https:" && url.port === "443"))) ||
       !host.includes(".") || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
