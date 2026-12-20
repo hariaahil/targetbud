@@ -117,6 +117,50 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
       "Include a self-referencing hreflang entry for each localized page.");
   }
 
+  // Hreflang reciprocity and canonical consistency are cross-page checks.
+  for (const page of crawled) {
+    const snapshot = page.audit.page || {};
+    const sourceUrl = page.url;
+    const alternates = Array.isArray(snapshot.hreflangAlternates) ? snapshot.hreflangAlternates : [];
+    for (const alternate of alternates) {
+      if (!alternate.url || alternate.url === sourceUrl) continue;
+      const target = pageByUrl.get(alternate.url);
+      if (!target || target.state !== "crawled" || !target.audit) {
+        add("hreflang_target_not_crawled", "international", "informational", page,
+          "Hreflang target could not be verified",
+          alternate.language + " points to " + alternate.url + ", which was not successfully analyzed in this crawl.",
+          "Verify the alternate URL is reachable and returns the intended localized page.");
+        continue;
+      }
+      const targetAlternates = target.audit.page?.hreflangAlternates || [];
+      const reciprocal = targetAlternates.some(item => item.url === sourceUrl);
+      if (!reciprocal) add("hreflang_nonreciprocal", "international", "medium", page,
+        "Hreflang alternate is not reciprocal",
+        alternate.url + " does not link back to " + sourceUrl + " in its discovered hreflang set.",
+        "Add matching reciprocal hreflang annotations to both localized pages.");
+      const targetCanonical = target.canonical;
+      if (targetCanonical && targetCanonical !== target.url) add("hreflang_canonical_conflict", "international", "medium", page,
+        "Hreflang target canonical points elsewhere",
+        alternate.url + " declares canonical " + targetCanonical + ".",
+        "Ensure each hreflang alternate resolves to a canonical page representing that language or region.");
+    }
+    const entities = snapshot.structuredDataEntities || [];
+    const byId = new Map();
+    for (const entity of entities) {
+      if (!entity.id) continue;
+      const previous = byId.get(entity.id);
+      if (previous && ((previous.name && entity.name && previous.name !== entity.name) ||
+        (previous.url && entity.url && previous.url !== entity.url))) {
+        add("jsonld_entity_conflict", "structured_data", "medium", page,
+          "Structured-data entity identifiers conflict",
+          "The same @id " + entity.id + " is associated with conflicting name or URL values.",
+          "Use one consistent entity definition for each @id across the page.");
+        break;
+      }
+      byId.set(entity.id, entity);
+    }
+  }
+
   // Internal graph: edge health, anchors, page depth and link coverage.
   const nodes = graph.nodes || [];
   const edges = graph.edges || [];
