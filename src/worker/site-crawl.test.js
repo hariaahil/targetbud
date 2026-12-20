@@ -45,7 +45,7 @@ test("crawl discovers internal links beyond sitemap, builds graph, detects orpha
   assert.equal(result.pages[0].fingerprint, undefined);
   assert.equal(result.pages[0].externalLinkCount, 1);
   assert.equal(result.summary.maxDepth, 2);
-  assert.ok(result.summary.linkDiscovered >= 2);
+  assert.equal(result.summary.linkDiscovered, 4, "count unique internal-link candidates, including blocked and failed URLs");
   assert.ok(result.discovery.linkGraph.nodes.some(node => node.url === "https://example.com/deep"));
   assert.ok(result.discovery.brokenLinks.some(link => link.target === "https://example.com/broken"));
   assert.ok(result.discovery.orphanPages.some(page => page.url === "https://example.com/orphan"));
@@ -265,4 +265,59 @@ test("detects exact duplicate normalized content even on short pages", async t =
   });
   const result = await crawlTargetBud("example.com");
   assert.equal(result.summary.duplicateContent, 1);
+});
+
+
+test("link totals include nofollow links while orphan candidates require a followed inbound link", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (url.pathname === "/sitemap.xml") return new Response("<urlset><url><loc>https://example.com/</loc></url><url><loc>https://example.com/nofollow</loc></url></urlset>", { status: 200 });
+    if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/") return html("Home", '<a href="/nofollow" rel="nofollow">No follow page</a>');
+    if (url.pathname === "/nofollow") return html("No follow page");
+    throw new Error("Unexpected request: " + url.pathname);
+  });
+  const result = await crawlTargetBud("example.com");
+  const page = result.discovery.crawlDepth.find(item => item.url === "https://example.com/nofollow");
+  assert.equal(page.incomingLinks, 1);
+  assert.equal(result.summary.orphanPages, 1);
+  assert.ok(result.discovery.orphanPages.some(item => item.url === "https://example.com/nofollow"));
+});
+
+
+test("website crawl enforces the 1 MB HTML response limit", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const path = new URL(String(input)).pathname;
+    if (path === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (["/sitemap.xml", "/sitemap_index.xml", "/sitemap-index.xml"].includes(path)) return new Response("missing", { status: 404 });
+    if (path === "/") return new Response("<html><body>" + "x".repeat(1_000_001) + "</body></html>", { status: 200, headers: { "content-type": "text/html" } });
+    throw new Error("Unexpected request: " + path);
+  });
+  const result = await crawlTargetBud("example.com");
+  assert.equal(result.summary.crawled, 0);
+  assert.equal(result.summary.failed, 1);
+  assert.match(result.pages[0].error, /1 MB HTML limit/i);
+});
+
+test("website crawl propagates cancellation during sitemap discovery", async t => {
+  const controller = new AbortController();
+  let signal;
+  let start;
+  const started = new Promise(resolve => { start = resolve; });
+  t.mock.method(globalThis, "fetch", async (input, options) => {
+    const path = new URL(String(input)).pathname;
+    if (path === "/robots.txt") return new Response("missing", { status: 404 });
+    if (path === "/sitemap.xml") {
+      signal = options.signal;
+      start();
+      return new Promise((resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
+    }
+    throw new Error("Unexpected request after cancellation: " + path);
+  });
+  const pending = crawlTargetBud("example.com", controller.signal);
+  await started;
+  controller.abort();
+  await assert.rejects(pending, /cancelled by the user/i);
+  assert.equal(signal.aborted, true);
 });
