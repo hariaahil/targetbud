@@ -172,3 +172,51 @@ test("site health score uses unique issue severity and affected-page coverage", 
   assert.ok(result.summary.healthScore >= 0 && result.summary.healthScore <= 100);
   assert.ok(result.siteAudit.issues.every(issue => issue.affectedPageCount <= result.summary.crawled));
 });
+
+
+test("redirect targets disallowed by Googlebot are never requested and are counted as blocked", async t => {
+  const requested = [];
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    requested.push(url.pathname);
+    if (url.pathname === "/robots.txt") return new Response("User-agent: Googlebot\\nDisallow: /private", { status: 200 });
+    if (["/sitemap.xml", "/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/") return html("Home", '<a href="/old">Old URL</a>');
+    if (url.pathname === "/old") return new Response(null, { status: 302, headers: { location: "/private/secret" } });
+    throw new Error("Unexpected request: " + url.pathname);
+  });
+  const result = await crawlTargetBud("example.com");
+  assert.equal(requested.includes("/private/secret"), false);
+  assert.equal(result.summary.blocked, 1);
+  assert.equal(result.summary.failed, 0);
+  assert.equal(result.pages.find(page => page.requestedUrl === "https://example.com/old").state, "blocked");
+  assert.ok(result.discovery.linkGraph.edges.some(edge => edge.target.endsWith("/old") && edge.status === "blocked"));
+});
+
+test("non-HTML resources are skipped, not reported as failed or broken pages", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (["/sitemap.xml", "/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/") return html("Home", '<a href="/download">Download</a>');
+    if (url.pathname === "/download") return new Response("binary", { status: 200, headers: { "content-type": "application/pdf" } });
+    throw new Error("Unexpected request: " + url.pathname);
+  });
+  const result = await crawlTargetBud("example.com");
+  assert.equal(result.summary.skipped, 1);
+  assert.equal(result.summary.failed, 0);
+  assert.equal(result.summary.brokenLinks, 0);
+  assert.equal(result.pages.find(page => page.requestedUrl === "https://example.com/download").state, "skipped");
+});
+
+test("crawl fails closed when robots.txt cannot be read", async t => {
+  const requested = [];
+  t.mock.method(globalThis, "fetch", async input => {
+    const path = new URL(String(input)).pathname;
+    requested.push(path);
+    if (path === "/robots.txt") return new Response("Unavailable", { status: 503 });
+    return new Response("unexpected", { status: 404 });
+  });
+  await assert.rejects(() => crawlTargetBud("example.com"), /robots\.txt could not be read successfully/i);
+  assert.deepEqual(requested, ["/robots.txt"]);
+});
