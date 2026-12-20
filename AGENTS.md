@@ -73,18 +73,20 @@ Preserve the no-login flow for Phases 1, 2 and 4. Add authenticated projects, sa
 
 Before declaring Phase 1 complete:
 
-- [ ] Read these instructions and inspect the current implementation and Phase 1 acceptance requirements.
-- [ ] Verify homepage mode selection, shared input and Search navigation.
-- [ ] Verify single-page analysis and website crawl end-to-end, including report direct-load and refresh.
-- [ ] Verify robots.txt/sitemap discovery, nested indexes, same-origin links, orphan candidates, redirects, blocked URLs, broken links, duplicates and accurate counts.
-- [ ] Verify rate limiting, public-only URL validation, SSRF/redirect protections, timeouts, response-size/page/document/concurrency limits and cancellation.
-- [ ] Verify loading, error, empty, blocked, skipped and completed states; page search/filter/sort; CSV export and print-to-PDF.
-- [ ] Run all automated SEO/Worker tests, syntax checks, dependency/security audit and production build.
-- [ ] Confirm the matching Cloudflare Workers Build succeeds and deploys the intended commit to Worker `targetbud1`.
-- [ ] Use **TargetBud MCP Free** to test the actual production URL and primary journeys; inspect desktop and mobile screenshots, console messages and network failures.
-- [ ] Verify About, Contact, Privacy, Terms, robots.txt and sitemap.xml on the live domain.
-- [ ] Update README/handoff with the exact commit, tests, deployment version, browser results and remaining limitations.
-- [ ] If any item is incomplete, keep Phase 1 marked in progress and continue fixing it.
+- [x] Read these instructions and inspect the current implementation and Phase 1 acceptance requirements.
+- [x] Verify homepage mode selection, shared input and Search navigation.
+- [x] Verify single-page analysis and website crawl end-to-end, including report direct-load and refresh.
+- [x] Verify robots.txt/sitemap discovery, nested indexes, same-origin links, orphan candidates, redirects, blocked URLs, broken links, duplicates and accurate counts.
+- [x] Verify rate limiting, public-only URL validation, SSRF/redirect protections, timeouts, response-size/page/document/concurrency limits and cancellation.
+- [x] Verify loading, error, empty, blocked, skipped and completed states; page search/filter/sort; CSV export and print-to-PDF.
+- [x] Run all automated SEO/Worker tests, syntax checks, dependency/security audit and production build.
+- [x] Confirm the matching Cloudflare Workers Build succeeds and deploys the intended commit to Worker `targetbud1`.
+- [x] Use **TargetBud MCP Free** to test the actual production URL and primary journeys; inspect desktop and mobile screenshots, console messages and network failures.
+- [x] Verify About, Contact, Privacy, Terms, robots.txt and sitemap.xml on the live domain.
+- [x] Update README/handoff with the exact commit, tests, deployment version, browser results and remaining limitations.
+- [x] If any item is incomplete, keep Phase 1 marked in progress and continue fixing it.
+
+**Phase 1 status: production verified and complete (2026-12-20).** Release commit `290658254caf3a9d72bd7c8057499933e42ea873`; Cloudflare Workers Build `1fa04610-58e0-49be-b0fa-fe95045ebe6a`; Worker `targetbud1` version `237` (`d2297a22-a5ce-4878-9f3c-e6e3f30360af`) serves 100% of traffic. See the Phase 1 production release section in `README.md` for the complete validation record and limits.
 
 ## 8. Keep this file current
 
