@@ -150,7 +150,7 @@ function inspectPage(html, finalUrl, headers, status, origin) {
           break;
         }
         seen.add(key);
-        links.push({ url: target, type: external ? "external" : "internal", nofollow: rel.includes("nofollow") || rel.includes("sponsored") || rel.includes("ugc"), anchor: decode(m[2].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).slice(0, 160) });
+        links.push({ url: target, rawHref: raw, type: external ? "external" : "internal", nofollow: rel.includes("nofollow") || rel.includes("sponsored") || rel.includes("ugc"), anchor: decode(m[2].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).slice(0, 160) });
       }
     } catch {}
   }
@@ -337,7 +337,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       for (const link of internalLinks) {
         const target = link.url;
         const edgeKey = candidate.url + "=>" + target;
-        if (!edgeMap.has(edgeKey)) edgeMap.set(edgeKey, { source: candidate.url, target, anchor: link.anchor, nofollow: link.nofollow, status: "pending" });
+        if (!edgeMap.has(edgeKey)) edgeMap.set(edgeKey, { source: candidate.url, target, rawHref: link.rawHref || link.url, anchor: link.anchor, nofollow: link.nofollow, status: "pending" });
         addCandidate(target, candidate.depth === null ? null : candidate.depth + 1, "internal-link");
       }
     }
