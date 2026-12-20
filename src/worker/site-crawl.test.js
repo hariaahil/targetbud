@@ -132,3 +132,26 @@ test("empty single-page-app shells do not become duplicate-content findings", as
   assert.equal(result.summary.duplicateContent, 0);
   assert.equal(result.summary.duplicateTitles, 1);
 });
+
+test("crawl reports redirect chains and detects redirect loops", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (["/sitemap.xml", "/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/") return html("Home", '<a href="/old">Old URL</a><a href="/loop">Loop URL</a>');
+    if (url.pathname === "/old") return new Response(null, { status: 301, headers: { location: "/middle" } });
+    if (url.pathname === "/middle") return new Response(null, { status: 302, headers: { location: "/final" } });
+    if (url.pathname === "/final") return html("Final destination");
+    if (url.pathname === "/loop") return new Response(null, { status: 302, headers: { location: "/loop" } });
+    throw new Error("Unexpected request: " + url.toString());
+  });
+  const result = await crawlTargetBud("example.com");
+  const oldPage = result.pages.find(page => page.requestedUrl === "https://example.com/old");
+  const loopPage = result.pages.find(page => page.requestedUrl === "https://example.com/loop");
+  assert.equal(oldPage.redirects, 2);
+  assert.equal(oldPage.url, "https://example.com/final");
+  assert.equal(loopPage.state, "failed");
+  assert.match(loopPage.error, /Redirect loop detected/);
+  assert.equal(result.summary.redirectLinks, 1);
+  assert.ok(result.discovery.redirectLinks.some(link => link.target === "https://example.com/old" && link.redirects === 2));
+});
