@@ -145,3 +145,13 @@ test("pre-cancelled sitemap discovery performs no network requests", async t => 
   await assert.rejects(() => discoverSitemap("example.com", controller.signal), /cancelled/i);
   assert.equal(requests, 0);
 });
+
+
+test("rejects localhost and private IP hostnames with trailing DNS dots", async t => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => { calls++; return new Response(""); });
+  for (const domain of ["http://localhost./", "https://127.0.0.1./", "http://localhost.../"]) {
+    await assert.rejects(() => discoverSitemap(domain));
+  }
+  assert.equal(calls, 0);
+});
