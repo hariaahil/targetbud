@@ -10,7 +10,8 @@ const WORKERS_DEV_HOST = "targetbud1.thari6262.workers.dev";
 function isAllowedHost(hostname) {
   return hostname === MAIN_HOST || hostname === "www.targetbud.com" ||
     SEO_HOSTS.has(hostname) || SITEFORGE_HOSTS.has(hostname) ||
-    hostname === WORKERS_DEV_HOST;
+    hostname === WORKERS_DEV_HOST ||
+    hostname.endsWith("-targetbud1.thari6262.workers.dev");
 }
 
 function json(body, status = 200) {
