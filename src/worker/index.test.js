@@ -76,7 +76,9 @@ test("migrated API routes reject non-POST methods with a method error", async ()
 });
 
 test("Phase 1 health endpoint is ready without Supabase or AI-provider secrets", async () => {
-  const response = await worker.fetch(request("targetbud.com", "/health", "application/json"), {});
+  const response = await worker.fetch(request("targetbud.com", "/health", "application/json"), {
+    ASSETS: assetsStub()
+  });
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.ok, true);
