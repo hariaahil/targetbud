@@ -100,6 +100,16 @@ Each phase must have a written scope and acceptance criteria; complete implement
 ### Current implementation status
 The roadmap above defines intended releases and authentication policy. It does not certify that future-phase features are implemented. Always inspect the current code and record each feature as not started, in progress, implemented, or production-verified. Do not advertise roadmap features as currently available.
 
+### Phase 1 production checkpoint — 2026-12-20
+**Status: In progress.** The Phase 1 public crawler and report journey are deployed to production and core flows have been verified, but Phase 1 is not yet declared fully complete until every acceptance requirement in `AGENTS.md` sections 12–15 is audited.
+
+- **Production:** `https://targetbud.com/` is bound to Cloudflare Worker `targetbud1`. The sole deployment path is the existing Cloudflare Workers Builds trigger `TargetBud production - main` (GitHub `main`, root `/src`); no GitHub Actions Cloudflare API secrets are required.
+- **Latest production build:** commit `9153808b8ebc8de83c264a181ffffbbd90c97f82`; Cloudflare build `5dfd1400-2932-4333-927b-68edb7414732` completed successfully; Worker version `230` (`4f43a244-8dd3-48a7-9ec8-6de66af91807`) is deployed to 100% of traffic.
+- **Automated checks:** 143 SEO/Worker tests passed, 25 SiteForge regression tests passed, production build completed, and Wrangler deployment completed.
+- **TargetBud MCP Free production QA:** homepage and both crawl modes returned successfully; single-page mode called `/api/analyze`; website mode called `/api/site-crawl`; report direct-load and refresh worked; a one-page website report completed; 390px mobile viewport had no horizontal overflow; no TargetBud console errors or failed TargetBud requests were observed; `/health` returned HTTP 200 with `ready: true`.
+- **Dependencies:** Phase 1 does not require Supabase, OpenRouter, Google OAuth, or third-party SEO data providers. Its public audit uses the first-party crawler and Cloudflare Worker rate limiter.
+- **Next:** finish the remaining Phase 1 acceptance/security/coverage audit, fix any gaps, rerun tests and production QA, and only then mark Phase 1 production-verified.
+
 ---
 
 ## 1. Our product strategy: free-first, competitor-quality
