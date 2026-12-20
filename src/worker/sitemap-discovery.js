@@ -1,6 +1,7 @@
 const MAX_DOCUMENTS = 50;
 const MAX_URLS = 10000;
 const MAX_XML_BYTES = 2_000_000;
+const MAX_ROBOTS_BYTES = 100_000;
 const MAX_REDIRECTS = 4;
 const FETCH_TIMEOUT_MS = 8000;
 const USER_AGENT = "TargetBudSitemapDiscovery/1.0 (+https://targetbud.com)";
@@ -184,8 +185,9 @@ export async function discoverSitemap(rawDomain, requestSignal) {
   const robotsUrl = origin + "/robots.txt";
   let robots = { url: robotsUrl, status: 0, found: false, sitemapDirectives: [] };
   let robotsText = "";
+  let robotsResponseTruncated = false;
   try {
-    const result = await fetchText(robotsUrl, origin, [], requestSignal, 100_000);
+    const result = await fetchText(robotsUrl, origin, [], requestSignal, MAX_ROBOTS_BYTES);
     robots.status = result.status;
     robots.url = result.url;
     if (result.status >= 200 && result.status < 300) {
@@ -195,6 +197,7 @@ export async function discoverSitemap(rawDomain, requestSignal) {
     } else if (result.status !== 404) errors.push({ source: robotsUrl, message: "robots.txt returned HTTP " + result.status + "." });
   } catch (error) {
     if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user.");
+    if (/exceeds the .* safety limit/i.test(error.message || "")) robotsResponseTruncated = true;
     errors.push({ source: robotsUrl, message: error.message || "Could not retrieve robots.txt." });
   }
 
@@ -203,7 +206,7 @@ export async function discoverSitemap(rawDomain, requestSignal) {
   if (robots.status !== 404 && (!robots.found || robots.status < 200 || robots.status >= 300)) {
     return {
       domain: hostname, origin, robots, sitemapSources: [], totalUrls: 0, urls: [],
-      errors, limits: { maxDocuments: MAX_DOCUMENTS, maxUrls: MAX_URLS, truncated: false }
+      errors, limits: { maxDocuments: MAX_DOCUMENTS, maxUrls: MAX_URLS, maxXmlBytes: MAX_XML_BYTES, maxRobotsBytes: MAX_ROBOTS_BYTES, maxRedirects: MAX_REDIRECTS, requestTimeoutMs: FETCH_TIMEOUT_MS, truncated: robotsResponseTruncated }
     };
   }
   const queue = [origin + "/sitemap.xml", origin + "/sitemap_index.xml", origin + "/sitemap-index.xml", ...robots.sitemapDirectives];
@@ -213,6 +216,7 @@ export async function discoverSitemap(rawDomain, requestSignal) {
   const documents = [];
   let documentQueueTruncated = false;
   let urlLimitReached = false;
+  let responseSizeTruncated = false;
   while (queue.length && documents.length < MAX_DOCUMENTS && urls.size < MAX_URLS) {
     if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user.");
     const candidate = queue.shift();
@@ -263,12 +267,13 @@ export async function discoverSitemap(rawDomain, requestSignal) {
       if (parsed.invalidCount) errors.push({ source: response.url, message: parsed.invalidCount + " sitemap location(s) were invalid or outside the submitted domain." });
     } catch (error) {
       if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user.");
+      if (/exceeds the .* safety limit/i.test(error.message || "")) responseSizeTruncated = true;
       const blocked = /disallowed by Googlebot/i.test(error.message || "");
       documents.push({ url: sitemapUrl, status: 0, type: blocked ? "blocked" : "error", discoveredUrls: 0, invalidLocations: 0 });
       errors.push({ source: sitemapUrl, message: error.message || "Sitemap could not be retrieved." });
     }
   }
-  const truncated = queue.length > 0 || documentQueueTruncated || urlLimitReached;
+  const truncated = queue.length > 0 || documentQueueTruncated || urlLimitReached || responseSizeTruncated;
   if (truncated) errors.push({ source: origin, message: "Discovery reached a safety limit (" + MAX_DOCUMENTS + " sitemap documents or " + MAX_URLS + " URLs). Results may be incomplete." });
   if (!documents.some(item => item.type === "urlset" || item.type === "index")) errors.push({ source: origin, message: "No valid same-domain sitemap was found. Add a Sitemap directive to robots.txt or publish /sitemap.xml." });
   return {
@@ -279,6 +284,6 @@ export async function discoverSitemap(rawDomain, requestSignal) {
     totalUrls: urls.size,
     urls: [...urls],
     errors,
-    limits: { maxDocuments: MAX_DOCUMENTS, maxUrls: MAX_URLS, truncated }
+    limits: { maxDocuments: MAX_DOCUMENTS, maxUrls: MAX_URLS, maxXmlBytes: MAX_XML_BYTES, maxRobotsBytes: MAX_ROBOTS_BYTES, maxRedirects: MAX_REDIRECTS, requestTimeoutMs: FETCH_TIMEOUT_MS, truncated }
   };
 }
