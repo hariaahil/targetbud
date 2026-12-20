@@ -131,6 +131,36 @@ function Home() {
 }
 
 
+function downloadSiteAuditCsv(result) {
+  const columns = ["URL", "Title", "HTTP status", "Crawl state", "Depth", "Discovery source", "Canonical URL", "Noindex", "Redirects", "Duplicate content of", "Duplicate title of"];
+  const rows = [columns];
+  for (const page of result.pages || []) {
+    rows.push([
+      page.url || page.requestedUrl || "",
+      page.title || page.audit?.page?.title || "",
+      page.status ?? "",
+      page.state || "",
+      page.depth ?? "",
+      page.discoverySource || "",
+      page.canonical || "",
+      page.noindex ? "yes" : "no",
+      page.redirects ?? 0,
+      page.duplicateContentOf || "",
+      page.duplicateTitleOf || ""
+    ]);
+  }
+  const csv = rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
+  const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = (result.domain || "website") + "-targetbud-seo-audit.csv";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(objectUrl);
+}
+
 function ReportNavigation({ items }) {
   return <nav className="tb-report-nav" aria-label="Report sections">{items.map(([id, label]) => <a key={id} href={"#" + id}>{label}</a>)}</nav>;
 }
@@ -220,7 +250,7 @@ function ReportPage() {
       return counts;
     }, { errors: 0, warnings: 0, passed: 0, unanalyzed: 0 });
     return <main className="tb-report-shell tb-site-report-shell">
-      <div className="tb-report-topline"><div><span className="tb-stage-eyebrow"><i /> TARGETBUD / FULL WEBSITE AUDIT</span><h1>Website SEO audit report</h1><p className="tb-report-url">{result.domain || url}</p></div><a className="tb-report-new" href="/">＋ New audit</a></div>
+      <div className="tb-report-topline"><div><span className="tb-stage-eyebrow"><i /> TARGETBUD / FULL WEBSITE AUDIT</span><h1>Website SEO audit report</h1><p className="tb-report-url">{result.domain || url}</p></div><div className="tb-report-actions"><button className="tb-report-new" type="button" onClick={() => window.print()}>Save as PDF</button><button className="tb-report-new" type="button" onClick={() => downloadSiteAuditCsv(result)}>Export CSV</button><a className="tb-report-new" href="/">＋ New audit</a></div></div>
       <ReportNavigation items={[["overview", "Overview"], ["discovery", "Discovery"], ...(issues.length ? [["issues", "Issues"]] : []), ["pages", "Pages"]]} />
       <section className="tb-site-audit-results" id="overview">
         <div className="tb-sitemap-results-heading"><div><span className="section-kicker">FULL WEBSITE SEO AUDIT</span><h2>{summary.analyzed || summary.crawled || 0} pages analyzed</h2><p>{result.domain || url} · {summary.discovered || 0} total URLs discovered</p></div><span className="tb-sitemap-count">{summary.truncated ? "100-page limit reached" : "Audit complete"}</span></div>
