@@ -45,7 +45,7 @@ test("crawl discovers internal links beyond sitemap, builds graph, detects orpha
   assert.equal(result.pages[0].fingerprint, undefined);
   assert.equal(result.pages[0].externalLinkCount, 1);
   assert.equal(result.summary.maxDepth, 2);
-  assert.ok(result.summary.linkDiscovered >= 2);
+  assert.equal(result.summary.linkDiscovered, 4, "count unique internal-link candidates, including blocked and failed URLs");
   assert.ok(result.discovery.linkGraph.nodes.some(node => node.url === "https://example.com/deep"));
   assert.ok(result.discovery.brokenLinks.some(link => link.target === "https://example.com/broken"));
   assert.ok(result.discovery.orphanPages.some(page => page.url === "https://example.com/orphan"));
@@ -265,4 +265,22 @@ test("detects exact duplicate normalized content even on short pages", async t =
   });
   const result = await crawlTargetBud("example.com");
   assert.equal(result.summary.duplicateContent, 1);
+});
+
+
+test("link totals include nofollow links while orphan candidates require a followed inbound link", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (url.pathname === "/sitemap.xml") return new Response("<urlset><url><loc>https://example.com/</loc></url><url><loc>https://example.com/nofollow</loc></url></urlset>", { status: 200 });
+    if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/") return html("Home", '<a href="/nofollow" rel="nofollow">No follow page</a>');
+    if (url.pathname === "/nofollow") return html("No follow page");
+    throw new Error("Unexpected request: " + url.pathname);
+  });
+  const result = await crawlTargetBud("example.com");
+  const page = result.discovery.crawlDepth.find(item => item.url === "https://example.com/nofollow");
+  assert.equal(page.incomingLinks, 1);
+  assert.equal(result.summary.orphanPages, 1);
+  assert.ok(result.discovery.orphanPages.some(item => item.url === "https://example.com/nofollow"));
 });
