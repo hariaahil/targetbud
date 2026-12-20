@@ -54,3 +54,18 @@ test("malformed numeric HTML entities do not crash page analysis", () => {
   assert.match(result.page.title, /�/);
   assert.ok(result.checks.length > 0);
 });
+
+test("extracts structured-data types and hreflang alternates for cross-page checks", () => {
+  const html = `<html><head><title>Example</title>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Story","author":{"@type":"Person","name":"Writer"}}</script>
+    <link rel="alternate" hreflang="en" href="https://example.com/en">
+    <link rel="alternate" hreflang="fr" href="https://example.com/fr">
+  </head><body><h1>Example</h1></body></html>`;
+  const result = analyzeHtml(html, "https://example.com/en", headers, 200);
+  assert.deepEqual(result.page.structuredDataTypes.sort(), ["Article", "Person"]);
+  assert.equal(result.page.canonicalCount, 0);
+  assert.equal(result.page.hreflangAlternates.length, 2);
+  assert.equal(result.page.hreflangSelfReference, true);
+  assert.equal(result.page.unknownStructuredDataTypes, 0);
+  assert.ok(result.page.structuredDataRecommendations.some(item => item.type === "Article" && item.missing.includes("datePublished")));
+});

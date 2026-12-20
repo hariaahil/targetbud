@@ -155,6 +155,10 @@ test("crawl reports redirect chains and detects redirect loops", async t => {
   const loopPage = result.pages.find(page => page.requestedUrl === "https://example.com/loop");
   assert.equal(oldPage.redirects, 2);
   assert.equal(oldPage.url, "https://example.com/final");
+  assert.deepEqual(oldPage.redirectChain.map(hop => [hop.status, hop.from, hop.location]), [
+    [301, "https://example.com/old", "/middle"], [302, "https://example.com/middle", "/final"]
+  ]);
+  assert.equal(loopPage.redirectChain.length, 1);
   const redirectNode = result.discovery.linkGraph.nodes.find(node => node.url === "https://example.com/old");
   assert.equal(redirectNode.finalUrl, "https://example.com/final");
   assert.equal(redirectNode.redirects, 2);
@@ -198,6 +202,8 @@ test("redirect targets disallowed by Googlebot are never requested and are count
   assert.equal(result.summary.blocked, 1);
   assert.equal(result.summary.failed, 0);
   assert.equal(result.pages.find(page => page.requestedUrl === "https://example.com/old").state, "blocked");
+  assert.equal(result.pages.find(page => page.requestedUrl === "https://example.com/old").redirectChain.length, 1);
+  assert.ok(result.advancedTechnical.findings.some(item => item.issueKey === "redirect_target_robots_blocked"));
   assert.ok(result.discovery.linkGraph.edges.some(edge => edge.target.endsWith("/old") && edge.status === "blocked"));
 });
 
@@ -452,4 +458,20 @@ test("a page with more than 500 unique links is marked as link-discovery truncat
   assert.equal(result.summary.truncated, true);
   assert.equal(result.discovery.linkGraph.totalEdges, 500);
   assert.equal(result.discovery.linkGraph.truncated, false);
+});
+
+test("preserves raw URL evidence and counts malformed internal hrefs", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (["/sitemap.xml", "/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/") return html("Home", '<a href="/about?utm_source=nav#section">About</a><a href="http://[invalid">Broken href</a>');
+    if (url.pathname === "/about") return html("About");
+    throw new Error("Unexpected request: " + url.toString());
+  });
+  const result = await crawlTargetBud("example.com");
+  const edge = result.discovery.linkGraph.edges.find(item => item.target === "https://example.com/about");
+  assert.equal(edge.rawHref, "/about?utm_source=nav#section");
+  assert.ok(result.advancedTechnical.findings.some(item => item.issueKey === "url_normalization_candidate"));
+  assert.equal(result.pages.find(page => page.requestedUrl === "https://example.com/").malformedLinkCount, 1);
 });

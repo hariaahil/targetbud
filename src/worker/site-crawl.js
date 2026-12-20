@@ -1,4 +1,5 @@
 import { analyzeHtml } from "./page-analyzer.js";
+import { buildAdvancedTechnicalFindings } from "./advanced-technical.js";
 import { discoverSitemap } from "./sitemap-discovery.js";
 
 const USER_AGENT = "TargetBudSEOAnalyzer/1.0 (+https://targetbud.com)";
@@ -130,10 +131,13 @@ function inspectPage(html, finalUrl, headers, status, origin) {
   const links = [];
   const seen = new Set();
   let linksTruncated = false;
+  let malformedLinkCount = 0;
+  let longLinkCount = 0;
   for (const m of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi)) {
     const attrs = tagAttributes("<a " + m[1] + ">");
     const raw = (attrs.href || "").trim();
     if (!raw || /^(mailto:|tel:|javascript:|data:|sms:)/i.test(raw)) continue;
+    if (raw.length > 2000) { longLinkCount++; continue; }
     try {
       const parsed = new URL(raw, finalUrl);
       const rel = (attrs.rel || "").toLowerCase().split(/\s+/).filter(Boolean);
@@ -149,9 +153,9 @@ function inspectPage(html, finalUrl, headers, status, origin) {
           break;
         }
         seen.add(key);
-        links.push({ url: target, type: external ? "external" : "internal", nofollow: rel.includes("nofollow") || rel.includes("sponsored") || rel.includes("ugc"), anchor: decode(m[2].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).slice(0, 160) });
+        links.push({ url: target, rawHref: raw, type: external ? "external" : "internal", nofollow: rel.includes("nofollow") || rel.includes("sponsored") || rel.includes("ugc"), anchor: decode(m[2].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).slice(0, 160) });
       }
-    } catch {}
+    } catch { malformedLinkCount++; }
   }
   const bodyHtml = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] || "";
   const textContent = bodyHtml
@@ -165,7 +169,7 @@ function inspectPage(html, finalUrl, headers, status, origin) {
     url: finalUrl, status, title, description: descriptionTag?.content || "",
     canonical, canonicalSameOrigin,
     noindex: /noindex/i.test(robotsTag?.content || "") || /noindex/i.test(headers.get("x-robots-tag") || ""),
-    links, linksTruncated, textContent
+    links, linksTruncated, malformedLinkCount, longLinkCount, textContent
   };
 }
 
@@ -180,9 +184,10 @@ async function fetchPage(rawUrl, requestSignal, origin, robotsRules) {
   const requestedUrl = normalizeUrl(rawUrl, origin).toString();
   let url = new URL(requestedUrl);
   let redirects = 0;
+  const redirectChain = [];
   const visited = new Set();
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    if (visited.has(url.toString())) throw new Error("Redirect loop detected.");
+    if (visited.has(url.toString())) { const error = new Error("Redirect loop detected."); error.redirectChain = redirectChain; throw error; }
     visited.add(url.toString());
     let response;
     let lastError;
@@ -206,11 +211,13 @@ async function fetchPage(rawUrl, requestSignal, origin, robotsRules) {
     if ([301,302,303,307,308].includes(response.status)) {
       const location = response.headers.get("location");
       await response.body?.cancel();
-      if (!location || hop === MAX_REDIRECTS) throw new Error("Redirect limit exceeded.");
-      url = normalizeUrl(location, origin, url);
+      if (!location || hop === MAX_REDIRECTS) { const error = new Error("Redirect limit exceeded."); error.redirectChain = redirectChain; throw error; }
+      redirectChain.push({ from: url.toString(), status: response.status, location });
+      try { url = normalizeUrl(location, origin, url); } catch (cause) { const error = new Error("Unsafe redirect destination was not requested: " + (cause.message || "invalid target")); error.redirectChain = redirectChain; throw error; }
       if (!allowedByRobots(url, robotsRules)) {
         const blocked = new Error("Redirect target is disallowed by Googlebot robots.txt rules and was not requested.");
         blocked.name = "RobotsBlockedError";
+        blocked.redirectChain = redirectChain;
         throw blocked;
       }
       redirects++;
@@ -220,7 +227,7 @@ async function fetchPage(rawUrl, requestSignal, origin, robotsRules) {
     if (!/text\/html|application\/xhtml\+xml/i.test(contentType)) {
       await response.body?.cancel();
       return {
-        requestedUrl, url: url.toString(), status: response.status, redirects,
+        requestedUrl, url: url.toString(), status: response.status, redirects, redirectChain,
         skipped: response.status >= 200 && response.status < 300,
         skipReason: response.status >= 200 && response.status < 300 ? "Skipped: response is not HTML." : undefined,
         error: response.status < 200 || response.status >= 300 ? "HTTP " + response.status + " (non-HTML response)." : undefined
@@ -231,7 +238,7 @@ async function fetchPage(rawUrl, requestSignal, origin, robotsRules) {
     const inspected = inspectPage(html, url.toString(), response.headers, response.status, origin);
     const fingerprint = await contentFingerprint(inspected.textContent);
     const { textContent, ...pageData } = inspected;
-    return { ...pageData, requestedUrl, redirects, fingerprint, audit };
+    return { ...pageData, requestedUrl, redirects, redirectChain, fingerprint, audit };
   }
   throw new Error("Unable to retrieve page.");
 }
@@ -312,7 +319,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     fetchedCount += batch.length;
     const results = await runPool(batch, CONCURRENCY, async item => {
       try { return await fetchPage(item.url, requestSignal, origin, robots.rules); }
-      catch (error) { if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user."); return { requestedUrl: item.url, url: item.url, status: 0, redirects: 0, blocked: error?.name === "RobotsBlockedError", error: error.message || "Fetch failed." }; }
+      catch (error) { if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user."); return { requestedUrl: item.url, url: item.url, status: 0, redirects: error?.redirectChain?.length || 0, redirectChain: error?.redirectChain || [], blocked: error?.name === "RobotsBlockedError", error: error.message || "Fetch failed." }; }
     });
     for (let index = 0; index < results.length; index++) {
       const result = results[index];
@@ -336,7 +343,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       for (const link of internalLinks) {
         const target = link.url;
         const edgeKey = candidate.url + "=>" + target;
-        if (!edgeMap.has(edgeKey)) edgeMap.set(edgeKey, { source: candidate.url, target, anchor: link.anchor, nofollow: link.nofollow, status: "pending" });
+        if (!edgeMap.has(edgeKey)) edgeMap.set(edgeKey, { source: candidate.url, target, rawHref: link.rawHref || link.url, anchor: link.anchor, nofollow: link.nofollow, status: "pending" });
         addCandidate(target, candidate.depth === null ? null : candidate.depth + 1, "internal-link");
       }
     }
@@ -489,6 +496,8 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const truncated = pageLimitReached || sitemapDiscoveryTruncated || linkDiscoveryTruncated || notAttempted > 0;
   const linkDiscoveredCount = internalLinkCandidates.size;
 
+  const advancedTechnical = buildAdvancedTechnicalFindings(pages, { nodes: graphNodes, edges: graphEdges }, { ...robots, sitemapUrls });
+
   return {
     domain: sitemap.domain, origin, checkedAt: new Date().toISOString(),
     summary: {
@@ -525,6 +534,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       crawlDepthTotal: discoveredCandidates.size, crawlDepthTruncated: graphNodesTruncated,
       linkGraph: { nodes: graphNodes, totalNodes: discoveredCandidates.size, nodeLimit: MAX_GRAPH_NODES, nodesTruncated: graphNodesTruncated, edges: graphEdges.slice(0, MAX_GRAPH_EDGES), totalEdges: graphEdges.length, edgeLimit: MAX_GRAPH_EDGES, edgesTruncated: graphEdgesTruncated, truncated: graphTruncated }
     },
+    advancedTechnical,
     pages: pages.map(({ fingerprint, ...page }) => page), errors
   };
 }
