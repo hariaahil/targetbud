@@ -61,3 +61,18 @@ test("labels depth and orphan observations as heuristics", () => {
   const result = buildAdvancedTechnicalFindings(pages,graph,{});
   assert.ok(result.findings.filter(item=>item.heuristic).length >= 2);
 });
+
+test("checks hreflang reciprocity and conflicting structured-data entity IDs", () => {
+  const pages = [
+    {url:"https://example.com/en",requestedUrl:"https://example.com/en",state:"crawled",status:200,canonical:"https://example.com/en",audit:{page:{
+      hreflangAlternates:[{language:"en",url:"https://example.com/en"},{language:"fr",url:"https://example.com/fr"}],
+      structuredDataEntities:[{id:"https://example.com/#org",name:"Example A",url:"https://example.com"},{id:"https://example.com/#org",name:"Example B",url:"https://example.com"}]
+    }}},
+    {url:"https://example.com/fr",requestedUrl:"https://example.com/fr",state:"crawled",status:200,canonical:"https://example.com/other",audit:{page:{hreflangAlternates:[{language:"fr",url:"https://example.com/fr"}]}}}
+  ];
+  const result=buildAdvancedTechnicalFindings(pages,{nodes:[],edges:[]},{});
+  const keys=result.findings.map(item=>item.issueKey);
+  assert.ok(keys.includes("hreflang_nonreciprocal"));
+  assert.ok(keys.includes("hreflang_canonical_conflict"));
+  assert.ok(keys.includes("jsonld_entity_conflict"));
+});
