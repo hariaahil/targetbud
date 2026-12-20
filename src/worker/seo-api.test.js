@@ -128,6 +128,7 @@ test("sitemap discovery API returns robots sources and deduplicated nested sitem
   assert.equal(data.totalUrls, 2);
   assert.deepEqual(data.urls, ["https://example.com/a", "https://example.com/b"]);
   assert.equal(data.robots.found, true);
+  assert.equal(Object.hasOwn(data.robots, "rules"), false);
   assert.equal(data.sitemapSources.find(item => item.type === "index").url, "https://example.com/sitemap-index.xml");
 });
 
