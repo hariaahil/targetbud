@@ -155,3 +155,32 @@ test("rejects localhost and private IP hostnames with trailing DNS dots", async 
   }
   assert.equal(calls, 0);
 });
+
+
+test("exactly 50 processed sitemap documents are not reported as truncated", async t => {
+  const directives = Array.from({ length: 47 }, (_, index) => "Sitemap: https://example.com/extra-" + index + ".xml").join("\n");
+  t.mock.method(globalThis, "fetch", async input => {
+    const path = new URL(String(input)).pathname;
+    if (path === "/robots.txt") return new Response(directives, { status: 200, headers: { "content-type": "text/plain" } });
+    if (path === "/sitemap.xml" || path === "/sitemap_index.xml" || path === "/sitemap-index.xml" || /^\/extra-\d+\.xml$/.test(path)) {
+      return new Response("<urlset></urlset>", { status: 200, headers: { "content-type": "application/xml" } });
+    }
+    throw new Error("Unexpected sitemap request: " + path);
+  });
+  const result = await discoverSitemap("example.com");
+  assert.equal(result.sitemapSources.length, 50);
+  assert.equal(result.limits.truncated, false);
+});
+
+test("sitemap URL limit reports truncation only when additional unique URLs were omitted", async t => {
+  const locations = Array.from({ length: 10001 }, (_, index) => "<url><loc>https://example.com/page-" + index + "</loc></url>").join("");
+  t.mock.method(globalThis, "fetch", async input => {
+    const path = new URL(String(input)).pathname;
+    if (path === "/robots.txt") return new Response("missing", { status: 404 });
+    if (path === "/sitemap.xml") return new Response("<urlset>" + locations + "</urlset>", { status: 200, headers: { "content-type": "application/xml" } });
+    return new Response("missing", { status: 404 });
+  });
+  const result = await discoverSitemap("example.com");
+  assert.equal(result.totalUrls, 10000);
+  assert.equal(result.limits.truncated, true);
+});
