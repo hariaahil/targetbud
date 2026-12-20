@@ -160,7 +160,7 @@ test("crawl reports redirect chains and detects redirect loops", async t => {
   assert.ok(result.discovery.redirectLinks.some(link => link.target === "https://example.com/old" && link.redirects === 2));
 });
 
-test("site health score uses unique issue severity and affected-page coverage", async t => {
+test("Phase 1 reports measured check totals without an invented weighted Site Health score", async t => {
   t.mock.method(globalThis, "fetch", async input => {
     const url = new URL(String(input));
     if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
@@ -170,9 +170,33 @@ test("site health score uses unique issue severity and affected-page coverage", 
     throw new Error("Unexpected request: " + url.toString());
   });
   const result = await crawlTargetBud("example.com");
-  assert.equal(result.summary.healthScoreMethod, "severity-weighted-unique-issue-types-with-affected-page-coverage");
-  assert.ok(result.summary.healthScore >= 0 && result.summary.healthScore <= 100);
+  assert.equal(result.summary.totalChecks, result.siteAudit.totalChecks);
+  assert.equal(result.summary.passedChecks + result.summary.warningChecks + result.summary.failedChecks, result.summary.totalChecks);
+  assert.equal("healthScore" in result.summary, false);
+  assert.equal("healthScoreMethod" in result.summary, false);
   assert.ok(result.siteAudit.issues.every(issue => issue.affectedPageCount <= result.summary.crawled));
+});
+
+test("sitemap-seeded pages linked by another crawled page receive their known source and depth", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
+    if (url.pathname === "/sitemap.xml") return new Response(
+      "<urlset><url><loc>https://example.com/first</loc></url><url><loc>https://example.com/second</loc></url></urlset>",
+      { status: 200, headers: { "content-type": "application/xml" } }
+    );
+    if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/") return html("Home");
+    if (url.pathname === "/first") return html("First", '<a href="/second">Second</a>');
+    if (url.pathname === "/second") return html("Second");
+    throw new Error("Unexpected request: " + url.pathname);
+  });
+  const result = await crawlTargetBud("example.com");
+  const second = result.pages.find(page => page.requestedUrl === "https://example.com/second");
+  assert.equal(second.discoverySource, "internal-link");
+  assert.equal(second.depth, 1);
+  assert.equal(result.summary.linkDiscovered, 2);
+  assert.equal(result.summary.maxDepth, 1);
 });
 
 
