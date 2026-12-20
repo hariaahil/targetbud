@@ -141,6 +141,14 @@ The connected **TargetBud Browser MCP** is an approved, available project tool. 
 - Keep the public audit free and usable without login. Preserve public-only scanning and the existing request/rate/SSRF protections.
 
 
+## 13A. Homepage audit mode selector
+
+- Place exactly two mutually exclusive radio options above the single URL/domain input: **Crawl Single Page** and **Crawl Sitemap**.
+- Keep one shared input and one **Search** action. The selected radio mode determines which existing audit endpoint runs.
+- Single Page mode submits the exact entered URL to the page analyzer and shows the page report. Sitemap mode submits the website domain to the sitemap crawler and shows the aggregate website report with page-by-page findings.
+- Do not expose separate sitemap preview/crawl buttons in the homepage primary flow; one Search action must execute the selected mode.
+- Keep mode labels, input label/placeholder, loading state, errors and result report aligned with the selected mode, including mobile layout and keyboard-accessible native radio controls.
+
 ## 13. Public sitemap crawl contract
 
 - The public homepage has exactly two primary audit modes: **Direct URL Analysis** and **Sitemap-Based Website Crawl**.
