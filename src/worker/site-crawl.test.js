@@ -440,6 +440,9 @@ test("a page with more than 500 unique links is marked as link-discovery truncat
   assert.equal(home.linksTruncated, true);
   assert.equal(result.summary.internalLinks, 500);
   assert.equal(result.discovery.linkGraph.edges.length, 500);
+  assert.equal(result.discovery.linkGraph.totalNodes, 501);
+  assert.equal(result.discovery.linkGraph.nodes.length, 501);
+  assert.equal(result.summary.maxDepth, 1);
   assert.equal(result.summary.linkDiscoveryTruncated, true);
   assert.equal(result.summary.linkDiscoveryTruncatedPages, 1);
   assert.equal(result.summary.maxLinksPerPage, 500);
