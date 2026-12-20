@@ -73,6 +73,16 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
     if (page.error && /unsafe redirect destination/i.test(page.error)) add("redirect_cross_domain_blocked", "redirects", "high", page,
       "Cross-domain or unsafe redirect was blocked", JSON.stringify(page.redirectChain || []) + " " + page.error,
       "Verify the redirect destination independently; TargetBud intentionally did not request it.");
+    if ((page.redirectChain || []).length && page.status >= 400) add("redirect_broken_destination", "redirects", "high", page,
+      "Redirect chain ends at an error response", JSON.stringify(page.redirectChain) + " Final destination " + page.url + " returned HTTP " + page.status + ".",
+      "Repair the final destination or update the redirect to a working URL.");
+    if ((page.malformedLinkCount || 0) > 0) add("malformed_internal_urls", "url_structure", "medium", page,
+      "Malformed internal URL references found", page.malformedLinkCount + " link href value(s) could not be parsed or normalized.",
+      "Correct malformed href values and verify each link target.");
+    if ((page.longLinkCount || 0) > 0) add("long_internal_urls", "url_structure", "low", page,
+      "Unusually long internal URL references found", page.longLinkCount + " link href value(s) exceeded the 2,000-character analysis limit.",
+      "Review excessive parameters and use stable, concise URLs.");
+
     if (page.error && /redirect loop/i.test(page.error)) add("redirect_loop", "redirects", "high", page, "Redirect loop detected",
       page.error, "Remove the loop and ensure the URL resolves to one final destination.");
     if (page.error && /redirect/i.test(page.error) && /limit/i.test(page.error)) add("redirect_limit", "redirects", "medium", page,
