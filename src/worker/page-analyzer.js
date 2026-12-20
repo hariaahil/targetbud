@@ -1,11 +1,11 @@
-function decode(value) {
+export function decode(value) {
   return value.replace(/&amp;/g, "&").replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
     .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).trim();
 }
 
-function attributes(tag) {
+export function attributes(tag) {
   const result = {};
   for (const match of tag.matchAll(/([a-z:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
     result[match[1].toLowerCase()] = decode(match[2] ?? match[3] ?? match[4] ?? "");
@@ -13,7 +13,7 @@ function attributes(tag) {
   return result;
 }
 
-function meta(html, key, value) {
+export function meta(html, key, value) {
   for (const match of html.matchAll(/<meta\b[^>]*>/gi)) {
     const attrs = attributes(match[0]);
     if ((attrs[key] || "").toLowerCase() === value) return attrs.content || "";
