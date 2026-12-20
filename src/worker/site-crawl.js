@@ -213,7 +213,9 @@ async function fetchPage(rawUrl, requestSignal, origin) {
     const html = await readHtml(response);
     const audit = analyzeHtml(html, url.toString(), response.headers, response.status);
     const inspected = inspectPage(html, url.toString(), response.headers, response.status, origin);
-    return { ...inspected, requestedUrl, redirects, fingerprint: await contentFingerprint(inspected.textContent), audit };
+    const fingerprint = await contentFingerprint(inspected.textContent);
+    const { textContent, ...pageData } = inspected;
+    return { ...pageData, requestedUrl, redirects, fingerprint, audit };
   }
   throw new Error("Unable to retrieve page.");
 }
@@ -309,12 +311,22 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     for (let index = 0; index < results.length; index++) {
       const result = results[index];
       const candidate = batch[index];
-      const page = { ...result, state: result.error ? "failed" : "crawled", depth: candidate.depth, discoverySource: candidate.source };
+      const extractedLinks = result.links || [];
+      const externalLinks = extractedLinks.filter(link => link.type === "external");
+      const { links: _links, ...pageResult } = result;
+      const page = {
+        ...pageResult,
+        externalLinks: externalLinks.slice(0, 25),
+        externalLinkCount: externalLinks.length,
+        state: result.error ? "failed" : "crawled",
+        depth: candidate.depth,
+        discoverySource: candidate.source
+      };
       visited.add(candidate.url);
       if (result.url && result.url !== candidate.url) visited.add(result.url);
       pages.push(page);
       if (result.error) errors.push({ url: candidate.url, message: result.error });
-      const internalLinks = (result.links || []).filter(link => link.type === "internal");
+      const internalLinks = extractedLinks.filter(link => link.type === "internal");
       for (const link of internalLinks) {
         const target = link.url;
         const edgeKey = candidate.url + "=>" + target;
@@ -422,7 +434,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       duplicateCanonical: crawledPages.filter(page => page.duplicateCanonicalOf).length,
       duplicateTitles: crawledPages.filter(page => page.duplicateTitleOf).length,
       orphanPages: orphanPages.length, brokenLinks: brokenLinks.length, redirectLinks: redirectLinks.length,
-      internalLinks: edgeMap.size, maxDepth, totalChecks, passedChecks, warningChecks, failedChecks,
+      internalLinks: edgeMap.size, externalLinks: pages.reduce((sum, page) => sum + (page.externalLinkCount || 0), 0), maxDepth, totalChecks, passedChecks, warningChecks, failedChecks,
       healthScore: totalChecks ? Math.round((passedChecks / totalChecks) * 100) : 0,
       limit: MAX_PAGES, truncated: queue.length > 0 || fetchedCount >= MAX_PAGES && (queue.length > 0 || pages.length < discovered)
     },
@@ -440,6 +452,6 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       crawlDepth: crawledPages.map(page => ({ url: page.url, depth: page.depth, incomingLinks: incoming.get(page.requestedUrl || page.url) || incoming.get(page.url) || 0, outgoingLinks: outgoing.get(page.requestedUrl || page.url) || 0 })),
       linkGraph: { nodes: crawledPages.map(page => ({ url: page.url, title: page.title || "", depth: page.depth, status: page.status })), edges: [...edgeMap.values()].slice(0, 5000) }
     },
-    pages, errors
+    pages: pages.map(({ fingerprint, ...page }) => page), errors
   };
 }
