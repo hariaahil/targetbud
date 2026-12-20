@@ -66,7 +66,7 @@ function Home() {
       <div className="tb-stage-hero-copy">
         <span className="tb-stage-eyebrow"><i /> FREE WEBSITE SEO AUDIT</span>
         <h1>Find what's holding your website back.</h1>
-        <p>Check one page or crawl your website sitemap for technical and on-page SEO issues. Get clear results you can act on.</p>
+        <p>Check one page or crawl your website through internal links and sitemaps for technical and on-page SEO issues. Get clear results you can act on.</p>
         <form className="tb-domain-analyze" id="analyze" onSubmit={handleSearch}>
           <fieldset className="tb-audit-mode-picker">
             <legend>Choose what to crawl</legend>
@@ -76,7 +76,7 @@ function Home() {
             </label>
             <label className={"tb-audit-mode-option" + (auditMode === "sitemap" ? " is-selected" : "")}>
               <input type="radio" name="audit-mode" value="sitemap" checked={auditMode === "sitemap"} onChange={() => setAuditMode("sitemap")} />
-              <span><strong>Crawl Sitemap</strong><small>Audit pages discovered from the homepage, internal links and sitemap</small></span>
+              <span><strong>Crawl Website</strong><small>Audit pages discovered from the homepage, internal links and sitemap</small></span>
             </label>
           </fieldset>
           <label htmlFor="tb-domain-input">{auditMode === "single" ? "Enter a page URL" : "Enter your website domain"}</label>
@@ -107,8 +107,8 @@ function Home() {
         <h2>A simple check. Clear next steps.</h2>
       </div>
       <div className="tb-stage-steps">
-        <article><b>01</b><h3>Choose your crawl</h3><p>Audit one page directly or select sitemap mode for a website-wide crawl.</p></article>
-        <article><b>02</b><h3>Run the audit</h3><p>TargetBud checks the submitted page or the URLs listed in the discovered sitemap.</p></article>
+        <article><b>01</b><h3>Choose your crawl</h3><p>Audit one page directly or select website crawl to discover pages through internal links and sitemaps.</p></article>
+        <article><b>02</b><h3>Run the audit</h3><p>TargetBud checks the submitted page or pages discovered through the homepage, internal links and sitemaps.</p></article>
         <article><b>03</b><h3>Review the results</h3><p>See page-level findings or an aggregated website report with individual page details.</p></article>
       </div>
     </section>
@@ -205,7 +205,7 @@ function ReportPage() {
   }, [mode, url]);
 
   if (!url) return <main className="tb-report-shell"><div className="tb-report-error"><h1>No audit URL provided</h1><p>Start a new audit from the TargetBud homepage.</p><a className="button button-primary" href="/">Run an audit</a></div></main>;
-  if (status === "loading") return <main className="tb-report-shell"><div className="tb-report-topline"><div><span className="tb-stage-eyebrow"><i /> TARGETBUD / {mode === "sitemap" ? "WEBSITE CRAWL" : "PAGE AUDIT"}</span><h1>{mode === "sitemap" ? "Website SEO audit" : "SEO audit report"}</h1><p className="tb-report-url">{url}</p></div><a className="tb-report-new" href="/">＋ New audit</a></div><div className="tb-report-loading"><span className="tb-report-spinner" /><h2>{mode === "sitemap" ? "Crawling your website sitemap" : "Analyzing your page"}</h2><p>{mode === "sitemap" ? "Discovering sitemap URLs and checking each accessible page. Larger websites may take a little longer." : "TargetBud is fetching the submitted page and checking its SEO elements."}</p></div></main>;
+  if (status === "loading") return <main className="tb-report-shell"><div className="tb-report-topline"><div><span className="tb-stage-eyebrow"><i /> TARGETBUD / {mode === "sitemap" ? "WEBSITE CRAWL" : "PAGE AUDIT"}</span><h1>{mode === "sitemap" ? "Website SEO audit" : "SEO audit report"}</h1><p className="tb-report-url">{url}</p></div><a className="tb-report-new" href="/">＋ New audit</a></div><div className="tb-report-loading"><span className="tb-report-spinner" /><h2>{mode === "sitemap" ? "Crawling your website" : "Analyzing your page"}</h2><p>{mode === "sitemap" ? "Discovering pages through internal links and sitemaps, then checking each accessible page. Larger websites may take a little longer." : "TargetBud is fetching the submitted page and checking its SEO elements."}</p></div></main>;
   if (status === "error") return <main className="tb-report-shell"><div className="tb-report-topline"><div><span className="tb-stage-eyebrow"><i /> TARGETBUD / AUDIT REPORT</span><h1>Audit could not be completed</h1><p className="tb-report-url">{url}</p></div><a className="tb-report-new" href="/">＋ New audit</a></div><div className="tb-report-error"><h2>We couldn't complete this audit</h2><p>{error}</p><a className="button button-primary" href="/">Try another URL</a></div></main>;
 
   if (mode === "sitemap") {
