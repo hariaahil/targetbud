@@ -45,3 +45,14 @@ test("website report distinguishes page and sitemap discovery limits", async () 
   assert.match(report, /result\.sitemap\?\.limits\?\.maxDocuments/);
   assert.match(report, /result\.sitemap\?\.limits\?\.maxUrls/);
 });
+
+
+test("website report discloses link extraction and graph/sample caps", async () => {
+  const source = await readFile(new URL("../TargetBudHome.jsx", import.meta.url), "utf8");
+  const report = source.slice(source.indexOf("function ReportPage()"), source.indexOf("const legal = {"));
+  assert.match(report, /summary\.linkDiscoveryTruncated/);
+  assert.match(report, /discovery\.linkGraph\?\.truncated/);
+  assert.match(report, /brokenLinkExamplesTruncated/);
+  assert.match(report, /500-link limit/);
+  assert.match(report, /linkGraph\.edgeLimit/);
+});
