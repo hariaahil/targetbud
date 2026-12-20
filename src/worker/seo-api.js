@@ -32,7 +32,7 @@ function parseTarget(raw) {
   if (url.port && !((url.protocol === "http:" && url.port === "80") || (url.protocol === "https:" && url.port === "443"))) {
     throw new Error("Only standard HTTP and HTTPS ports are supported.");
   }
-  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.+$/, "");
   if (!host || !host.includes(".") || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
       host.endsWith(".internal") || host.endsWith(".test") || host.endsWith(".invalid") ||
       host.endsWith(".example") || host.endsWith(".onion") || host.endsWith(".arpa") ||
