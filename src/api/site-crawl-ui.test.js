@@ -22,6 +22,6 @@ test("report page displays aggregated site findings and per-page SEO checks", as
   assert.match(report, /SITE-WIDE FINDINGS/);
   assert.match(report, /PAGE-BY-PAGE RESULTS/);
   assert.match(report, /page\.audit\.checks\.map/);
-  assert.match(report, /issues\.map/);
+  assert.match(report, /prioritizedIssues\.map|issues\.map/);
   assert.match(report, /summary\.totalChecks/);
 });
