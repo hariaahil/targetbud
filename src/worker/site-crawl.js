@@ -273,9 +273,9 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     let normalized;
     try { normalized = normalizeUrl(raw, origin).toString(); } catch { return; }
     discoveredCandidates.add(normalized);
-    if (source === "internal-link") internalLinkCandidates.add(normalized);
+    if (source === "internal-link" && normalized !== rootUrl) internalLinkCandidates.add(normalized);
     if (depth !== null && (!depthByUrl.has(normalized) || depth < depthByUrl.get(normalized))) depthByUrl.set(normalized, depth);
-    if (sourceByUrl.has(normalized) !== "internal-link" && source === "internal-link") sourceByUrl.set(normalized, source);
+    if (sourceByUrl.get(normalized) !== "internal-link" && source === "internal-link") sourceByUrl.set(normalized, source);
     else if (!sourceByUrl.has(normalized)) sourceByUrl.set(normalized, source);
     if (visited.has(normalized) || queued.has(normalized)) return;
     if (!allowedByRobots(new URL(normalized), robots.rules)) {
