@@ -193,6 +193,12 @@ export async function discoverSitemap(rawDomain, requestSignal) {
 
   const robotsRules = parseRobotsRules(robotsText, "Googlebot");
   robots.rules = robotsRules;
+  if (robots.status !== 404 && (!robots.found || robots.status < 200 || robots.status >= 300)) {
+    return {
+      domain: hostname, origin, robots, sitemapSources: [], totalUrls: 0, urls: [],
+      errors, limits: { maxDocuments: MAX_DOCUMENTS, maxUrls: MAX_URLS, truncated: false }
+    };
+  }
   const queue = [origin + "/sitemap.xml", origin + "/sitemap_index.xml", origin + "/sitemap-index.xml", ...robots.sitemapDirectives];
   const queued = new Set();
   const seen = new Set();
@@ -239,7 +245,8 @@ export async function discoverSitemap(rawDomain, requestSignal) {
       documents.push({ url: response.url, status: response.status, type: parsed.type, discoveredUrls: added, invalidLocations: parsed.invalidCount });
       if (parsed.invalidCount) errors.push({ source: response.url, message: parsed.invalidCount + " sitemap location(s) were invalid or outside the submitted domain." });
     } catch (error) {
-      documents.push({ url: sitemapUrl, status: 0, type: "error", discoveredUrls: 0, invalidLocations: 0 });
+      const blocked = /disallowed by Googlebot/i.test(error.message || "");
+      documents.push({ url: sitemapUrl, status: 0, type: blocked ? "blocked" : "error", discoveredUrls: 0, invalidLocations: 0 });
       errors.push({ source: sitemapUrl, message: error.message || "Sitemap could not be retrieved." });
     }
   }
