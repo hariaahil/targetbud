@@ -22,3 +22,14 @@ test("report stylesheet includes responsive and reduced-motion treatments", asyn
   assert.match(css, /prefers-reduced-motion/);
   assert.match(css, /overflow-x:auto/);
 });
+
+
+test("website report does not invent a zero-percent score when no pages were analyzed", async () => {
+  const source = await readFile(new URL("../TargetBudHome.jsx", import.meta.url), "utf8");
+  const report = source.slice(source.indexOf("function ReportPage()"), source.indexOf("const legal = {"));
+  assert.match(report, /const hasChecks = totalChecks > 0/);
+  assert.match(report, /No HTML pages could be analyzed/);
+  assert.match(report, /No SEO checks were returned for the analyzed pages/);
+  assert.match(report, /hasChecks \? passRate \+ "%" : "—"/);
+  assert.doesNotMatch(report, /const passRate = totalChecks \? Math\.round\(\(passedChecks \/ totalChecks\) \* 100\) : 0/);
+});
