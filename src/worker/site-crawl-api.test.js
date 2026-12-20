@@ -17,7 +17,7 @@ test("site crawl API rejects private domains before outbound requests", async t 
   assert.equal(called, false);
 });
 
-test("site crawl API uses the submitted domain and sitemap URLs only", async t => {
+test("site crawl API follows same-origin internal links discovered from the homepage", async t => {
   const requests = [];
   t.mock.method(globalThis, "fetch", async input => {
     const url = new URL(String(input));
@@ -25,7 +25,7 @@ test("site crawl API uses the submitted domain and sitemap URLs only", async t =
     if (url.pathname === "/robots.txt") return new Response("User-agent: *\nDisallow: /private", { status: 200, headers: { "content-type": "text/plain" } });
     if (url.pathname === "/sitemap.xml") return new Response("<urlset><url><loc>https://example.com/about</loc></url></urlset>", { status: 200, headers: { "content-type": "application/xml" } });
     if (url.pathname === "/sitemap_index.xml" || url.pathname === "/sitemap-index.xml") return new Response("missing", { status: 404 });
-    if (url.pathname === "/about") return new Response('<html><head><title>About Example</title></head><body><a href="/not-listed">Link</a></body></html>', { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+    if (url.pathname === "/") return new Response('<html><head><title>Home</title></head><body><a href="/about">About</a></body></html>', { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });\n    if (url.pathname === "/about") return new Response('<html><head><title>About Example</title></head><body>About</body></html>', { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
     throw new Error("Unexpected request: " + url.toString());
   });
   const response = await handleSeoApi(new Request("https://targetbud.com/api/site-crawl", {
@@ -38,5 +38,5 @@ test("site crawl API uses the submitted domain and sitemap URLs only", async t =
   assert.equal(data.summary.crawled, 1);
   assert.equal(data.pages[0].title, "About Example");
   assert.equal(requests.some(url => url.includes("targetbud.com")), false);
-  assert.equal(requests.some(url => new URL(url).pathname === "/not-listed"), false);
+  assert.equal(requests.some(url => new URL(url).pathname === "/about"), true);
 });
