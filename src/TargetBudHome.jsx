@@ -137,11 +137,11 @@ function Home() {
           <fieldset className="tb-audit-mode-picker">
             <legend>Choose what to crawl</legend>
             <label className={"tb-audit-mode-option" + (auditMode === "single" ? " is-selected" : "")}>
-              <input type="radio" name="audit-mode" value="single" checked={auditMode === "single"} onChange={() => setAuditMode("single")} />
+              <input type="radio" name="audit-mode" value="single" checked={auditMode === "single"} onChange={() => { setAuditMode("single"); setCrawlResult(null); setCrawlError(""); }} />
               <span><strong>Crawl Single Page</strong><small>Audit one exact URL</small></span>
             </label>
             <label className={"tb-audit-mode-option" + (auditMode === "sitemap" ? " is-selected" : "")}>
-              <input type="radio" name="audit-mode" value="sitemap" checked={auditMode === "sitemap"} onChange={() => setAuditMode("sitemap")} />
+              <input type="radio" name="audit-mode" value="sitemap" checked={auditMode === "sitemap"} onChange={() => { setAuditMode("sitemap"); setAnalysisError(""); setCrawlResult(null); setCrawlError(""); }} />
               <span><strong>Crawl Sitemap</strong><small>Audit pages listed in the website sitemap</small></span>
             </label>
           </fieldset>
