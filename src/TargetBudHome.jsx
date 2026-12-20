@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { trackPageView } from "./src/targetbud-analytics.js";
+import { buildCsv } from "./csv-export.js";
 import "./targetbud-home.css";
 import "./targetbud-home-completion.css";
 import "./targetbud-report.css";
@@ -149,7 +150,7 @@ function downloadSiteAuditCsv(result) {
       page.duplicateTitleOf || ""
     ]);
   }
-  const csv = rows.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
+  const csv = buildCsv(rows);
   const blob = new Blob([String.fromCharCode(0xFEFF), csv], { type: "text/csv;charset=utf-8" });
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
