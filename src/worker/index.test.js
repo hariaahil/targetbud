@@ -147,3 +147,56 @@ test("SiteForge API unknown routes do not fall through to SEO APIs", async () =>
   const response = await worker.fetch(request("site.targetbud.com", "/api/seo-analyze", "application/json"), {});
   assert.equal(response.status, 404);
 });
+
+
+function htmlAssetsStub() {
+  return {
+    async fetch() {
+      return new Response(`<!doctype html><html><head>
+        <meta name="description" content="Original description">
+        <meta property="og:title" content="Original title">
+        <meta property="og:description" content="Original description">
+        <meta name="twitter:title" content="Original title">
+        <meta name="twitter:description" content="Original description">
+        <link rel="canonical" href="https://targetbud.com/">
+        <title>Free Website SEO Audit Tool | TargetBud</title>
+      </head><body><div id="root"></div></body></html>`, {
+        headers: { "content-type": "text/html; charset=utf-8" }
+      });
+    }
+  };
+}
+
+test("public content routes receive unique server-rendered titles, descriptions and canonicals", async () => {
+  const routes = [
+    ["/about", "About TargetBud | Free Website SEO Audit"],
+    ["/contact", "Contact TargetBud | Support and Feedback"],
+    ["/privacy-policy", "Privacy Policy | TargetBud"],
+    ["/terms", "Terms of Service | TargetBud"]
+  ];
+  for (const [path, title] of routes) {
+    const response = await worker.fetch(request("targetbud.com", path), { ASSETS: htmlAssetsStub() });
+    const html = await response.text();
+    assert.equal(response.status, 200);
+    assert.ok(html.includes(`<title>${title}</title>`), `missing title for ${path}`);
+    assert.ok(html.includes(`href="https://targetbud.com${path}"`), `missing canonical for ${path}`);
+    assert.ok(html.includes('name="description" content="'), `missing description for ${path}`);
+    assert.ok(!html.includes('href="https://targetbud.com/"'), `homepage canonical leaked into ${path}`);
+  }
+});
+
+test("public HTML includes server-delivered same-origin links for crawler discovery", async () => {
+  const response = await worker.fetch(request("targetbud.com", "/"), { ASSETS: htmlAssetsStub() });
+  const html = await response.text();
+  for (const path of ["/", "/about", "/contact", "/privacy-policy", "/terms"]) {
+    assert.ok(html.includes(`href="${path}"`), `missing crawlable link ${path}`);
+  }
+  assert.ok(html.includes("<noscript><nav"), "links should be a no-JavaScript fallback, not duplicate the hydrated navigation");
+});
+
+test("public SEO metadata is not injected into Insights or SiteForge apps", async () => {
+  const response = await worker.fetch(request("insights.targetbud.com", "/"), { ASSETS: htmlAssetsStub() });
+  const html = await response.text();
+  assert.ok(html.includes("<title>Free Website SEO Audit Tool | TargetBud</title>"));
+  assert.ok(!html.includes("<noscript><nav"));
+});
