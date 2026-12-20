@@ -123,8 +123,8 @@ function inspectPage(html, finalUrl, headers, status, origin) {
   }
   const links = [];
   const seen = new Set();
-  for (const m of html.matchAll(/<a\b[^>]*>/gi)) {
-    const attrs = tagAttributes(m[0]);
+  for (const m of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi)) {
+    const attrs = tagAttributes("<a " + m[1] + ">");
     const raw = (attrs.href || "").trim();
     if (!raw || /^(mailto:|tel:|javascript:|data:|sms:)/i.test(raw)) continue;
     try {
@@ -138,7 +138,7 @@ function inspectPage(html, finalUrl, headers, status, origin) {
       const key = target + "|" + (external ? "external" : "internal");
       if (!seen.has(key)) {
         seen.add(key);
-        links.push({ url: target, type: external ? "external" : "internal", nofollow: rel.includes("nofollow") || rel.includes("sponsored") || rel.includes("ugc"), anchor: decode(m[2].replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ")).slice(0, 160) });
+        links.push({ url: target, type: external ? "external" : "internal", nofollow: rel.includes("nofollow") || rel.includes("sponsored") || rel.includes("ugc"), anchor: decode(m[2].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).slice(0, 160) });
         if (links.length >= MAX_LINKS_PER_PAGE) break;
       }
     } catch {}
