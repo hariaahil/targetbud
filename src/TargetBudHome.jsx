@@ -145,8 +145,12 @@ function downloadSiteAuditCsv(result) {
       page.noindex ? "yes" : "no",
       page.redirects ?? 0,
       page.duplicateContentOf || "",
-      page.duplicateTitleOf || ""
+      page.duplicateTitleOf || "",
+      "", "", "", "", "", ""
     ]);
+  }
+  for (const finding of result.advancedTechnical?.findings || []) {
+    rows.push([finding.url || "", "", "", "", "", "", "", "", "", "", "", finding.severity || "", finding.category || "", finding.title || finding.issueKey || "", finding.evidence || "", finding.recommendation || "", finding.heuristic ? "yes" : "no"]);
   }
   const csv = buildCsv(rows);
   const blob = new Blob([String.fromCharCode(0xFEFF), csv], { type: "text/csv;charset=utf-8" });
