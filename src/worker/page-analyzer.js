@@ -56,9 +56,33 @@ export function analyzeHtml(html, url, headers, status) {
   if (canonical) { try { const target = new URL(canonical, url); if (!["http:", "https:"].includes(target.protocol) || target.username || target.password) canonicalError = "Canonical target must be a public HTTP(S) URL."; else if (target.hash) canonicalError = "Canonical target should not contain a URL fragment."; } catch { canonicalError = "Canonical href is not a valid URL."; } }
   const jsonLdBlocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(match => (attributes("<script " + match[1] + ">").type || "").toLowerCase() === "application/ld+json");
   let invalidJsonLd = 0;
-  for (const block of jsonLdBlocks) { try { const parsed = JSON.parse(block[2].trim()); if (!parsed || typeof parsed !== "object") invalidJsonLd++; } catch { invalidJsonLd++; } }
+  const structuredDataTypes = new Set();
+  const structuredDataEntities = [];
+  const knownStructuredDataTypes = new Set(["Article","NewsArticle","BlogPosting","Product","Offer","Organization","LocalBusiness","WebSite","WebPage","BreadcrumbList","Person","Event","Recipe","Review","FAQPage","HowTo","VideoObject","JobPosting","Course","SoftwareApplication"]);
+  for (const block of jsonLdBlocks) {
+    try {
+      const parsed = JSON.parse(block[2].trim());
+      if (!parsed || typeof parsed !== "object") { invalidJsonLd++; continue; }
+      const visit = value => {
+        if (Array.isArray(value)) { value.forEach(visit); return; }
+        if (!value || typeof value !== "object") return;
+        const types = Array.isArray(value["@type"]) ? value["@type"] : [value["@type"]];
+        for (const type of types) if (typeof type === "string") structuredDataTypes.add(type.split("/").pop().split("#").pop());
+        if (value["@id"] || value.name || value.url) structuredDataEntities.push({ id: value["@id"] || "", name: typeof value.name === "string" ? value.name : "", url: typeof value.url === "string" ? value.url : "" });
+        Object.values(value).forEach(visit);
+      };
+      visit(parsed);
+    } catch { invalidJsonLd++; }
+  }
+  const unknownStructuredDataTypes = [...structuredDataTypes].filter(type => !knownStructuredDataTypes.has(type)).length;
   const hreflangTags = [...html.matchAll(/<link\b[^>]*>/gi)].map(match => attributes(match[0])).filter(tag => (tag.rel || "").toLowerCase().split(/\s+/).includes("alternate") && tag.hreflang);
+  const hreflangAlternates = hreflangTags.map(tag => {
+    try { return { language: (tag.hreflang || "").trim(), url: new URL(tag.href || "", url).toString() }; }
+    catch { return { language: (tag.hreflang || "").trim(), url: tag.href || "" }; }
+  });
   const invalidHreflang = hreflangTags.filter(tag => { try { const code = (tag.hreflang || "").trim(); if (!code || (code.toLowerCase() !== "x-default" && !Intl.getCanonicalLocales(code).length)) return true; return !tag.href || !["http:", "https:"].includes(new URL(tag.href, url).protocol); } catch { return true; } }).length;
+  const currentUrl = new URL(url).toString();
+  const hreflangSelfReference = hreflangAlternates.some(item => item.url === currentUrl);
   const metaRefresh = metaTags.some(tag => (tag["http-equiv"] || "").toLowerCase() === "refresh");
   const checks = [
     { name:"Page HTTP status", issueKey:"http_status", status:status>=200&&status<400?"good":"bad", severity:status>=400?"error":null, affectedPageCount:1, detail:"Final response returned HTTP "+status+"." },
@@ -87,7 +111,7 @@ export function analyzeHtml(html, url, headers, status) {
     url, checkedAt: new Date().toISOString(), checks,
     page: { status, title, description, h1Count: h1.length, imageCount: images.length, imagesWithoutAlt: missingAlt,
       canonical, canonicalValid: !!canonical && canonicalTags.length === 1 && !canonicalError, canonicalError, robots: robots || "Not specified", ogTitle, ogDescription, viewport, htmlLang, h2Count, headingLevels: headings, headingHierarchyIssue,
-      structuredData, structuredDataBlocks: jsonLdBlocks.length, invalidStructuredDataBlocks: invalidJsonLd, hreflangCount: hreflangTags.length, invalidHreflangCount: invalidHreflang, metaRefresh, responseRobots: headers.get("x-robots-tag") || "" }
+      structuredData, structuredDataBlocks: jsonLdBlocks.length, invalidStructuredDataBlocks: invalidJsonLd, structuredDataTypes: [...structuredDataTypes], unknownStructuredDataTypes, structuredDataEntities: structuredDataEntities.slice(0, 100), canonicalCount: canonicalTags.length, hreflangCount: hreflangTags.length, hreflangAlternates, hreflangSelfReference: hreflangTags.length ? hreflangSelfReference : null, invalidHreflangCount: invalidHreflang, metaRefresh, responseRobots: headers.get("x-robots-tag") || "" }
   };
 }
 
