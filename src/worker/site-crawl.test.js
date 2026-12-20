@@ -332,7 +332,7 @@ test("website crawl propagates cancellation during sitemap discovery", async t =
 });
 
 
-test("sitemap-seeded pages linked by another crawled page receive their known source and depth", async t => {
+test("sitemap-seeded pages linked by another crawled page receive the internal-link source without inventing homepage depth", async t => {
   t.mock.method(globalThis, "fetch", async input => {
     const url = new URL(String(input));
     if (url.pathname === "/robots.txt") return new Response("User-agent: *", { status: 200 });
@@ -349,9 +349,9 @@ test("sitemap-seeded pages linked by another crawled page receive their known so
   const result = await crawlTargetBud("example.com");
   const second = result.pages.find(page => page.requestedUrl === "https://example.com/second");
   assert.equal(second.discoverySource, "internal-link");
-  assert.equal(second.depth, 1);
+  assert.equal(second.depth, null, "a sitemap-only parent has no known homepage depth");
   assert.equal(result.summary.linkDiscovered, 1);
-  assert.equal(result.summary.maxDepth, 1);
+  assert.equal(result.summary.maxDepth, 0);
 });
 
 
