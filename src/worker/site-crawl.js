@@ -1,10 +1,15 @@
 import { analyzeHtml } from "./page-analyzer.js";
+import { discoverSitemap } from "./sitemap-discovery.js";
+
 const USER_AGENT = "TargetBudSEOAnalyzer/1.0 (+https://targetbud.com)";
 const MAX_PAGES = 100;
+const MAX_LINKS_PER_PAGE = 500;
 const CONCURRENCY = 3;
 const MAX_HTML_BYTES = 1_000_000;
 const TIMEOUT_MS = 8_000;
 const MAX_REDIRECTS = 4;
+const ASSET_PATH = /\.(?:pdf|jpg|jpeg|png|gif|webp|avif|svg|zip|xml|json|css|js|ico|woff2?|ttf|eot|mp4|webm|mp3|txt)(?:$|\?)/i;
+const TRACKING_PARAM = /^(?:utm_.+|gclid|dclid|fbclid|msclkid|mc_cid|mc_eid|_ga)$/i;
 
 function normalizeUrl(raw, origin, base = origin) {
   const url = new URL(raw, base);
@@ -14,6 +19,9 @@ function normalizeUrl(raw, origin, base = origin) {
     throw new Error("Only public URLs on the submitted website's origin can be crawled.");
   }
   url.hash = "";
+  const kept = [...url.searchParams.entries()].filter(([key]) => !TRACKING_PARAM.test(key));
+  url.search = "";
+  for (const [key, value] of kept) url.searchParams.append(key, value);
   return url;
 }
 
@@ -45,7 +53,7 @@ function allowedByRobots(url, rules) {
     if (!rule.path) continue;
     const terminal = rule.path.endsWith("$");
     const pattern = terminal ? rule.path.slice(0, -1) : rule.path;
-    const special = "\\.+?^${}()|[]";
+    const special = "\\.+?^\${}()|[]";
     let expression = "^";
     for (const character of pattern) {
       if (character === "*") expression += ".*";
@@ -61,6 +69,7 @@ function allowedByRobots(url, rules) {
   }
   return !best || best.allow;
 }
+
 async function readHtml(response) {
   const reader = response.body?.getReader();
   if (!reader) return "";
@@ -85,7 +94,7 @@ async function readHtml(response) {
 }
 
 function decode(value) {
-  return value.replace(/&amp;/g, "&").replace(/&quot;/g, '"')
+  return String(value || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
 }
 
@@ -99,8 +108,9 @@ function tagAttributes(tag) {
 
 function inspectPage(html, finalUrl, headers, status, origin) {
   const title = decode(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]*>/g, " ") || "").replace(/\s+/g, " ");
-  const descriptionTag = [...html.matchAll(/<meta\b[^>]*>/gi)].map(m => tagAttributes(m[0])).find(a => (a.name || "").toLowerCase() === "description");
-  const robotsTag = [...html.matchAll(/<meta\b[^>]*>/gi)].map(m => tagAttributes(m[0])).find(a => (a.name || "").toLowerCase() === "robots");
+  const metaTags = [...html.matchAll(/<meta\b[^>]*>/gi)].map(m => tagAttributes(m[0]));
+  const descriptionTag = metaTags.find(a => (a.name || "").toLowerCase() === "description");
+  const robotsTag = metaTags.find(a => (a.name || "").toLowerCase() === "robots");
   const canonicalTag = [...html.matchAll(/<link\b[^>]*>/gi)].map(m => tagAttributes(m[0])).find(a => (a.rel || "").toLowerCase().split(/\s+/).includes("canonical"));
   let canonical = "";
   let canonicalSameOrigin = false;
@@ -111,25 +121,53 @@ function inspectPage(html, finalUrl, headers, status, origin) {
       canonicalSameOrigin = true;
     } catch { canonical = canonicalTag.href.slice(0, 500); }
   }
-  const links = new Set();
-  for (const m of html.matchAll(/<a\b[^>]*href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>/gi)) {
-    const raw = (m[1] || m[2] || m[3] || "").trim();
-    if (!raw || /^(mailto:|tel:|javascript:|data:)/i.test(raw)) continue;
+  const links = [];
+  const seen = new Set();
+  for (const m of html.matchAll(/<a\b[^>]*>/gi)) {
+    const attrs = tagAttributes(m[0]);
+    const raw = (attrs.href || "").trim();
+    if (!raw || /^(mailto:|tel:|javascript:|data:|sms:)/i.test(raw)) continue;
     try {
-      const target = normalizeUrl(raw, origin, finalUrl);
-      if (!/\.(?:pdf|jpg|jpeg|png|gif|webp|svg|zip|xml|json|css|js|ico|woff2?)(?:$|\?)/i.test(target.pathname)) links.add(target.toString());
+      const parsed = new URL(raw, finalUrl);
+      const rel = (attrs.rel || "").toLowerCase().split(/\s+/).filter(Boolean);
+      const external = parsed.origin !== origin;
+      if (!external && (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || ASSET_PATH.test(parsed.pathname))) continue;
+      if (external && !["http:", "https:"].includes(parsed.protocol)) continue;
+      parsed.hash = "";
+      const target = external ? parsed.toString() : normalizeUrl(parsed.toString(), origin, finalUrl).toString();
+      const key = target + "|" + (external ? "external" : "internal");
+      if (!seen.has(key)) {
+        seen.add(key);
+        links.push({ url: target, type: external ? "external" : "internal", nofollow: rel.includes("nofollow") || rel.includes("sponsored") || rel.includes("ugc"), anchor: (m[0].match(/>([^<]*)</)?.[1] || "").trim().slice(0, 160) });
+        if (links.length >= MAX_LINKS_PER_PAGE) break;
+      }
     } catch {}
   }
+  const textContent = html
+    .replace(/<(script|style|noscript|svg|template)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<(?:br|hr)\b[^>]*>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/\s+/g, " ").trim();
   return {
     url: finalUrl, status, title, description: descriptionTag?.content || "",
     canonical, canonicalSameOrigin,
     noindex: /noindex/i.test(robotsTag?.content || "") || /noindex/i.test(headers.get("x-robots-tag") || ""),
-    links: [...links]
+    links, textContent
   };
 }
 
+async function contentFingerprint(text) {
+  const normalized = String(text || "").toLowerCase().replace(/\s+/g, " ").trim();
+  if (!normalized) return "";
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalized));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
 async function fetchPage(rawUrl, requestSignal, origin) {
-  let url = normalizeUrl(rawUrl, origin);
+  const requestedUrl = normalizeUrl(rawUrl, origin).toString();
+  let url = new URL(requestedUrl);
   let redirects = 0;
   const visited = new Set();
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
@@ -166,21 +204,16 @@ async function fetchPage(rawUrl, requestSignal, origin) {
     if (!/text\/html|application\/xhtml\+xml/i.test(contentType)) {
       await response.body?.cancel();
       return {
-        url: url.toString(), status: response.status,
+        requestedUrl, url: url.toString(), status: response.status, redirects,
         error: response.status < 200 || response.status >= 300
           ? "HTTP " + response.status + " (non-HTML response)."
-          : "Skipped: response is not HTML.",
-        redirects
+          : "Skipped: response is not HTML."
       };
     }
-    // HTML error pages are still analyzed so their HTTP status is included in the page audit.
     const html = await readHtml(response);
-    const pageAudit = analyzeHtml(html, url.toString(), response.headers, response.status);
-    return {
-      ...inspectPage(html, url.toString(), response.headers, response.status, origin),
-      redirects,
-      audit: pageAudit
-    };
+    const audit = analyzeHtml(html, url.toString(), response.headers, response.status);
+    const inspected = inspectPage(html, url.toString(), response.headers, response.status, origin);
+    return { ...inspected, requestedUrl, redirects, fingerprint: await contentFingerprint(inspected.textContent), audit };
   }
   throw new Error("Unable to retrieve page.");
 }
@@ -215,107 +248,196 @@ async function runPool(items, concurrency, worker) {
 }
 
 export async function crawlTargetBud(requestedDomain, requestSignal) {
-  const sitemap = await (await import("./sitemap-discovery.js")).discoverSitemap(requestedDomain);
+  const sitemap = await discoverSitemap(requestedDomain);
   const origin = sitemap.origin;
   const robots = await loadRobots(origin, requestSignal);
-  const candidates = [];
-  const candidateSet = new Set();
+  const sitemapUrls = [];
+  const sitemapSet = new Set();
   for (const candidate of sitemap.urls) {
     try {
       const normalized = normalizeUrl(candidate, origin).toString();
-      if (!candidateSet.has(normalized)) {
-        candidateSet.add(normalized);
-        candidates.push(normalized);
-      }
-    } catch { /* Sitemap discovery rejects invalid and off-origin locations. */ }
-  }
-  if (!candidates.length) {
-    throw new Error("No valid same-domain URLs were found in the website's sitemap. Publish a sitemap and reference it in robots.txt, or add /sitemap.xml.");
+      if (!sitemapSet.has(normalized)) { sitemapSet.add(normalized); sitemapUrls.push(normalized); }
+    } catch {}
   }
 
+  const rootUrl = origin + "/";
+  const queue = [];
+  const queued = new Set();
+  const visited = new Set();
   const pages = [];
   const errors = [];
-  const canonicalOwners = new Map();
-  const crawlQueue = [];
-  for (const candidate of candidates) {
-    if (allowedByRobots(new URL(candidate), robots.rules)) crawlQueue.push(candidate);
-    else pages.push({ url: candidate, status: 0, state: "blocked", error: "Disallowed by Googlebot robots.txt rules; URL was not requested." });
-  }
+  const edgeMap = new Map();
+  const depthByUrl = new Map();
+  const sourceByUrl = new Map();
+  const blocked = new Set();
+  const addCandidate = (raw, depth, source) => {
+    let normalized;
+    try { normalized = normalizeUrl(raw, origin).toString(); } catch { return; }
+    if (visited.has(normalized) || queued.has(normalized)) {
+      if (depth !== null && (!depthByUrl.has(normalized) || depth < depthByUrl.get(normalized))) depthByUrl.set(normalized, depth);
+      if (source === "internal-link") sourceByUrl.set(normalized, source);
+      return;
+    }
+    if (!allowedByRobots(new URL(normalized), robots.rules)) {
+      blocked.add(normalized);
+      return;
+    }
+    queued.add(normalized);
+    queue.push({ url: normalized, depth, source });
+    if (depth !== null) depthByUrl.set(normalized, depth);
+    sourceByUrl.set(normalized, source);
+  };
 
-  let next = 0;
+  // Start from the homepage so pages omitted from a sitemap can still be discovered.
+  addCandidate(rootUrl, 0, "homepage");
   let fetchedCount = 0;
-  while (next < crawlQueue.length && fetchedCount < MAX_PAGES) {
+  let sitemapSeedsAdded = false;
+  while ((queue.length || !sitemapSeedsAdded) && fetchedCount < MAX_PAGES) {
     if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user.");
-    const batch = crawlQueue.slice(next, next + Math.min(CONCURRENCY, MAX_PAGES - fetchedCount));
-    next += batch.length;
+    if (!queue.length && !sitemapSeedsAdded) {
+      sitemapSeedsAdded = true;
+      for (const url of sitemapUrls) addCandidate(url, null, "sitemap");
+      if (!queue.length) break;
+    }
+    const batch = queue.splice(0, Math.min(CONCURRENCY, MAX_PAGES - fetchedCount));
+    if (!batch.length) break;
     fetchedCount += batch.length;
-    const results = await runPool(batch, CONCURRENCY, async pageUrl => {
-      try { return await fetchPage(pageUrl, requestSignal, origin); }
-      catch (error) { return { url: pageUrl, status: 0, error: error.message || "Fetch failed." }; }
+    const results = await runPool(batch, CONCURRENCY, async item => {
+      try { return await fetchPage(item.url, requestSignal, origin); }
+      catch (error) { return { requestedUrl: item.url, url: item.url, status: 0, redirects: 0, error: error.message || "Fetch failed." }; }
     });
-    for (const result of results) {
-      const page = { ...result, state: result.error ? "failed" : "crawled" };
-      if (result.canonical && result.canonicalSameOrigin) {
-        const owner = canonicalOwners.get(result.canonical);
-        if (owner) page.duplicateOf = owner;
-        else canonicalOwners.set(result.canonical, result.url);
-      }
+    for (let index = 0; index < results.length; index++) {
+      const result = results[index];
+      const candidate = batch[index];
+      const page = { ...result, state: result.error ? "failed" : "crawled", depth: candidate.depth, discoverySource: candidate.source };
+      visited.add(candidate.url);
+      if (result.url && result.url !== candidate.url) visited.add(result.url);
       pages.push(page);
-      if (result.error) errors.push({ url: result.url, message: result.error });
+      if (result.error) errors.push({ url: candidate.url, message: result.error });
+      const internalLinks = (result.links || []).filter(link => link.type === "internal");
+      for (const link of internalLinks) {
+        const target = link.url;
+        const edgeKey = candidate.url + "=>" + target;
+        if (!edgeMap.has(edgeKey)) edgeMap.set(edgeKey, { source: candidate.url, target, anchor: link.anchor, nofollow: link.nofollow, status: "pending" });
+        addCandidate(target, candidate.depth === null ? null : candidate.depth + 1, "internal-link");
+      }
+    }
+    // Once homepage/internal-link discovery has progressed, add sitemap-only URLs.
+    if (!queue.length && !sitemapSeedsAdded) {
+      sitemapSeedsAdded = true;
+      for (const url of sitemapUrls) addCandidate(url, null, "sitemap");
     }
   }
 
+  for (const url of blocked) pages.push({ url, requestedUrl: url, status: 0, state: "blocked", error: "Disallowed by Googlebot robots.txt rules; URL was not requested.", depth: depthByUrl.get(url) ?? null, discoverySource: sourceByUrl.get(url) || "internal-link" });
+
+  const pageByRequested = new Map();
+  const pageByFinal = new Map();
+  for (const page of pages) {
+    if (page.requestedUrl) pageByRequested.set(page.requestedUrl, page);
+    if (page.url) pageByFinal.set(page.url, page);
+  }
+  for (const edge of edgeMap.values()) {
+    const target = pageByRequested.get(edge.target) || pageByFinal.get(edge.target);
+    if (!target) edge.status = blocked.has(edge.target) ? "blocked" : "not-crawled";
+    else if (target.error) edge.status = "broken";
+    else if (target.status >= 400) edge.status = "broken";
+    else if (target.redirects > 0) edge.status = "redirect";
+    else edge.status = "ok";
+    edge.httpStatus = target?.status ?? 0;
+  }
+
   const crawledPages = pages.filter(page => page.state === "crawled" && page.audit);
+  const canonicalOwners = new Map();
+  const fingerprintOwners = new Map();
+  const titleOwners = new Map();
+  for (const page of crawledPages) {
+    if (page.canonical && page.canonicalSameOrigin) {
+      const owner = canonicalOwners.get(page.canonical);
+      if (owner && owner !== page.url) page.duplicateCanonicalOf = owner;
+      else canonicalOwners.set(page.canonical, page.url);
+    }
+    if (page.fingerprint) {
+      const owner = fingerprintOwners.get(page.fingerprint);
+      if (owner && owner !== page.url) page.duplicateContentOf = owner;
+      else fingerprintOwners.set(page.fingerprint, page.url);
+    }
+    const normalizedTitle = (page.title || "").toLowerCase().replace(/\s+/g, " ").trim();
+    if (normalizedTitle) {
+      const owner = titleOwners.get(normalizedTitle);
+      if (owner && owner !== page.url) page.duplicateTitleOf = owner;
+      else titleOwners.set(normalizedTitle, page.url);
+    }
+  }
+
+  const incoming = new Map();
+  const outgoing = new Map();
+  for (const edge of edgeMap.values()) {
+    if (edge.status === "ok" || edge.status === "redirect") {
+      incoming.set(edge.target, (incoming.get(edge.target) || 0) + 1);
+      outgoing.set(edge.source, (outgoing.get(edge.source) || 0) + 1);
+    }
+  }
+  const orphanPages = crawledPages.filter(page => page.url !== rootUrl && (incoming.get(page.requestedUrl || page.url) || incoming.get(page.url) || 0) === 0)
+    .map(page => ({ url: page.url, title: page.title || "", discoverySource: page.discoverySource, sitemapListed: sitemapSet.has(page.requestedUrl || page.url) }));
+  const brokenLinks = [...edgeMap.values()].filter(edge => edge.status === "broken");
+  const redirectLinks = [...edgeMap.values()].filter(edge => edge.status === "redirect");
+  const duplicatePages = crawledPages.filter(page => page.duplicateCanonicalOf || page.duplicateContentOf || page.duplicateTitleOf);
+  const maxDepth = Math.max(0, ...crawledPages.map(page => Number.isFinite(page.depth) ? page.depth : 0));
+
   const allChecks = crawledPages.flatMap(page => page.audit.checks.map(check => ({
     ...check, url: page.url, pageTitle: page.audit.page.title || page.title || ""
   })));
   const issueMap = new Map();
   for (const check of allChecks) {
     let issue = issueMap.get(check.issueKey);
-    if (!issue) {
-      issue = { issueKey: check.issueKey, name: check.name, good: 0, warn: 0, bad: 0, affectedUrls: [], examples: [] };
-      issueMap.set(check.issueKey, issue);
-    }
+    if (!issue) issue = { issueKey: check.issueKey, name: check.name, good: 0, warn: 0, bad: 0, affectedUrls: [], examples: [] };
     issue[check.status] = (issue[check.status] || 0) + 1;
     if (check.status !== "good") {
       issue.affectedUrls.push(check.url);
       if (issue.examples.length < 5) issue.examples.push({ url: check.url, detail: check.detail, status: check.status });
     }
+    issueMap.set(check.issueKey, issue);
   }
-  const issues = [...issueMap.values()].map(issue => ({
-    ...issue,
-    checked: issue.good + issue.warn + issue.bad,
-    affectedPageCount: issue.affectedUrls.length
-  })).sort((a, b) => (b.bad - a.bad) || (b.warn - a.warn) || a.name.localeCompare(b.name));
+  const issues = [...issueMap.values()].map(issue => ({ ...issue, checked: issue.good + issue.warn + issue.bad, affectedPageCount: issue.affectedUrls.length }))
+    .sort((a, b) => (b.bad - a.bad) || (b.warn - a.warn) || a.name.localeCompare(b.name));
   const passedChecks = allChecks.filter(check => check.status === "good").length;
   const warningChecks = allChecks.filter(check => check.status === "warn").length;
   const failedChecks = allChecks.filter(check => check.status === "bad").length;
   const totalChecks = allChecks.length;
-  const analyzedCount = crawledPages.length;
+  const discovered = new Set([...sitemapUrls, ...pages.map(page => page.requestedUrl || page.url).filter(Boolean)]).size;
+  const sitemapNotLinked = sitemapUrls.filter(url => !incoming.has(url) && url !== rootUrl);
+  const sitemapCoverage = sitemapUrls.length ? Math.round((sitemapUrls.length - sitemapNotLinked.length) / sitemapUrls.length * 100) : null;
 
   return {
-    domain: sitemap.domain,
-    origin,
-    checkedAt: new Date().toISOString(),
+    domain: sitemap.domain, origin, checkedAt: new Date().toISOString(),
     summary: {
-      discovered: candidates.length,
-      crawled: crawledPages.length,
-      analyzed: analyzedCount,
+      discovered, sitemapDiscovered: sitemapUrls.length, linkDiscovered: Math.max(0, discovered - sitemapUrls.length),
+      crawled: crawledPages.length, analyzed: crawledPages.length,
       blocked: pages.filter(page => page.state === "blocked").length,
       failed: pages.filter(page => page.state === "failed").length,
-      duplicates: pages.filter(page => page.duplicateOf).length,
-      totalChecks,
-      passedChecks,
-      warningChecks,
-      failedChecks,
+      duplicates: duplicatePages.length, duplicateContent: crawledPages.filter(page => page.duplicateContentOf).length,
+      duplicateCanonical: crawledPages.filter(page => page.duplicateCanonicalOf).length,
+      duplicateTitles: crawledPages.filter(page => page.duplicateTitleOf).length,
+      orphanPages: orphanPages.length, brokenLinks: brokenLinks.length, redirectLinks: redirectLinks.length,
+      internalLinks: edgeMap.size, maxDepth, totalChecks, passedChecks, warningChecks, failedChecks,
       healthScore: totalChecks ? Math.round((passedChecks / totalChecks) * 100) : 0,
-      limit: MAX_PAGES,
-      truncated: crawlQueue.length > MAX_PAGES
+      limit: MAX_PAGES, truncated: queue.length > 0 || fetchedCount >= MAX_PAGES && (queue.length > 0 || pages.length < discovered)
     },
     siteAudit: { totalChecks, passed: passedChecks, warnings: warningChecks, failed: failedChecks, issues },
     robots: { found: robots.found, status: robots.status, rulesChecked: robots.rules.length, policy: "Googlebot" },
-    sitemap: { discovered: sitemap.totalUrls, sourcesChecked: sitemap.sitemapSources.length, sources: sitemap.sitemapSources },
-    pages,
-    errors
+    sitemap: {
+      discovered: sitemap.totalUrls, crawled: sitemapUrls.length, sourcesChecked: sitemap.sitemapSources.length,
+      sources: sitemap.sitemapSources, notLinkedCount: sitemapNotLinked.length, linkedCoveragePercent: sitemapCoverage,
+      notLinked: sitemapNotLinked.slice(0, 200)
+    },
+    discovery: {
+      strategy: "homepage-and-internal-links-plus-sitemap",
+      orphanPages, brokenLinks: brokenLinks.slice(0, 500), redirectLinks: redirectLinks.slice(0, 500),
+      duplicates: duplicatePages.map(page => ({ url: page.url, canonicalOf: page.duplicateCanonicalOf || null, contentOf: page.duplicateContentOf || null, titleOf: page.duplicateTitleOf || null })),
+      crawlDepth: crawledPages.map(page => ({ url: page.url, depth: page.depth, incomingLinks: incoming.get(page.requestedUrl || page.url) || incoming.get(page.url) || 0, outgoingLinks: outgoing.get(page.requestedUrl || page.url) || 0 })),
+      linkGraph: { nodes: crawledPages.map(page => ({ url: page.url, title: page.title || "", depth: page.depth, status: page.status })), edges: [...edgeMap.values()].slice(0, 5000) }
+    },
+    pages, errors
   };
 }
