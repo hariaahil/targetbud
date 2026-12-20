@@ -373,7 +373,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const incoming = new Map();
   const outgoing = new Map();
   for (const edge of edgeMap.values()) {
-    if (edge.status === "ok" || edge.status === "redirect") {
+    if ((edge.status === "ok" || edge.status === "redirect") && !edge.nofollow) {
       incoming.set(edge.target, (incoming.get(edge.target) || 0) + 1);
       outgoing.set(edge.source, (outgoing.get(edge.source) || 0) + 1);
     }
@@ -406,13 +406,15 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const failedChecks = allChecks.filter(check => check.status === "bad").length;
   const totalChecks = allChecks.length;
   const discovered = new Set([...sitemapUrls, ...pages.map(page => page.requestedUrl || page.url).filter(Boolean)]).size;
+  const linkDiscoveredCount = crawledPages.filter(page => page.discoverySource === "internal-link").length;
+  const crawledSitemapCount = crawledPages.filter(page => sitemapSet.has(page.requestedUrl || page.url)).length;
   const sitemapNotLinked = sitemapUrls.filter(url => !incoming.has(url) && url !== rootUrl);
   const sitemapCoverage = sitemapUrls.length ? Math.round((sitemapUrls.length - sitemapNotLinked.length) / sitemapUrls.length * 100) : null;
 
   return {
     domain: sitemap.domain, origin, checkedAt: new Date().toISOString(),
     summary: {
-      discovered, sitemapDiscovered: sitemapUrls.length, linkDiscovered: Math.max(0, discovered - sitemapUrls.length),
+      discovered, sitemapDiscovered: sitemapUrls.length, linkDiscovered: linkDiscoveredCount,
       crawled: crawledPages.length, analyzed: crawledPages.length,
       blocked: pages.filter(page => page.state === "blocked").length,
       failed: pages.filter(page => page.state === "failed").length,
@@ -427,7 +429,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     siteAudit: { totalChecks, passed: passedChecks, warnings: warningChecks, failed: failedChecks, issues },
     robots: { found: robots.found, status: robots.status, rulesChecked: robots.rules.length, policy: "Googlebot" },
     sitemap: {
-      discovered: sitemap.totalUrls, crawled: sitemapUrls.length, sourcesChecked: sitemap.sitemapSources.length,
+      discovered: sitemap.totalUrls, crawled: crawledSitemapCount, sourcesChecked: sitemap.sitemapSources.length,
       sources: sitemap.sitemapSources, notLinkedCount: sitemapNotLinked.length, linkedCoveragePercent: sitemapCoverage,
       notLinked: sitemapNotLinked.slice(0, 200)
     },
