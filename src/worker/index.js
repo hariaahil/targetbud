@@ -54,25 +54,25 @@ function escapeHtml(value) {
 
 function addPublicPageSeo(html, pathname) {
   const meta = PUBLIC_PAGE_META[pathname];
-  if (!meta || !/<head\\b/i.test(html)) return html;
+  if (!meta || !/<head\b/i.test(html)) return html;
 
   const title = escapeHtml(meta.title);
   const description = escapeHtml(meta.description);
   const canonical = `https://targetbud.com${pathname === "/" ? "/" : pathname}`;
   let output = html
-    .replace(/<title\\b[^>]*>[\\s\\S]*?<\\/title>/i, `<title>${title}</title>`)
-    .replace(/<meta\\s+name=["']description["'][^>]*>/i, `<meta name="description" content="${description}" />`)
-    .replace(/<link\\s+rel=["']canonical["'][^>]*>/i, `<link rel="canonical" href="${canonical}" />`)
-    .replace(/<meta\\s+property=["']og:title["'][^>]*>/i, `<meta property="og:title" content="${title}" />`)
-    .replace(/<meta\\s+property=["']og:description["'][^>]*>/i, `<meta property="og:description" content="${description}" />`)
-    .replace(/<meta\\s+name=["']twitter:title["'][^>]*>/i, `<meta name="twitter:title" content="${title}" />`)
-    .replace(/<meta\\s+name=["']twitter:description["'][^>]*>/i, `<meta name="twitter:description" content="${description}" />`);
+    .replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, `<title>${title}</title>`)
+    .replace(/<meta\s+name=["']description["'][^>]*>/i, `<meta name="description" content="${description}" />`)
+    .replace(/<link\s+rel=["']canonical["'][^>]*>/i, `<link rel="canonical" href="${canonical}" />`)
+    .replace(/<meta\s+property=["']og:title["'][^>]*>/i, `<meta property="og:title" content="${title}" />`)
+    .replace(/<meta\s+property=["']og:description["'][^>]*>/i, `<meta property="og:description" content="${description}" />`)
+    .replace(/<meta\s+name=["']twitter:title["'][^>]*>/i, `<meta name="twitter:title" content="${title}" />`)
+    .replace(/<meta\s+name=["']twitter:description["'][^>]*>/i, `<meta name="twitter:description" content="${description}" />`);
 
   const crawlableLinks = PUBLIC_PAGE_LINKS
     .map(([href, label]) => `<a href="${href}">${label}</a>`)
     .join(" ");
   const noscriptNav = `<noscript><nav aria-label="TargetBud pages">${crawlableLinks}</nav></noscript>`;
-  return output.replace(/<body\\b[^>]*>/i, (bodyTag) => bodyTag + noscriptNav);
+  return output.replace(/<body\b[^>]*>/i, (bodyTag) => bodyTag + noscriptNav);
 }
 
 
