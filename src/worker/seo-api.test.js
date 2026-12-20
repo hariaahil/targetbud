@@ -156,3 +156,30 @@ test("single-page API rejects local and private hosts with trailing DNS dots", a
   }
   assert.equal(calls, 0);
 });
+
+
+test("single-page analysis propagates client cancellation to its upstream fetch", async t => {
+  let upstreamSignal;
+  let markStarted;
+  const started = new Promise(resolve => { markStarted = resolve; });
+  t.mock.method(globalThis, "fetch", async (_input, init) => {
+    upstreamSignal = init.signal;
+    markStarted();
+    return new Promise((resolve, reject) => {
+      const abort = () => reject(init.signal.reason || new DOMException("Aborted", "AbortError"));
+      if (init.signal.aborted) abort();
+      else init.signal.addEventListener("abort", abort, { once: true });
+    });
+  });
+  const controller = new AbortController();
+  const pending = handleSeoApi(new Request("https://targetbud.com/api/analyze", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ url: "https://example.com/" }),
+    signal: controller.signal
+  }), env());
+  await started;
+  controller.abort();
+  await pending;
+  assert.equal(upstreamSignal.aborted, true);
+});
