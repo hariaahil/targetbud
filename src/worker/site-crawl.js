@@ -244,6 +244,9 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const sitemap = await discoverSitemap(requestedDomain, requestSignal);
   const origin = sitemap.origin;
   const robots = { found: sitemap.robots.found, status: sitemap.robots.status, rules: sitemap.robots.rules || [] };
+  if (robots.status !== 404 && (!robots.found || robots.status < 200 || robots.status >= 300)) {
+    throw new Error("robots.txt could not be read successfully; the crawl stopped for safety.");
+  }
   const sitemapUrls = [];
   const sitemapSet = new Set();
   for (const candidate of sitemap.urls) {
