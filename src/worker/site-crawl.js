@@ -425,7 +425,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const brokenLinks = [...edgeMap.values()].filter(edge => edge.status === "broken");
   const redirectLinks = [...edgeMap.values()].filter(edge => edge.status === "redirect");
   const duplicatePages = crawledPages.filter(page => page.duplicateCanonicalOf || page.duplicateContentOf || page.duplicateTitleOf);
-  const maxDepth = Math.max(0, ...crawledPages.map(page => Number.isFinite(page.depth) ? page.depth : 0));
+  const maxDepth = Math.max(0, ...depthByUrl.values());
 
   const allChecks = crawledPages.flatMap(page => page.audit.checks.map(check => ({
     ...check, url: page.url, pageTitle: page.audit.page.title || page.title || ""
