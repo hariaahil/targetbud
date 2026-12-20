@@ -495,3 +495,10 @@
     display: block !important;
   }
 }
+
+
+.tb-sitemap-detail{margin-top:12px;padding-top:10px;border-top:1px solid #e4e7ec}
+.tb-sitemap-detail summary{font-size:11px;font-weight:700;color:#175cd3;cursor:pointer}
+.tb-sitemap-detail ul{margin:8px 0;padding-left:20px}
+.tb-sitemap-detail li{margin:6px 0;color:#667085;font-size:10px;line-height:1.6;overflow-wrap:anywhere}
+.tb-sitemap-detail a{color:#175cd3}
