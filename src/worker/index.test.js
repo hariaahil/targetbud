@@ -191,7 +191,7 @@ test("public HTML includes server-delivered same-origin links for crawler discov
   for (const path of ["/", "/about", "/contact", "/privacy-policy", "/terms"]) {
     assert.ok(html.includes(`href="${path}"`), `missing crawlable link ${path}`);
   }
-  assert.ok(html.includes("<noscript><nav"), "links should be a no-JavaScript fallback, not duplicate the hydrated navigation");
+  assert.ok(html.includes("<noscript><main><h1>"), "links and heading should be a no-JavaScript fallback, not duplicate the hydrated navigation");
 });
 
 test("public SEO metadata is not injected into Insights or SiteForge apps", async () => {
@@ -213,6 +213,6 @@ test("public HTML exposes the visible route H1 to non-JavaScript crawlers", asyn
   for (const [path, heading] of routes) {
     const response = await worker.fetch(request("targetbud.com", path), { ASSETS: htmlAssetsStub() });
     const html = await response.text();
-    assert.ok(html.includes(`<noscript><main><h1>${heading}</h1>`), `missing server-delivered H1 for ${path}`);
+    assert.ok(html.includes(`<noscript><main><h1>${heading}</h1>`), `missing server-delivered H1 for ${path}; response tail: ${html.slice(-500)}`);
   }
 });
