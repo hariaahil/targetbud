@@ -202,6 +202,7 @@ test("redirect targets disallowed by Googlebot are never requested and are count
   assert.equal(result.summary.blocked, 1);
   assert.equal(result.summary.failed, 0);
   assert.equal(result.pages.find(page => page.requestedUrl === "https://example.com/old").state, "blocked");
+  assert.equal(result.pages.find(page => page.requestedUrl === "https://example.com/old").redirectChain.length, 1);
   assert.ok(result.discovery.linkGraph.edges.some(edge => edge.target.endsWith("/old") && edge.status === "blocked"));
 });
 
