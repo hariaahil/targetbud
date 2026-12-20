@@ -132,6 +132,45 @@ async function fetchText(rawUrl, origin) {
   throw new Error("Unable to fetch sitemap resource.");
 }
 
+function parseRobotsRules(text, agent = "Googlebot") {
+  const groups = [];
+  let current = null;
+  for (const raw of String(text || "").split(/\r?\n/)) {
+    const line = raw.split("#", 1)[0].trim();
+    const separator = line.indexOf(":");
+    if (!line || separator < 0) continue;
+    const key = line.slice(0, separator).trim().toLowerCase();
+    const value = line.slice(separator + 1).trim();
+    if (key === "user-agent" && value) {
+      if (!current || current.rules.length) { current = { agents: [], rules: [] }; groups.push(current); }
+      current.agents.push(value.toLowerCase());
+    } else if ((key === "allow" || key === "disallow") && current) current.rules.push({ allow: key === "allow", path: value });
+  }
+  const exact = groups.filter(group => group.agents.includes(agent.toLowerCase()));
+  return (exact.length ? exact : groups.filter(group => group.agents.includes("*"))).flatMap(group => group.rules);
+}
+
+function allowedByRobots(path, rules) {
+  let winner = null;
+  for (const rule of rules) {
+    if (!rule.path) continue;
+    const terminal = rule.path.endsWith("$");
+    const pattern = terminal ? rule.path.slice(0, -1) : rule.path;
+    let expression = "^";
+    for (const character of pattern) {
+      if (character === "*") expression += ".*";
+      else if ("\\.+?^\${}()|[]".includes(character)) expression += "\\" + character;
+      else expression += character;
+    }
+    if (terminal) expression += "$";
+    let matches = false;
+    try { matches = new RegExp(expression).test(path); } catch {}
+    const specificity = pattern.replace(/\*/g, "").length;
+    if (matches && (!winner || specificity > winner.specificity || (specificity === winner.specificity && rule.allow && !winner.allow))) winner = { ...rule, specificity };
+  }
+  return !winner || winner.allow;
+}
+
 export async function discoverSitemap(rawDomain) {
   const { origin, hostname } = domainTarget(rawDomain);
   const errors = [];
@@ -151,6 +190,7 @@ export async function discoverSitemap(rawDomain) {
     errors.push({ source: robotsUrl, message: error.message || "Could not retrieve robots.txt." });
   }
 
+  const robotsRules = parseRobotsRules(robotsText, "Googlebot");
   const queue = [origin + "/sitemap.xml", origin + "/sitemap_index.xml", origin + "/sitemap-index.xml", ...robots.sitemapDirectives];
   const queued = new Set();
   const seen = new Set();
@@ -165,6 +205,12 @@ export async function discoverSitemap(rawDomain) {
     }
     queued.add(sitemapUrl);
     seen.add(sitemapUrl);
+    const sitemapPath = new URL(sitemapUrl).pathname + new URL(sitemapUrl).search;
+    if (!allowedByRobots(sitemapPath, robotsRules)) {
+      documents.push({ url: sitemapUrl, status: 0, type: "blocked", discoveredUrls: 0, invalidLocations: 0 });
+      errors.push({ source: sitemapUrl, message: "Sitemap URL is disallowed by Googlebot robots.txt rules and was not requested." });
+      continue;
+    }
     try {
       const response = await fetchText(sitemapUrl, origin);
       if (response.status < 200 || response.status >= 300) {

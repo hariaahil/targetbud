@@ -406,7 +406,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const issueMap = new Map();
   for (const check of allChecks) {
     let issue = issueMap.get(check.issueKey);
-    if (!issue) issue = { issueKey: check.issueKey, name: check.name, good: 0, warn: 0, bad: 0, affectedUrls: [], examples: [] };
+    if (!issue) issue = { issueKey: check.issueKey, name: check.name, good: 0, warn: 0, bad: 0, severity: null, affectedUrls: [], examples: [] };
     issue[check.status] = (issue[check.status] || 0) + 1;
     if (check.status !== "good") {
       issue.affectedUrls.push(check.url);
@@ -438,7 +438,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       duplicateTitles: crawledPages.filter(page => page.duplicateTitleOf).length,
       orphanPages: orphanPages.length, brokenLinks: brokenLinks.length, redirectLinks: redirectLinks.length,
       internalLinks: edgeMap.size, externalLinks: pages.reduce((sum, page) => sum + (page.externalLinkCount || 0), 0), maxDepth, totalChecks, passedChecks, warningChecks, failedChecks,
-      healthScore: totalChecks ? Math.round((passedChecks / totalChecks) * 100) : 0,
+      healthScore, healthScoreMethod: "severity-weighted-unique-issue-types-with-affected-page-coverage",
       limit: MAX_PAGES, truncated: queue.length > 0 || fetchedCount >= MAX_PAGES && (queue.length > 0 || pages.length < discovered)
     },
     siteAudit: { totalChecks, passed: passedChecks, warnings: warningChecks, failed: failedChecks, issues },

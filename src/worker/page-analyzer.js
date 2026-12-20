@@ -39,7 +39,21 @@ export function analyzeHtml(html, url, headers, status) {
   const htmlTag = html.match(/<html\b[^>]*>/i)?.[0] || "";
   const htmlLang = attributes(htmlTag).lang || "";
   const structuredData = /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>/i.test(html);
+  const metaTags = [...html.matchAll(/<meta\b[^>]*>/gi)].map(match => attributes(match[0]));
   const noindex = /noindex/i.test(robots) || /noindex/i.test(headers.get("x-robots-tag") || "");
+  const titleTags = [...html.matchAll(/<title\b[^>]*>/gi)];
+  const descriptionTags = metaTags.filter(tag => (tag.name || "").toLowerCase() === "description");
+  const headings = [...html.matchAll(/<h([1-6])\b[^>]*>/gi)].map(match => Number(match[1]));
+  const headingHierarchyIssue = headings.some((level, index) => index > 0 && level > headings[index - 1] + 1);
+  const canonicalTags = [...html.matchAll(/<link\b[^>]*>/gi)].map(match => attributes(match[0])).filter(tag => (tag.rel || "").toLowerCase().split(/\s+/).includes("canonical"));
+  let canonicalError = "";
+  if (canonical) { try { const target = new URL(canonical, url); if (!["http:", "https:"].includes(target.protocol) || target.username || target.password) canonicalError = "Canonical target must be a public HTTP(S) URL."; else if (target.hash) canonicalError = "Canonical target should not contain a URL fragment."; } catch { canonicalError = "Canonical href is not a valid URL."; } }
+  const jsonLdBlocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(match => (attributes("<script " + match[1] + ">").type || "").toLowerCase() === "application/ld+json");
+  let invalidJsonLd = 0;
+  for (const block of jsonLdBlocks) { try { const parsed = JSON.parse(block[2].trim()); if (!parsed || typeof parsed !== "object") invalidJsonLd++; } catch { invalidJsonLd++; } }
+  const hreflangTags = [...html.matchAll(/<link\b[^>]*>/gi)].map(match => attributes(match[0])).filter(tag => (tag.rel || "").toLowerCase().split(/\s+/).includes("alternate") && tag.hreflang);
+  const invalidHreflang = hreflangTags.filter(tag => { try { const code = (tag.hreflang || "").trim(); if (!code || (code.toLowerCase() !== "x-default" && !Intl.getCanonicalLocales(code).length)) return true; return !tag.href || !["http:", "https:"].includes(new URL(tag.href, url).protocol); } catch { return true; } }).length;
+  const metaRefresh = metaTags.some(tag => (tag["http-equiv"] || "").toLowerCase() === "refresh");
   const checks = [
     { name:"Page HTTP status", issueKey:"http_status", status:status>=200&&status<400?"good":"bad", severity:status>=400?"error":null, affectedPageCount:1, detail:"Final response returned HTTP "+status+"." },
     { name:"Page title", issueKey:"page_title", status:!title?"bad":title.length<10||title.length>60?"warn":"good", severity:!title?"error":title.length<10||title.length>60?"notice":null, affectedPageCount:1, detail:!title?"Add a descriptive HTML title.":"Title detected ("+title.length+" characters). Length is a display guideline, not a fixed Google ranking threshold." },
@@ -54,11 +68,20 @@ export function analyzeHtml(html, url, headers, status) {
     { name:"Structured data", issueKey:"structured_data", status:structuredData?"good":"warn", severity:structuredData?null:"notice", affectedPageCount:1, detail:structuredData?"JSON-LD structured data was detected. Detection does not mean the markup is valid or eligible for a rich result.":"No JSON-LD structured data was detected. Structured data is useful when relevant, but not required on every page." },
     { name:"HTML language", issueKey:"html_language", status:htmlLang?"good":"warn", severity:htmlLang?null:"notice", affectedPageCount:1, detail:htmlLang?"The document language is set to "+htmlLang+".":"No html lang attribute was found. Add the primary document language for accessibility and language identification." }
   ];
+  checks.push(
+    { name:"Duplicate title tags", issueKey:"duplicate_title_tags", status:titleTags.length>1?"bad":"good", severity:titleTags.length>1?"error":null, affectedPageCount:1, detail:titleTags.length>1?titleTags.length+" title elements were found; keep one clear document title.":"No duplicate title elements were found." },
+    { name:"Duplicate meta descriptions", issueKey:"duplicate_meta_descriptions", status:descriptionTags.length>1?"warn":"good", severity:descriptionTags.length>1?"warning":null, affectedPageCount:1, detail:descriptionTags.length>1?descriptionTags.length+" description meta tags were found; keep one.":"No duplicate description tags were found." },
+    { name:"Heading hierarchy", issueKey:"heading_hierarchy", status:headingHierarchyIssue?"warn":"good", severity:headingHierarchyIssue?"notice":null, affectedPageCount:1, detail:headingHierarchyIssue?"Heading levels skip one or more levels. Review the document outline.":"No skipped heading levels were detected." },
+    { name:"Canonical validation", issueKey:"canonical_validation", status:canonicalTags.length>1||canonicalError?"bad":"good", severity:canonicalTags.length>1||canonicalError?"error":null, affectedPageCount:1, detail:canonicalTags.length>1?"Multiple canonical link elements were found.":canonicalError||"Canonical markup is syntactically valid." },
+    { name:"Structured data JSON-LD", issueKey:"structured_data_json", status:!jsonLdBlocks.length?"warn":invalidJsonLd?"bad":"good", severity:!jsonLdBlocks.length?"notice":invalidJsonLd?"error":null, affectedPageCount:1, detail:!jsonLdBlocks.length?"No JSON-LD was detected; it is optional when not relevant.":invalidJsonLd?invalidJsonLd+" of "+jsonLdBlocks.length+" JSON-LD blocks contain invalid JSON.":jsonLdBlocks.length+" JSON-LD blocks contain valid JSON; schema eligibility is not evaluated." },
+    { name:"Hreflang annotations", issueKey:"hreflang_validation", status:invalidHreflang?"warn":"good", severity:invalidHreflang?"warning":null, affectedPageCount:1, detail:hreflangTags.length?invalidHreflang+" of "+hreflangTags.length+" hreflang annotations appear invalid. Reciprocal references are not checked.":"No hreflang annotations were found; these are only needed for localized variants." },
+    { name:"Meta refresh redirect", issueKey:"meta_refresh", status:metaRefresh?"warn":"good", severity:metaRefresh?"warning":null, affectedPageCount:1, detail:metaRefresh?"A meta refresh directive was found. Prefer a server-side HTTP redirect.":"No meta refresh redirect was detected." }
+  );
   return {
     url, checkedAt: new Date().toISOString(), checks,
     page: { status, title, description, h1Count: h1.length, imageCount: images.length, imagesWithoutAlt: missingAlt,
-      canonical, robots: robots || "Not specified", ogTitle, ogDescription, viewport, htmlLang, h2Count,
-      structuredData, responseRobots: headers.get("x-robots-tag") || "" }
+      canonical, canonicalValid: !!canonical && canonicalTags.length === 1 && !canonicalError, canonicalError, robots: robots || "Not specified", ogTitle, ogDescription, viewport, htmlLang, h2Count, headingLevels: headings, headingHierarchyIssue,
+      structuredData, structuredDataBlocks: jsonLdBlocks.length, invalidStructuredDataBlocks: invalidJsonLd, hreflangCount: hreflangTags.length, invalidHreflangCount: invalidHreflang, metaRefresh, responseRobots: headers.get("x-robots-tag") || "" }
   };
 }
 
