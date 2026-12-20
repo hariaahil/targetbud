@@ -79,7 +79,7 @@ test("crawl detects canonical, duplicate title and duplicate content candidates"
     if (url.pathname === "/robots.txt") return new Response("Sitemap: https://example.com/sitemap.xml", { status: 200 });
     if (url.pathname === "/sitemap.xml") return new Response("<urlset><url><loc>https://example.com/</loc></url><url><loc>https://example.com/copy</loc></url></urlset>", { status: 200 });
     if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
-    if (url.pathname === "/" || url.pathname === "/copy") return html("Same title", "<p>Exactly the same content.</p>");
+    if (url.pathname === "/" || url.pathname === "/copy") return html("Same title", "<p>" + Array(50).fill("Exactly the same content for duplicate detection.").join(" ") + "</p>");
     throw new Error("Unexpected request: " + url.toString());
   });
   const result = await crawlTargetBud("example.com");
@@ -116,4 +116,18 @@ test("HTML 404 pages are retained as crawl results and linked edges are marked b
   const result = await crawlTargetBud("example.com");
   assert.equal(result.summary.brokenLinks, 1);
   assert.equal(result.discovery.brokenLinks[0].httpStatus, 404);
+});
+
+test("empty single-page-app shells do not become duplicate-content findings", async t => {
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("Sitemap: https://example.com/sitemap.xml", { status: 200 });
+    if (url.pathname === "/sitemap.xml") return new Response("<urlset><url><loc>https://example.com/</loc></url><url><loc>https://example.com/copy</loc></url></urlset>", { status: 200 });
+    if (["/sitemap_index.xml", "/sitemap-index.xml"].includes(url.pathname)) return new Response("missing", { status: 404 });
+    if (url.pathname === "/" || url.pathname === "/copy") return new Response('<html><head><title>Same application shell</title></head><body><div id="root"></div><script src="/app.js"></script></body></html>', { status: 200, headers: { "content-type": "text/html" } });
+    throw new Error("Unexpected request: " + url.toString());
+  });
+  const result = await crawlTargetBud("example.com");
+  assert.equal(result.summary.duplicateContent, 0);
+  assert.equal(result.summary.duplicateTitles, 1);
 });
