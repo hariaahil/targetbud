@@ -152,3 +152,8 @@
 @media(prefers-reduced-motion:reduce){
   .tb-report-shell *, .tb-report-shell *::before, .tb-report-shell *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+.tb-report-guide{display:flex;align-items:flex-start;gap:12px;margin:15px 0 18px;padding:16px 18px;border:1px solid #dbe7fb;border-left:3px solid #528bff;border-radius:11px;background:#f5f8ff}
+.tb-report-guide strong{flex:none;color:#1849a9;font-size:11px}
+.tb-report-guide p{margin:0;color:#475467;font-size:11px;line-height:1.7}
+@media(max-width:560px){.tb-report-guide{display:block;padding:14px}.tb-report-guide p{margin-top:5px}}
