@@ -84,7 +84,7 @@ function parseXml(xml, sourceUrl, origin) {
   return { type: root === "sitemapindex" ? "index" : "urlset", locations: [...new Set(locations)], invalidCount };
 }
 
-async function readLimited(response) {
+async function readLimited(response, maxBytes = MAX_XML_BYTES) {
   const reader = response.body?.getReader();
   if (!reader) return "";
   const chunks = [];
@@ -94,9 +94,9 @@ async function readLimited(response) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > MAX_XML_BYTES) {
+      if (size > maxBytes) {
         await reader.cancel();
-        throw new Error("Sitemap response exceeds the 2 MB size limit.");
+        throw new Error(`Response exceeds the ${Math.round(maxBytes / 1024)} KB safety limit.`);
       }
       chunks.push(value);
     }
@@ -107,7 +107,7 @@ async function readLimited(response) {
   return new TextDecoder().decode(bytes);
 }
 
-async function fetchText(rawUrl, origin) {
+async function fetchText(rawUrl, origin, rules = [], requestSignal, maxBytes = MAX_XML_BYTES) {
   let url = new URL(rawUrl);
   if (url.origin !== origin) throw new Error("Cross-domain sitemap source is not allowed.");
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
@@ -115,7 +115,7 @@ async function fetchText(rawUrl, origin) {
       method: "GET",
       redirect: "manual",
       headers: { "user-agent": USER_AGENT, accept: "text/plain,application/xml,text/xml;q=0.9,*/*;q=0.2" },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+      signal: requestSignal ? AbortSignal.any([requestSignal, AbortSignal.timeout(FETCH_TIMEOUT_MS)]) : AbortSignal.timeout(FETCH_TIMEOUT_MS)
     });
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get("location");
@@ -123,10 +123,11 @@ async function fetchText(rawUrl, origin) {
       if (!location || hop === MAX_REDIRECTS) throw new Error("Redirect limit exceeded.");
       const next = new URL(location, url);
       if (next.origin !== origin) throw new Error("Redirect left the submitted domain and was blocked.");
+      if (!allowedByRobots(next.pathname + next.search, rules)) throw new Error("Redirect target is disallowed by Googlebot robots.txt rules and was not requested.");
       url = next;
       continue;
     }
-    const body = await readLimited(response);
+    const body = await readLimited(response, maxBytes);
     return { status: response.status, body, url: url.toString(), contentType: response.headers.get("content-type") || "" };
   }
   throw new Error("Unable to fetch sitemap resource.");
@@ -171,14 +172,14 @@ function allowedByRobots(path, rules) {
   return !winner || winner.allow;
 }
 
-export async function discoverSitemap(rawDomain) {
+export async function discoverSitemap(rawDomain, requestSignal) {
   const { origin, hostname } = domainTarget(rawDomain);
   const errors = [];
   const robotsUrl = origin + "/robots.txt";
   let robots = { url: robotsUrl, status: 0, found: false, sitemapDirectives: [] };
   let robotsText = "";
   try {
-    const result = await fetchText(robotsUrl, origin);
+    const result = await fetchText(robotsUrl, origin, [], requestSignal, 100_000);
     robots.status = result.status;
     robots.url = result.url;
     if (result.status >= 200 && result.status < 300) {
@@ -191,12 +192,14 @@ export async function discoverSitemap(rawDomain) {
   }
 
   const robotsRules = parseRobotsRules(robotsText, "Googlebot");
+  robots.rules = robotsRules;
   const queue = [origin + "/sitemap.xml", origin + "/sitemap_index.xml", origin + "/sitemap-index.xml", ...robots.sitemapDirectives];
   const queued = new Set();
   const seen = new Set();
   const urls = new Set();
   const documents = [];
   while (queue.length && documents.length < MAX_DOCUMENTS && urls.size < MAX_URLS) {
+    if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user.");
     const candidate = queue.shift();
     const sitemapUrl = normalizeLocation(candidate, origin, origin);
     if (!sitemapUrl || queued.has(sitemapUrl) || seen.has(sitemapUrl)) {
@@ -212,7 +215,7 @@ export async function discoverSitemap(rawDomain) {
       continue;
     }
     try {
-      const response = await fetchText(sitemapUrl, origin);
+      const response = await fetchText(sitemapUrl, origin, robotsRules, requestSignal);
       if (response.status < 200 || response.status >= 300) {
         documents.push({ url: response.url, status: response.status, type: "unavailable", discoveredUrls: 0, invalidLocations: 0 });
         errors.push({ source: response.url, message: "Sitemap returned HTTP " + response.status + "." });
