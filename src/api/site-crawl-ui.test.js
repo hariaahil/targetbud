@@ -7,6 +7,7 @@ test("website crawl report exposes discovery, cancellation, and export controls"
   const home = source.slice(source.indexOf("function Home()"), source.indexOf("function ReportPage()"));
   const report = source.slice(source.indexOf("function ReportPage()"), source.indexOf("const legal = {"));
   assert.match(report, /new AbortController/);
+  assert.match(report, /Cancel audit/);
   assert.match(report, /signal: controller\.signal/);
   assert.match(report, /api\/site-crawl/);
   assert.match(report, /filteredPages\.map/);
