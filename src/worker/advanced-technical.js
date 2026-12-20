@@ -280,6 +280,23 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
       "Review whether these variants should resolve consistently; do not consolidate distinct query-driven content without validation.", true);
   }
 
+  const pathVariants = new Map();
+  for (const node of nodes) {
+    try {
+      const url = new URL(node.url);
+      const path = url.pathname.length > 1 ? url.pathname.replace(/\\/+$/, "").toLowerCase() : "/";
+      const params = [...url.searchParams.entries()].sort(([a, av], [b, bv]) => a.localeCompare(b) || av.localeCompare(bv));
+      const key = url.origin.toLowerCase() + path + (params.length ? "?" + new URLSearchParams(params).toString() : "");
+      if (!pathVariants.has(key)) pathVariants.set(key, new Set());
+      pathVariants.get(key).add(node.url);
+    } catch {}
+  }
+  for (const [key, urls] of pathVariants) {
+    if (urls.size > 1) add("url_path_variants", "url_structure", "low", { url: [...urls][0] },
+      "Case or trailing-slash URL variants discovered", [...urls].slice(0, 5).join(", "),
+      "Review whether these URLs should resolve consistently. Path case can be meaningful on some servers; this is a heuristic, not proof of duplication.", true);
+  }
+
   // Group findings into prioritized issue records.
   const groups = new Map();
   for (const finding of findings) {
