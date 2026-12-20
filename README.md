@@ -77,6 +77,70 @@ Ship TargetBud incrementally. Each phase must be independently production-ready,
 |---|---|---|---|
 | Phase 1 | Basic SEO Audit and Website Crawler | **Not required** | Anonymous public audit; bounded crawl and rate limits; view and download a basic report |
 | Phase 2 | Advanced Technical SEO | **Not required** | Anonymous public audit within strict resource limits |
+ 
+### Phase 2 — Advanced Technical SEO (planned scope; not yet released)
+
+**Status: Planned.** This section records the agreed product scope for Phase 2. It is a specification, not evidence that these capabilities are implemented. Phase 2 must extend the Phase 1 crawler and report while preserving the existing public, anonymous audit journey.
+
+**Product and access rules**
+- Keep Phase 2 available without login or registration. Do not create persistent user projects or silently store user audit history.
+- Use TargetBud's own crawler, first-party analysis and publicly accessible website data. Do not require Google Analytics, Google Search Console, OAuth, paid SEO APIs or other third-party integrations.
+- Preserve Phase 1 single-page and website-crawl modes, report URLs, CSV export, print/PDF flow and existing security protections.
+- Inherit Phase 1 crawl, concurrency, timeout, response-size, sitemap, link-extraction and rate-limit safeguards. Any proposed limit change requires explicit documentation and security tests; never relax limits to make a crawl appear more complete.
+- Clearly distinguish confirmed errors from warnings and heuristic candidates. Explain why each issue matters, identify affected URLs and provide a practical remediation hint. Do not claim Google ranking impact or certainty where the crawler cannot establish it.
+
+**Functional scope**
+1. **Crawlability and indexability diagnostics**
+   - Evaluate robots.txt access rules and page-level robots meta / X-Robots-Tag directives together.
+   - Identify blocked, noindex, conflicting or potentially inaccessible important URLs, with the evidence and source of each directive.
+   - Report HTTP status classes and distinguish fetch failures, blocked URLs, non-HTML resources and pages that were discovered but not analysed.
+2. **Canonicalisation analysis**
+   - Validate canonical URL syntax and same-site/external targets.
+   - Detect missing, multiple, malformed, non-resolving, redirecting and conflicting canonical targets.
+   - Compare canonical targets with sitemap inclusion and internal-link destinations; flag inconsistencies as findings, not automatic proof of incorrect indexing.
+3. **Redirect diagnostics**
+   - Trace redirect chains within safe crawl boundaries and identify multi-hop chains, loops, broken destinations and unexpected cross-domain redirects.
+   - Show the source URL, each observed hop, final destination and HTTP status where available.
+   - Do not follow unsafe destinations or bypass Phase 1 SSRF and redirect validation.
+4. **URL structure and normalization**
+   - Identify duplicate URL variants caused by query parameters, fragments, trailing slashes, case or other normalization differences where safely comparable.
+   - Flag malformed or unusually long URLs and inconsistent internal-link URL formats.
+   - Avoid treating distinct query-driven pages as duplicates without evidence; explain normalization rules used.
+5. **Structured-data diagnostics**
+   - Parse JSON-LD and report malformed JSON, unsupported/unknown types, missing recommended or required properties where a maintained first-party rule set exists, and conflicting structured-data entities.
+   - Separate syntax errors from guideline warnings. Do not imply rich-result eligibility or guarantee search appearance.
+6. **International SEO diagnostics**
+   - Validate hreflang syntax, language/region values, self-references, reciprocal return links and canonical consistency.
+   - Report missing or inconsistent alternates and distinguish crawl limitations from confirmed configuration errors.
+7. **Advanced internal-link analysis**
+   - Extend Phase 1 link graph analysis with page depth, incoming/outgoing internal-link counts, anchor-text visibility/distribution and links to non-canonical, redirected, blocked or error URLs.
+   - Highlight deeply buried pages, weakly connected pages and orphan candidates with transparent thresholds.
+   - Keep heuristic link-quality observations separate from confirmed broken-link errors; do not promise SEO benefit or generate automatic link changes.
+8. **Prioritised technical report**
+   - Group findings by category and severity (Critical, High, Medium, Low, Informational), with affected URL counts and evidence.
+   - Provide a concise explanation, recommended corrective action and links from each finding to affected pages.
+   - Add category/severity filters and preserve page-level search, sorting and CSV export. Include the new finding fields in exports.
+   - Keep the report usable on desktop and mobile and retain a clear empty/loading/error state.
+
+**Explicit exclusions**
+- Website performance/Core Web Vitals and speed scoring belong to Phase 4.
+- Content quality, keyword research, content briefs and optimisation progress belong to Phase 3.
+- Competitor intelligence belongs to Phase 5.
+- Saved projects, audit history, scheduled monitoring and notifications belong to Phase 6.
+- Agency workspaces, roles and subscriptions belong to Phase 7.
+- Google and other third-party integrations belong to Phase 8 and must not be introduced into the Free anonymous audit.
+
+**Phase 2 acceptance criteria**
+- Existing Phase 1 automated tests and production user journeys remain green; add regression tests for every shared crawler/report change.
+- Unit and integration tests cover each diagnostic, severity assignment, evidence payload, URL normalization edge case and error/unknown state.
+- Security tests cover SSRF, redirect hops/loops, DNS/IP changes where applicable, private/reserved destinations, malformed URLs, resource exhaustion, rate limits and anonymous abuse.
+- Real-site fixtures cover robots directives, canonical conflicts, redirect chains/loops, URL variants, structured-data errors, hreflang reciprocity and complex internal-link graphs.
+- Findings are reproducible from captured public-page evidence; uncertain/heuristic outcomes are labelled accordingly and false-positive handling is tested.
+- Validate desktop and mobile layouts, report direct loading/refresh, filters, sorting, CSV export and print/PDF.
+- Deploy only through the documented Cloudflare Workers Builds production path after review and all required checks. Verify the actual production URL and primary user journeys with TargetBud MCP Free.
+- Update README and AGENTS handoff notes with the exact commit, build/deployment identifiers, tests, live QA evidence, known limitations and remaining work before marking Phase 2 production-verified.
+
+
 | Phase 3 | Content SEO Intelligence | **Required** | Registered account to save projects, reports and optimization progress; may include registered Free access |
 | Phase 4 | Website Performance | **Not required** | Anonymous, bounded performance audit and basic report |
 | Phase 5 | Competitor Intelligence | **Required** | Registered account to save competitor projects and comparison history |

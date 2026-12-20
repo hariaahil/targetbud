@@ -208,6 +208,11 @@ The README section **"AUTHORITATIVE PRODUCT RELEASE ROADMAP — LOGIN AND ACCESS
 Mandatory phase access matrix:
 - Phase 1 — Basic SEO Audit and Website Crawler: **login not required**; anonymous public audit with strict crawl and abuse limits.
 - Phase 2 — Advanced Technical SEO: **login not required**; anonymous bounded use.
+  - Phase 2 is the Advanced Technical SEO release. Its agreed scope and acceptance criteria are in the README section "Phase 2 — Advanced Technical SEO (planned scope; not yet released)".
+  - Extend Phase 1 rather than replacing it. Preserve both audit modes, report routes, exports and existing security protections.
+  - Phase 2 diagnostics cover crawlability/indexability, canonicalisation, redirect chains/loops, URL normalization, structured data, hreflang relationships, advanced internal-link analysis and prioritised technical findings.
+  - Keep performance/Core Web Vitals in Phase 4; content/keyword intelligence in Phase 3; competitor analysis in Phase 5; monitoring/history in Phase 6; agency features in Phase 7; third-party integrations in Phase 8.
+  - Treat the README scope as planned until implementation, security/regression tests, real-site QA, Cloudflare deployment and TargetBud MCP Free production verification are complete. Do not advertise planned capabilities as live.
 - Phase 3 — Content SEO Intelligence: **login required**; account required to save projects, reports and progress. Login does not automatically mean Paid.
 - Phase 4 — Website Performance: **login not required**; anonymous bounded audit.
 - Phase 5 — Competitor Intelligence: **login required**.
