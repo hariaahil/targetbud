@@ -15,3 +15,13 @@ test("homepage exposes an explicit on-demand sitemap-only crawl with cancellatio
   assert.match(source, /domain: submittedDomain\.trim\(\)/);
   assert.match(source, /Googlebot robots\.txt rules/);
 });
+
+test("homepage displays aggregated site findings and per-page SEO checks", async () => {
+  const source = await readFile(new URL("../TargetBudHome.jsx", import.meta.url), "utf8");
+  assert.match(source, /FULL WEBSITE SEO AUDIT/);
+  assert.match(source, /SITE-WIDE FINDINGS/);
+  assert.match(source, /PAGE-BY-PAGE RESULTS/);
+  assert.match(source, /page\.audit\.checks\.map/);
+  assert.match(source, /crawlResult\.siteAudit\.issues\.map/);
+  assert.match(source, /summary\.totalChecks/);
+});
