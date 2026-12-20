@@ -378,7 +378,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       outgoing.set(edge.source, (outgoing.get(edge.source) || 0) + 1);
     }
   }
-  const orphanPages = crawledPages.filter(page => page.url !== rootUrl && (incoming.get(page.requestedUrl || page.url) || incoming.get(page.url) || 0) === 0)
+  const orphanPages = crawledPages.filter(page => page.requestedUrl !== rootUrl && (incoming.get(page.requestedUrl || page.url) || incoming.get(page.url) || 0) === 0)
     .map(page => ({ url: page.url, title: page.title || "", discoverySource: page.discoverySource, sitemapListed: sitemapSet.has(page.requestedUrl || page.url) }));
   const brokenLinks = [...edgeMap.values()].filter(edge => edge.status === "broken");
   const redirectLinks = [...edgeMap.values()].filter(edge => edge.status === "redirect");
