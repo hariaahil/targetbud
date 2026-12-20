@@ -2,29 +2,26 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("homepage routes the selected sitemap mode to an on-demand crawl with cancellation and page results", async () => {
+test("report page runs the sitemap crawl with cancellation and renders per-page results", async () => {
   const source = await readFile(new URL("../TargetBudHome.jsx", import.meta.url), "utf8");
-  assert.match(source, /const handleSiteCrawl = async/);
-  assert.match(source, /new AbortController/);
-  assert.ok(source.includes("signal: controller.signal"));
-  assert.match(source, /Crawl Sitemap/);
-  assert.match(source, /name="audit-mode" value="sitemap"/);
-  assert.match(source, /onSubmit={handleSearch}/);
-  assert.match(source, /if \(auditMode === "sitemap"\)/);
-  assert.match(source, /api\/site-crawl/);
-  assert.match(source, /Cancel crawl/);
-  assert.match(source, /crawlResult\.pages\.map/);
-  assert.match(source, /canonical duplicates/);
-  assert.match(source, /domain: submittedDomain\.trim\(\)/);
-  assert.match(source, /Googlebot robots\.txt rules/);
+  const home = source.slice(source.indexOf("function Home()"), source.indexOf("function ReportPage()"));
+  const report = source.slice(source.indexOf("function ReportPage()"), source.indexOf("const legal = {"));
+  assert.match(report, /new AbortController/);
+  assert.match(report, /signal: controller\.signal/);
+  assert.match(report, /api\/site-crawl/);
+  assert.match(report, /crawlResult\.pages\.map|pages\.map/);
+  assert.match(report, /canonical duplicates/);
+  assert.match(report, /Googlebot robots rules/);
+  assert.doesNotMatch(home, /fetch\(|crawlResult|FULL WEBSITE SEO AUDIT|SITE-WIDE FINDINGS|PAGE-BY-PAGE RESULTS/);
 });
 
-test("homepage displays aggregated site findings and per-page SEO checks", async () => {
+test("report page displays aggregated site findings and per-page SEO checks", async () => {
   const source = await readFile(new URL("../TargetBudHome.jsx", import.meta.url), "utf8");
-  assert.match(source, /FULL WEBSITE SEO AUDIT/);
-  assert.match(source, /SITE-WIDE FINDINGS/);
-  assert.match(source, /PAGE-BY-PAGE RESULTS/);
-  assert.match(source, /page\.audit\.checks\.map/);
-  assert.match(source, /crawlResult\.siteAudit\.issues\.map/);
-  assert.match(source, /summary\.totalChecks/);
+  const report = source.slice(source.indexOf("function ReportPage()"), source.indexOf("const legal = {"));
+  assert.match(report, /FULL WEBSITE SEO AUDIT/);
+  assert.match(report, /SITE-WIDE FINDINGS/);
+  assert.match(report, /PAGE-BY-PAGE RESULTS/);
+  assert.match(report, /page\.audit\.checks\.map/);
+  assert.match(report, /issues\.map/);
+  assert.match(report, /summary\.totalChecks/);
 });
