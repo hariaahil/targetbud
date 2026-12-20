@@ -1,4 +1,5 @@
 import { analyzeHtml } from "./page-analyzer.js";
+import { buildAdvancedTechnicalFindings } from "./advanced-technical.js";
 import { discoverSitemap } from "./sitemap-discovery.js";
 
 const USER_AGENT = "TargetBudSEOAnalyzer/1.0 (+https://targetbud.com)";
