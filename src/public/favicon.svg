@@ -1,17 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <defs>
-    <linearGradient id="bud" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d7ff36"/><stop offset=".52" stop-color="#72ed00"/><stop offset="1" stop-color="#19a83b"/></linearGradient>
-    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e5ff4d"/><stop offset="1" stop-color="#45c900"/></linearGradient>
-  </defs>
-  <rect width="256" height="256" rx="54" fill="#080d19"/>
-  <path d="M39 82h100v24H103v111H76V106H39z" fill="#f8fafc"/>
-  <circle cx="139" cy="94" r="45" fill="#080d19" stroke="#f8fafc" stroke-width="10"/>
-  <circle cx="139" cy="94" r="27" fill="none" stroke="#f8fafc" stroke-width="8"/>
-  <circle cx="139" cy="94" r="10" fill="#8af000"/>
-  <path d="M138 94 190 37" stroke="#9cff00" stroke-width="7" stroke-linecap="round"/>
-  <path d="M179 34c-1-16 11-27 29-28 0 17-9 28-29 28Z" fill="url(#leaf)"/>
-  <path d="M185 43c7-15 23-19 39-11-7 15-20 21-39 11Z" fill="url(#leaf)"/>
-  <path d="M133 130h67c28 0 43 15 43 39s-15 39-43 39h-66v-25h64c11 0 17-5 17-14s-6-14-17-14h-65z" fill="url(#bud)"/>
-  <path d="M165 190v-13h10v13m6 0v-21h10v21m6 0v-29h10v29" fill="none" stroke="#09200d" stroke-width="5" stroke-linecap="round"/>
-  <path d="M52 224c38 13 94 14 147-2" fill="none" stroke="url(#bud)" stroke-width="7" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">TargetBud orange and navy T B emblem</title>
+  <path fill="#F64B1B" d="M256 24 500 160 406 214 304 155 304 391 256 419 208 391 208 155 106 214 12 160Z"/>
+  <path fill="#10294B" d="M12 190 110 246 110 384 256 468 402 384 402 352C402 317 388 294 358 278 388 263 402 241 402 208L402 190 304 246 304 256 340 256C355 256 364 263 364 278 364 292 355 300 340 300L304 300 304 328 340 328C355 328 364 336 364 350L364 365 256 427 148 365 148 246Z"/>
 </svg>
