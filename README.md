@@ -1333,3 +1333,13 @@ The public homepage at `https://targetbud.com/` offers two distinct audit modes:
 
 The website crawler starts from the origin homepage, follows discovered same-origin internal HTML links, and adds same-origin sitemap URLs as additional candidates. It applies Googlebot's applicable `robots.txt` rules before requesting each candidate; blocked URLs are reported and not fetched. The report includes page-level checks, a directed internal-link graph, crawl depth, orphan-page candidates, broken and redirecting internal-link targets, duplicate title/content/canonical candidates, sitemap coverage, and per-page findings. External links are recorded but not fetched. Exact-content and duplicate-title checks are heuristic, and orphan status is limited to the crawled graph. Sitemap inclusion is a discovery hint, not a guarantee of Google crawling or indexing. Audits remain on-demand and bounded by crawl limits and public-target protections.
 
+
+
+## Production readiness follow-up — 2026-12-21
+- Added `X-Robots-Tag: noindex, nofollow` to the public `/report` route so user-generated audit URLs and result pages are not eligible for search indexing.
+- Added a Worker regression test covering the report indexing policy.
+- Change merged as `d946decf2350758a80030d3db1b334d485fb13d2`; Cloudflare Workers Build `24b516c1-def8-4bc9-9333-3ccebf276537` completed successfully and deployed Worker version `65464c1c-ec24-4d65-a9b6-a98bd8cc6a95`.
+- Build validation: 192 SEO/Worker tests passed, 25 SiteForge regression tests passed, and the Vite production build and Wrangler deployment completed successfully.
+- Production browser verification: `/`, `/about`, `/contact`, `/privacy-policy`, `/terms`, `/robots.txt` and `/sitemap.xml` returned HTTP 200; `/report` returned HTTP 200 with `X-Robots-Tag: noindex, nofollow`.
+- TargetBud website crawl re-run after deployment: 5 pages analyzed, 95 checks passed, no warnings, failures, blocked pages or fetch failures. Mobile viewport check at 390 CSS px found no horizontal overflow; report section navigation worked; no browser console errors were observed.
+- This is an incremental production hardening release, not a claim of guaranteed Google rankings or exhaustive compatibility across every device/browser.
