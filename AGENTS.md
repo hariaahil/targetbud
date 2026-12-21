@@ -188,7 +188,7 @@ Use screenshots the user supplies as visual references when a specific screen ne
 - Treat `/report` as the complete customer-facing audit experience for both single-page and sitemap modes.
 - Design desktop and mobile together. Mobile reports must avoid horizontal page scrolling, keep controls touch-friendly, and present tables/lists as readable stacked content.
 - Lead with a clear overview, explain the meaning of each status in plain language, and prioritize errors before warnings and passed checks.
-- Provide report-section navigation, crawl-discovery metrics and searchable/filterable page results for website crawls. Include CSV export and browser print-to-PDF for the website report.
+- Provide report-section navigation, crawl-discovery metrics and searchable/filterable page results for website crawls. For website-crawl reports, navigation switches the main panel between focused Overview, Discovery, Issues (when present), Technical SEO, Internal Links and Pages views; do not stack every report section into one long page. Keep the section switcher visible while scrolling on desktop and mobile. Include CSV export and browser print-to-PDF for the website report.
 - Keep technical evidence available without overwhelming beginners; use expandable details for affected URLs and per-page checks.
 - Use only actual crawler response data. Do not fabricate health scores, issue counts, recommendations, page metrics, or performance measurements.
 - Preserve existing audit APIs, crawler limits, cancellation behavior, and accurate crawl coverage disclosures while improving presentation.
