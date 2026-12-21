@@ -1,5 +1,6 @@
 import React from "react";
 import "./src/style.css";
+import "./targetbud-phase2-design.css";
 import { createRoot } from "react-dom/client";
 import TargetBudHome from "./TargetBudHome.jsx";
 import { getAppForHost } from "./siteforge-host-routing.js";
