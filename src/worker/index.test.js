@@ -185,6 +185,12 @@ test("public content routes receive unique server-rendered titles, descriptions 
   }
 });
 
+test("generated audit report routes are excluded from search indexing", async () => {
+  const response = await worker.fetch(request("targetbud.com", "/report?mode=single&url=https%3A%2F%2Fexample.com"), { ASSETS: htmlAssetsStub() });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
+});
+
 test("public HTML includes server-delivered same-origin links for crawler discovery", async () => {
   const response = await worker.fetch(request("targetbud.com", "/"), { ASSETS: htmlAssetsStub() });
   const html = await response.text();
