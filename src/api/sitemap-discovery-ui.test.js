@@ -8,7 +8,7 @@ test("homepage sends selected crawl mode and URL to the dedicated report page", 
   assert.match(home, /name="audit-mode" value="single"/);
   assert.match(home, /name="audit-mode" value="sitemap"/);
   assert.match(home, /Up to 100 pages per audit/);
-  assert.match(home, /external links are recorded but not fetched/);
+  assert.match(home, /external links are recorded, not crawled/);
   assert.match(home, /onSubmit={handleSearch}/);
   assert.match(home, /mode=/);
   assert.match(home, /window\.location\.assign\(reportUrl\)/);
