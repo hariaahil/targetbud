@@ -215,6 +215,10 @@ export default {
     const headers = new Headers(response.headers);
     headers.set("x-content-type-options", "nosniff");
     headers.set("referrer-policy", "strict-origin-when-cross-origin");
+    if (hostname === MAIN_HOST && url.pathname === "/report") {
+      // Reports contain user-submitted URLs and audit output; keep generated reports out of search indexes.
+      headers.set("x-robots-tag", "noindex, nofollow");
+    }
     if (isDocumentNavigation(request)) headers.set("cache-control", "no-cache");
     if (
       request.method === "GET" &&
