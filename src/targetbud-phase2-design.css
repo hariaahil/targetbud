@@ -11,22 +11,22 @@
   --tb-green: #12845b;
 }
 .site-shell { color: var(--tb-ink); }
-.site-shell .header {
+.header {
   min-height: 76px; padding-inline: clamp(18px,4vw,64px);
   border-bottom: 1px solid rgba(226,232,242,.9);
   background: rgba(255,255,255,.94); backdrop-filter: blur(16px);
 }
-.site-shell .brand { gap: 10px; font-weight: 800; letter-spacing: -.6px; }
-.site-shell .brand-logo { width: 34px; height: 34px; }
-.site-shell .header nav { gap: clamp(16px,2.4vw,34px); }
-.site-shell .header nav a { color: #59657b; font-size: 13px; font-weight: 650; }
-.site-shell .header nav a:hover { color: var(--tb-blue); }
-.site-shell .nav-cta {
+.brand { gap: 10px; font-weight: 800; letter-spacing: -.6px; }
+.brand-logo { width: 34px; height: 34px; }
+.header nav { gap: clamp(16px,2.4vw,34px); }
+.header nav a { color: #59657b; font-size: 13px; font-weight: 650; }
+.header nav a:hover { color: var(--tb-blue); }
+.nav-cta {
   min-height: 42px; padding: 0 17px; border-radius: 10px;
   background: var(--tb-blue); color: #fff; font-size: 12px; font-weight: 750;
   box-shadow: 0 5px 14px rgba(49,91,214,.16);
 }
-.site-shell .nav-cta:hover { background: var(--tb-blue-dark); }
+.nav-cta:hover { background: var(--tb-blue-dark); }
 .tb-stage-one { color: var(--tb-ink); }
 .tb-stage-hero {
   position: relative; isolation: isolate; overflow: hidden;
@@ -117,8 +117,8 @@
 .tb-simple-footer-inner { max-width: 1200px; }
 .tb-simple-footer p,.tb-simple-footer-links { color: #748098; }
 @media(max-width:760px) {
-  .site-shell .header { min-height: 64px; padding-inline: 15px; }
-  .site-shell .header nav { display: none; }
+  .header { min-height: 64px; padding-inline: 15px; }
+  .header nav { display: none; }
   .tb-stage-hero { padding: 54px 17px 46px; }
   .tb-stage-hero h1 { font-size: clamp(38px,10vw,52px); letter-spacing: -2px; }
   .tb-domain-analyze { padding: 16px; margin-top: 25px; }
