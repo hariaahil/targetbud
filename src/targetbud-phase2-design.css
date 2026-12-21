@@ -132,3 +132,205 @@
 @media(prefers-reduced-motion:reduce) {
   .site-shell *, .site-shell *:before, .site-shell *:after { transition-duration: .01ms!important; animation-duration: .01ms!important; }
 }
+
+
+/* Phase 2 website report: dashboard composition inspired by the supplied reference.
+   All values remain bound to the live crawler response; this layer changes presentation only. */
+.tb-site-report-shell {
+  width: min(1440px, calc(100% - 48px));
+  max-width: 1440px;
+  margin: 28px auto 64px;
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  grid-template-areas:
+    "top top"
+    "nav content"
+    "note note"
+    "bottom bottom";
+  align-items: start;
+  column-gap: 22px;
+  row-gap: 18px;
+}
+.tb-site-report-shell > .tb-report-topline { grid-area: top; margin: 0; padding: 18px 22px; background: #fff; border: 1px solid #e4e9f2; border-radius: 14px; }
+.tb-site-report-shell > .tb-report-nav {
+  grid-area: nav;
+  position: sticky;
+  top: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 14px 10px;
+  border: 1px solid #e4e9f2;
+  border-radius: 14px;
+  background: #fff;
+}
+.tb-site-report-shell > .tb-report-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: #56627a;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.tb-site-report-shell > .tb-report-nav a:hover,
+.tb-site-report-shell > .tb-report-nav a:focus-visible {
+  color: #2347b8;
+  background: #f0f4ff;
+  outline: none;
+}
+.tb-site-report-shell > .tb-site-audit-results {
+  grid-area: content;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid #e4e9f2;
+  border-radius: 14px;
+  background: #f5f7fb;
+}
+.tb-site-report-shell .tb-sitemap-results-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 2px 2px 6px;
+}
+.tb-site-report-shell .tb-sitemap-results-heading h2 {
+  margin: 6px 0;
+  color: #1c2940;
+  font-size: clamp(21px, 2.2vw, 28px);
+  letter-spacing: -.8px;
+}
+.tb-site-report-shell .tb-sitemap-results-heading p { color: #738097; font-size: 11px; overflow-wrap: anywhere; }
+.tb-site-report-shell .tb-sitemap-count {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border: 1px solid #dce7df;
+  border-radius: 999px;
+  background: #f1faf4;
+  color: #26724d;
+  font-size: 10px;
+  font-weight: 750;
+}
+.tb-site-report-shell .tb-site-health-panel {
+  display: grid;
+  grid-template-columns: 142px minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+  padding: 18px;
+  border: 1px solid #e4e9f2;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(28,43,75,.025);
+}
+.tb-site-report-shell .tb-site-health-ring { width: 118px; height: 118px; }
+.tb-site-report-shell .tb-site-health-copy h3 { margin: 5px 0 7px; color: #26334a; font-size: 17px; }
+.tb-site-report-shell .tb-site-health-copy p { max-width: 650px; color: #6b7890; font-size: 11px; line-height: 1.65; }
+.tb-site-report-shell .tb-site-health-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 8px; }
+.tb-site-report-shell .tb-site-health-legend span { color: #66738a; font-size: 10px; }
+.tb-site-report-shell .tb-site-audit-overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 10px;
+}
+.tb-site-report-shell .tb-site-audit-overview article {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #e4e9f2;
+  border-radius: 11px;
+  background: #fff;
+}
+.tb-site-report-shell .tb-site-audit-overview article span { display: block; color: #738097; font-size: 10px; }
+.tb-site-report-shell .tb-site-audit-overview article strong { display: block; margin: 6px 0 3px; color: #1d2a40; font-size: 25px; line-height: 1; }
+.tb-site-report-shell .tb-site-audit-overview article small { display: block; color: #7a8599; font-size: 9px; line-height: 1.5; }
+.tb-site-report-shell .tb-report-guide {
+  padding: 15px 17px;
+  border: 1px solid #dce6fb;
+  border-radius: 11px;
+  background: #f0f5ff;
+}
+.tb-site-report-shell .tb-report-guide strong { color: #29457e; font-size: 12px; }
+.tb-site-report-shell .tb-report-guide p { margin-top: 5px; color: #61708b; font-size: 10px; line-height: 1.6; }
+.tb-site-report-shell .tb-site-audit-issues,
+.tb-site-report-shell .tb-site-audit-pages {
+  padding: 17px;
+  border: 1px solid #e4e9f2;
+  border-radius: 12px;
+  background: #fff;
+}
+.tb-site-report-shell .tb-site-audit-section-head h3,
+.tb-site-report-shell .tb-site-audit-section-head h2 {
+  margin: 5px 0;
+  color: #25324a;
+  font-size: 17px;
+  letter-spacing: -.35px;
+}
+.tb-site-report-shell .tb-site-audit-section-head p { color: #77839a; font-size: 10px; line-height: 1.65; }
+.tb-site-report-shell .tb-site-audit-issue-list { display: grid; gap: 9px; }
+.tb-site-report-shell .tb-site-audit-issue-list > article {
+  padding: 13px 14px;
+  border: 1px solid #e6eaf1;
+  border-radius: 10px;
+  background: #fff;
+}
+.tb-site-report-shell .tb-site-audit-issue-title { gap: 10px; }
+.tb-site-report-shell .tb-site-audit-issue-title strong { font-size: 12px; line-height: 1.5; }
+.tb-site-report-shell .tb-site-audit-issue-title > span { color: #77839a; font-size: 9px; }
+.tb-site-report-shell .tb-site-audit-issue-counts { gap: 8px; margin: 8px 0; }
+.tb-site-report-shell .tb-site-audit-issue-counts span { font-size: 9px; }
+.tb-site-report-shell .tb-report-page-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tb-site-report-shell .tb-report-page-tools input,
+.tb-site-report-shell .tb-report-page-tools select {
+  min-height: 36px;
+  border: 1px solid #dce3ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #43516a;
+  font-size: 10px;
+}
+.tb-site-report-shell .tb-report-page-summary { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 7px; }
+.tb-site-report-shell .tb-report-page-summary button {
+  padding: 10px 8px;
+  border: 1px solid #e4e9f2;
+  border-radius: 9px;
+  background: #fff;
+}
+.tb-site-report-shell .tb-report-page-summary button.is-active { border-color: #9bb3f4; background: #f2f6ff; }
+.tb-site-report-shell .tb-report-page-summary button strong { display: block; color: #24324a; font-size: 18px; }
+.tb-site-report-shell .tb-report-page-summary button span { display: block; color: #748097; font-size: 9px; }
+.tb-site-report-shell .tb-site-audit-page { border-radius: 9px; background: #fff; }
+.tb-site-report-shell .tb-site-audit-page > summary { gap: 10px; padding: 12px; }
+.tb-site-report-shell .tb-site-audit-page-main strong { color: #29364d; font-size: 11px; }
+.tb-site-report-shell .tb-site-audit-page-main small,
+.tb-site-report-shell .tb-site-audit-page-meta { color: #78849a; font-size: 9px; overflow-wrap: anywhere; }
+.tb-site-report-shell > .tb-report-disclaimer { grid-area: note; margin: 0; color: #7b879b; font-size: 10px; line-height: 1.65; }
+.tb-site-report-shell > .tb-report-bottom { grid-area: bottom; display: flex; justify-content: space-between; align-items: center; }
+@media (max-width: 900px) {
+  .tb-site-report-shell { width: min(100% - 28px, 720px); grid-template-columns: 1fr; grid-template-areas: "top" "nav" "content" "note" "bottom"; margin-top: 16px; }
+  .tb-site-report-shell > .tb-report-nav { position: static; flex-direction: row; overflow-x: auto; white-space: nowrap; }
+  .tb-site-report-shell > .tb-report-nav a { flex: 0 0 auto; }
+}
+@media (max-width: 560px) {
+  .tb-site-report-shell { width: calc(100% - 20px); row-gap: 10px; }
+  .tb-site-report-shell > .tb-report-topline { padding: 14px; }
+  .tb-site-report-shell > .tb-site-audit-results { padding: 10px; }
+  .tb-site-report-shell .tb-site-health-panel { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+  .tb-site-report-shell .tb-site-health-legend { justify-content: center; }
+  .tb-site-report-shell .tb-site-audit-overview { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .tb-site-report-shell .tb-report-page-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .tb-site-report-shell .tb-sitemap-results-heading { flex-direction: column; }
+  .tb-site-report-shell .tb-site-audit-page > summary { grid-template-columns: 1fr; }
+}
+@media print {
+  .tb-site-report-shell { display: block; width: 100%; margin: 0; }
+  .tb-site-report-shell > .tb-report-nav { display: none; }
+  .tb-site-report-shell > .tb-site-audit-results { display: block; border: 0; padding: 0; background: #fff; }
+  .tb-site-report-shell .tb-site-audit-issues,
+  .tb-site-report-shell .tb-site-audit-pages,
+  .tb-site-report-shell .tb-site-audit-overview article { break-inside: avoid; box-shadow: none; }
+}
