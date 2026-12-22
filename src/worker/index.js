@@ -114,6 +114,17 @@ function isAllowedHost(hostname, env = {}) {
     hostname === "seo-homepage-search-intent-refresh-2026-12-targetbud1.thari6262.workers.dev";
 }
 
+function withIndexingPolicy(response, hostname) {
+  if (hostname === MAIN_HOST || hostname === "www.targetbud.com") return response;
+  const headers = new Headers(response.headers);
+  headers.set("x-robots-tag", "noindex, nofollow");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -169,9 +180,9 @@ export default {
     // Keep search-engine discovery on the canonical apex domain only.
     // Every TargetBud subdomain remains usable by people, but is excluded from crawling.
     if (url.pathname === "/robots.txt" && hostname !== MAIN_HOST) {
-      return new Response("User-agent: *\\nDisallow: /\\n", {
-        headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600", "x-robots-tag": "noindex, nofollow" }
-      });
+      return withIndexingPolicy(new Response("User-agent: *\\nAllow: /\\n", {
+        headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" }
+      }), hostname);
     }
 
     if ((hostname === MAIN_HOST || hostname === "www.targetbud.com") && url.pathname === "/sitemap.xml") {
@@ -187,38 +198,38 @@ export default {
 
     if (url.pathname === "/health") {
       if (isSiteForgeHost) {
-        return json({
+        return withIndexingPolicy(json({
           ok: true,
           service: "siteforge",
           runtime: "cloudflare-workers",
           assetsConfigured: Boolean(env.ASSETS),
           supabaseConfigured: Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY),
           aiProviderConfigured: Boolean(env.OPENROUTER_API_KEY)
-        });
+        }), hostname);
       }
       // Phase 1's public SEO crawler has no Supabase or AI-provider dependency.
       // Keep this health check scoped to the Worker runtime and static asset binding.
-      return json({
+      return withIndexingPolicy(json({
         ok: true,
         ready: Boolean(env.ASSETS && typeof env.ASSETS.fetch === "function"),
         missingSecrets: [],
         service: "targetbud-edge",
         release: "cloudflare-seo-worker"
-      });
+      }), hostname);
     }
 
     if (url.pathname === "/api/siteforge-ai") {
       if (!isSiteForgeHost) return json({ error: "Not found." }, 404);
-      return handleSiteForgeAi(request, env);
+      return withIndexingPolicy(await handleSiteForgeAi(request, env), hostname);
     }
 
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
-      if (isSiteForgeHost) return json({ error: "SiteForge API route not found." }, 404);
-      return handleSeoApi(request, env, ctx);
+      if (isSiteForgeHost) return withIndexingPolicy(json({ error: "SiteForge API route not found." }, 404), hostname);
+      return withIndexingPolicy(await handleSeoApi(request, env, ctx), hostname);
     }
 
     if (!env.ASSETS || typeof env.ASSETS.fetch !== "function") {
-      return json({ error: "static_assets_binding_missing" }, 503);
+      return withIndexingPolicy(json({ error: "static_assets_binding_missing" }, 503), hostname);
     }
 
     // Cloudflare Static Assets applies clean-URL redirects for HTML files.
@@ -265,16 +276,16 @@ export default {
       transformedHeaders.delete("content-length");
       transformedHeaders.delete("content-encoding");
       transformedHeaders.delete("etag");
-      return new Response(addPublicPageSeo(html, url.pathname), {
+      return withIndexingPolicy(new Response(addPublicPageSeo(html, url.pathname), {
         status: response.status,
         statusText: response.statusText,
         headers: transformedHeaders
-      });
+      }), hostname);
     }
-    return new Response(response.body, {
+    return withIndexingPolicy(new Response(response.body, {
       status: response.status,
       statusText: response.statusText,
       headers
-    });
+    }), hostname);
   }
 };
