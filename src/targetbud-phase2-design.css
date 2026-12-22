@@ -389,3 +389,26 @@
 .tb-site-report-shell .tb-report-summary-action strong { display:block; margin:6px 0 3px; color:#9a6410; font-size:25px; line-height:1; }
 .tb-site-report-shell .tb-report-summary-action small { display:block; color:#7a8599; font-size:9px; line-height:1.5; }
 .tb-site-report-shell .tb-warning-next-step { display:block; margin-top:7px; padding:8px 10px; border-left:3px solid #d7a33c; border-radius:4px; background:#fff8e8; color:#66502a; line-height:1.55; }
+
+
+/* Keep every website-report section reachable on narrow screens. */
+@media (max-width: 560px) {
+  .tb-site-report-shell > .tb-report-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    overflow: visible;
+    white-space: normal;
+  }
+  .tb-site-report-shell > .tb-report-nav button {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 8px 6px;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+}
