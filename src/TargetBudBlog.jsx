@@ -90,29 +90,12 @@ function setPageMeta(title, description, path, schema) {
  ld.textContent = JSON.stringify(schema);
 }
 
-function useHilltopAdsBlogScript() {
- useEffect(() => {
-  if (document.getElementById("tb-hilltopads-blog-script")) return;
-  const script = document.createElement("script");
-  script.id = "tb-hilltopads-blog-script";
-  script.settings = {};
-  script.src = "https://unfoldedtrade.com/bcXXV.sqdUGGlb0/YGWZcJ/cezmj9pueZtUDl_kbPfTUc/3PNnjcYbwaOtTCcfttN/z/cX2UNxjMEywZMFQC";
-  script.async = true;
-  script.referrerPolicy = "no-referrer-when-downgrade";
-  document.head.appendChild(script);
-  return () => {
-   script.remove();
-  };
- }, []);
-}
-
 export function getBlogArticle(path) {
  const slug = path.replace(/^\/blog\/?/, "").replace(/\/$/, "");
  return articles.find(article => article.slug === slug) || null;
 }
 
 export function BlogHome() {
- useHilltopAdsBlogScript();
  useEffect(() => {
   setPageMeta("SEO Blog: Practical SEO Guides and Tutorials | TargetBud","Learn practical SEO with TargetBud guides on website audits, technical SEO, content writing, titles, meta descriptions and headings.","/blog",{"@context":"https://schema.org","@type":"CollectionPage","name":"TargetBud SEO Blog","url":"https://targetbud.com/blog","description":"Practical SEO guides and tutorials from TargetBud."});
  },[]);
@@ -120,7 +103,6 @@ export function BlogHome() {
 }
 
 export function BlogArticle({article}) {
- useHilltopAdsBlogScript();
  const url="https://targetbud.com/blog/"+article.slug;
  useEffect(() => {
   setPageMeta(article.title+" | TargetBud",article.description,"/blog/"+article.slug,{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":url},"headline":article.title,"description":article.description,"datePublished":article.date,"dateModified":article.date,"author":{"@type":"Organization","name":"TargetBud","url":"https://targetbud.com/about"},"publisher":{"@type":"Organization","name":"TargetBud","url":"https://targetbud.com/","logo":{"@type":"ImageObject","url":"https://targetbud.com/favicon.svg"}}});
