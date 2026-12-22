@@ -48,87 +48,125 @@ function Home() {
   };
 
   const checks = [
-    ["Page title", "Check whether the page has a useful HTML title."],
-    ["Meta description", "Check whether a search description is present."],
-    ["H1 heading", "Review the primary heading structure."],
-    ["Canonical URL", "Check for a canonical link element."],
-    ["Robots directive", "Identify a noindex instruction."],
-    ["Open Graph tags", "Check social sharing title and description."],
-    ["Mobile viewport", "Check for a responsive viewport declaration."],
-    ["Image alt attributes", "Identify images without an alt attribute."],
-    ["Structured data", "Detect JSON-LD structured data."],
-    ["HTML language", "Check whether the document language is declared."]
+    ["Page titles & meta descriptions", "Review the page title and search description that help explain a page in search results."],
+    ["Headings & page structure", "Check the main heading and heading hierarchy so the page is easier to understand."],
+    ["Image alt text", "Find images that are missing alternative text."],
+    ["Canonical & robots signals", "Review preferred URL signals and directives that can affect indexing."],
+    ["HTTP status & redirects", "Find pages that return errors, redirect, or pass through redirect chains."],
+    ["Broken internal links", "Identify same-site links that lead to unavailable pages."],
+    ["XML sitemap discovery", "Find sitemap files and compare discovered URLs with pages analyzed."],
+    ["Internal link structure", "Explore crawl depth, incoming links and possible orphan-page candidates."],
+    ["Hreflang & language", "Check language declarations and common hreflang relationship problems."],
+    ["Structured data (JSON-LD)", "Detect structured data and check JSON-LD syntax."],
+    ["Duplicate page signals", "Identify duplicate titles, metadata and exact normalized-content candidates."],
+    ["Social & mobile signals", "Review Open Graph tags and the mobile viewport declaration."]
   ];
 
   return <main className="tb-stage-one">
     <section className="tb-stage-hero">
       <div className="tb-stage-hero-copy">
-        <span className="tb-stage-eyebrow"><i /> FREE WEBSITE SEO AUDIT</span>
-        <h1>Find what's holding your website back.</h1>
-        <p>Check one page or crawl your website through internal links and sitemaps for technical and on-page SEO issues. Get clear results you can act on.</p>
+        <span className="tb-stage-eyebrow"><i /> FREE WEBSITE SEO AUDIT TOOL</span>
+        <h1>Free Website SEO Audit. Find Issues. Know What to Fix.</h1>
+        <p>Use TargetBud as a free SEO checker to review on-page and technical SEO signals. Check one page or crawl up to 100 pages of your website, then explore clear findings and practical next steps.</p>
         <form className="tb-domain-analyze" id="analyze" onSubmit={handleSearch}>
           <fieldset className="tb-audit-mode-picker">
-            <legend>Choose what to crawl</legend>
+            <legend>What would you like to check?</legend>
             <label className={"tb-audit-mode-option" + (auditMode === "single" ? " is-selected" : "")}>
               <input type="radio" name="audit-mode" value="single" checked={auditMode === "single"} onChange={() => setAuditMode("single")} />
-              <span><strong>Crawl Single Page</strong><small>Audit one exact URL</small></span>
+              <span><strong>Crawl Single Page</strong><small>Check one exact page URL</small></span>
             </label>
             <label className={"tb-audit-mode-option" + (auditMode === "sitemap" ? " is-selected" : "")}>
               <input type="radio" name="audit-mode" value="sitemap" checked={auditMode === "sitemap"} onChange={() => setAuditMode("sitemap")} />
-              <span><strong>Crawl Website</strong><small>Audit pages discovered from the homepage, internal links and sitemap</small></span>
+              <span><strong>Crawl Website</strong><small>Discover pages through your homepage, internal links and sitemaps</small></span>
             </label>
           </fieldset>
           <label htmlFor="tb-domain-input">{auditMode === "single" ? "Enter a page URL" : "Enter your website domain"}</label>
           <div className="tb-domain-analyze-row">
             <input id="tb-domain-input" type="text" inputMode="url" autoComplete="url" placeholder={auditMode === "single" ? "https://example.com/page" : "https://example.com"} value={submittedDomain} onChange={event => setSubmittedDomain(event.target.value)} required />
-            <button className="button button-primary" type="submit" disabled={!submittedDomain.trim()}>Search <span>↗</span></button>
+            <button className="button button-primary" type="submit" disabled={!submittedDomain.trim()}>Run free SEO audit <span aria-hidden="true">↗</span></button>
           </div>
-          <p className="tb-stage-form-note">{auditMode === "single" ? "Checks only the exact URL entered." : "Discovers sitemap files, starts from the homepage and follows same-origin internal links. Limited to 100 analyzed pages, 50 sitemap documents, 10,000 sitemap URLs and 500 links per page; external links are recorded but not fetched, and JavaScript-only links may be missed."} Free to use · No registration required · Public pages only</p>
+          <p className="tb-stage-form-note">{auditMode === "single" ? "Checks only the exact public URL you enter." : "Analyzes up to 100 pages per run. Starts from your homepage and discovers same-site pages through internal links and sitemaps."}</p>
+          <div className="tb-stage-trust-row" aria-label="Audit details">
+            <span><b aria-hidden="true">✓</b> Free to use</span>
+            <span><b aria-hidden="true">✓</b> No sign-up</span>
+            <span><b aria-hidden="true">✓</b> Public pages only</span>
+          </div>
+          <details className="tb-stage-limits">
+            <summary>See website crawl limits</summary>
+            <p>Each website crawl analyzes up to 100 pages, discovers up to 50 sitemap documents and 10,000 sitemap URLs, and extracts up to 500 links per page. External links are listed but not fetched. Links created only after JavaScript runs may not be discovered.</p>
+          </details>
         </form>
       </div>
-
+      <aside className="tb-stage-hero-art" aria-label="Illustration of the sections in a TargetBud SEO audit report">
+        <div className="tb-stage-report">
+          <div className="tb-stage-report-top"><span>YOUR SEO AUDIT</span><b>REPORT PREVIEW</b></div>
+          <div className="tb-stage-report-title">See what needs attention</div>
+          <div className="tb-stage-report-row"><span>On-page SEO checks</span><b aria-hidden="true">✓</b></div>
+          <div className="tb-stage-report-row"><span>Technical SEO findings</span><b aria-hidden="true">✓</b></div>
+          <div className="tb-stage-report-row"><span>Internal-link discovery</span><b aria-hidden="true">✓</b></div>
+          <div className="tb-stage-report-row"><span>Page-by-page evidence</span><b aria-hidden="true">✓</b></div>
+          <small>Illustration of report sections · Not live audit data</small>
+        </div>
+        <div className="tb-stage-art-note"><span aria-hidden="true">↗</span><div><strong>Understand the next step</strong><small>Findings, evidence and recommendations</small></div></div>
+      </aside>
     </section>
 
     <section className="tb-stage-checks" id="checks">
       <div className="tb-stage-section-heading">
-        <span className="section-kicker">WHAT THE AUDIT CHECKS</span>
-        <h2>Essential on-page SEO signals.</h2>
-        <p>Single-page mode checks one URL; website crawl mode discovers pages through your homepage, internal links and available sitemaps. Each analyzed page also checks duplicate metadata, heading hierarchy, canonical validity, hreflang annotations, JSON-LD syntax and meta refresh directives.</p>
+        <span className="section-kicker">WHAT THE SEO CHECKER REVIEWS</span>
+        <h2>Check the SEO foundations behind your website.</h2>
+        <p>TargetBud checks page-level SEO elements and, in Website Crawl mode, adds site-wide discovery and technical diagnostics. The report shows what was checked and where an issue was found.</p>
       </div>
       <div className="tb-stage-check-grid">{checks.map(([name, description]) => <article key={name}>
         <span aria-hidden="true">✓</span><div><h3>{name}</h3><p>{description}</p></div>
       </article>)}</div>
     </section>
 
+    <section className="tb-stage-plain-language" aria-labelledby="tb-plain-language-title">
+      <div className="tb-stage-section-heading">
+        <span className="section-kicker">SEO WITHOUT THE JARGON</span>
+        <h2 id="tb-plain-language-title">Understand why an issue matters.</h2>
+        <p>An SEO audit should do more than show technical labels. TargetBud helps connect common findings to what they mean for your website.</p>
+      </div>
+      <div className="tb-stage-explainer-grid">
+        <article className="tb-stage-explainer-card"><span>01</span><h3>Missing page description</h3><p>Your page may not have a description that helps explain it in search results. Google can choose a different snippet when it displays your page.</p></article>
+        <article className="tb-stage-explainer-card"><span>02</span><h3>Broken internal link</h3><p>A link on your website leads to a page that could not be reached. Visitors may hit a dead end, and crawlers may not follow that path.</p></article>
+        <article className="tb-stage-explainer-card"><span>03</span><h3>Indexing or canonical issue</h3><p>A page may be marked as not for indexing, or it may send conflicting signals about which URL should be treated as the preferred version.</p></article>
+      </div>
+    </section>
+
     <section className="tb-stage-how" id="how-it-works">
       <div className="tb-stage-section-heading">
         <span className="section-kicker">HOW IT WORKS</span>
-        <h2>A simple check. Clear next steps.</h2>
+        <h2>From website URL to a clear SEO audit report.</h2>
+        <p>No software to install and no account to create. Start with a public URL and review the findings in your browser.</p>
       </div>
       <div className="tb-stage-steps">
-        <article><b>01</b><h3>Choose your crawl</h3><p>Audit one page directly or select website crawl to discover pages through internal links and sitemaps.</p></article>
-        <article><b>02</b><h3>Run the audit</h3><p>TargetBud checks the submitted page or pages discovered through the homepage, internal links and sitemaps.</p></article>
-        <article><b>03</b><h3>Review the results</h3><p>See page-level findings or an aggregated website report with individual page details.</p></article>
+        <article><b>01</b><h3>Choose what to check</h3><p>Run a single-page SEO check or choose Website Crawl to discover pages across your site.</p></article>
+        <article><b>02</b><h3>Let TargetBud analyze</h3><p>The checker reviews the submitted page or crawls a bounded set of same-site pages and sitemap URLs.</p></article>
+        <article><b>03</b><h3>Review and prioritize</h3><p>Explore findings, evidence and affected pages. Export website crawl findings to CSV or save the report as PDF.</p></article>
       </div>
     </section>
 
     <section className="tb-stage-faq" id="faq">
       <div className="tb-stage-section-heading">
-        <span className="section-kicker">FAQ</span>
-        <h2>Frequently asked questions.</h2>
+        <span className="section-kicker">SEO AUDIT FAQ</span>
+        <h2>Questions about the free SEO checker.</h2>
       </div>
-      <details><summary>Is the website SEO audit free?</summary><p>Yes. The public page audit is free to use.</p></details>
-      <details><summary>Do I need to create an account?</summary><p>No account is required to run a public page audit or bounded website crawl.</p></details>
-      <details><summary>Can I audit my entire website?</summary><p>Choose Website Crawl to discover sitemap files and internal links and review the website report. Choose Crawl Single Page to check one exact URL and view its report on the report page.</p></details>
-      <details><summary>Does the result affect my Google ranking?</summary><p>No. TargetBud reports technical page signals; it does not change your website or provide a Google ranking score.</p></details>
+      <details><summary>Is TargetBud a free SEO audit tool?</summary><p>Yes. You can run a public single-page SEO audit or a bounded website crawl for free. No account is required to start an audit.</p></details>
+      <details><summary>How do I run a free SEO check?</summary><p>Choose Crawl Single Page to check one exact URL, or choose Crawl Website to discover pages from your homepage, internal links and available sitemaps. Enter the public URL and run the audit.</p></details>
+      <details><summary>What does the website SEO audit check?</summary><p>It reviews titles, meta descriptions, headings, image alt text, canonical URLs, robots directives, HTTP status, redirects, structured data, hreflang, sitemap discovery and internal-link issues. Website Crawl also reports page discovery and cross-page technical findings.</p></details>
+      <details><summary>Can TargetBud check my entire website?</summary><p>Website Crawl analyzes up to 100 pages per run. Discovery is also bounded by sitemap-document, sitemap-URL and per-page link limits. External links are recorded but not fetched, and JavaScript-only links may be missed.</p></details>
+      <details><summary>Does this SEO checker show Google rankings, keyword volume, backlinks or PageSpeed scores?</summary><p>No. The public audit focuses on technical and on-page SEO signals and website crawl structure. It does not provide keyword rankings or search volumes, backlink profiles, domain authority, Google Search Console performance, PageSpeed scores or Core Web Vitals measurements.</p></details>
+      <details><summary>Will fixing audit issues guarantee a higher Google ranking?</summary><p>No SEO audit can guarantee rankings. Search visibility depends on many factors, and Google decides what to crawl, index and show. Use the report to identify technical improvements, then monitor your search performance separately.</p></details>
+      <details><summary>Does TargetBud crawl external websites linked from my pages?</summary><p>No. Website Crawl follows same-origin pages only. It records external link references but does not fetch those external websites.</p></details>
     </section>
     <section className="tb-stage-final-cta">
-      <h2>Start with a clearer view of your page.</h2>
+      <h2>Find your website's SEO issues. Start with a free audit.</h2>
       <a className="button button-primary" href="/#analyze">Run free SEO audit <span>↗</span></a>
     </section>
   </main>;
 }
-
 
 function downloadSiteAuditCsv(result) {
   const columns = ["URL", "Title", "HTTP status", "Crawl state", "Depth", "Discovery source", "Canonical URL", "Noindex", "Redirects", "Duplicate content of", "Duplicate title of", "Finding severity", "Finding category", "Finding", "Evidence", "Recommendation", "Heuristic"];

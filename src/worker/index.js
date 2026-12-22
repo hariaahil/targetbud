@@ -9,8 +9,8 @@ const WORKERS_DEV_HOST = "targetbud1.thari6262.workers.dev";
 
 const PUBLIC_PAGE_META = {
   "/": {
-    title: "Free Website SEO Audit Tool | TargetBud",
-    description: "Run a free website SEO audit with TargetBud. Check page titles, meta descriptions, headings, canonical tags, robots directives and more."
+    title: "Free Website SEO Audit & SEO Checker | TargetBud",
+    description: "Run a free website SEO audit with TargetBud. Check page titles, meta descriptions, headings, redirects, canonical tags, sitemaps and broken links. No signup."
   },
   "/about": {
     title: "About TargetBud | Free Website SEO Audit",
@@ -39,7 +39,7 @@ const PUBLIC_PAGE_META = {
 };
 
 const PUBLIC_PAGE_H1 = {
-  "/": "Find what's holding your website back.",
+  "/": "Free Website SEO Audit. Find Issues. Know What to Fix.",
   "/about": "A straightforward website SEO audit.",
   "/contact": "We'd love to hear from you.",
   "/privacy-policy": "Privacy policy.",
