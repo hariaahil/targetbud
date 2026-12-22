@@ -521,3 +521,11 @@
 .tb-stage-final-cta p{
   color:#e7edf6;
 }
+
+
+.tb-home-leaderboard-ad{display:flex;justify-content:center;align-items:center;padding:24px 16px;min-height:138px}
+.tb-ad-slot{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:100%;overflow:hidden;margin:20px auto}
+.tb-ad-label{font:600 10px/1.2 system-ui,sans-serif;letter-spacing:.1em;color:#748094}
+.tb-ad-slot iframe{display:block;border:0;max-width:100%;background:transparent}
+.tb-home-leaderboard-ad [data-ad-placement="homepage-mobile-banner"]{display:none}
+@media(max-width:759px){.tb-home-leaderboard-ad [data-ad-placement="homepage-leaderboard"]{display:none}.tb-home-leaderboard-ad [data-ad-placement="homepage-mobile-banner"]{display:flex}.tb-home-leaderboard-ad{padding:14px 12px;min-height:78px}}

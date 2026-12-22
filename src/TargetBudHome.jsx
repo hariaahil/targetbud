@@ -37,6 +37,14 @@ function Footer() {
   </footer>;
 }
 
+function DisplayAd({ placement, width, height, adKey }) {
+  const srcDoc = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;display:flex;justify-content:center;align-items:center;overflow:hidden"><script>var atOptions={key:'${adKey}',format:'iframe',height:${height},width:${width},params:{}};<\/script><script data-cfasync="false" src="https://bauval.org/22/${adKey}"><\/script></body></html>`;
+  return <div className="tb-ad-slot" data-ad-placement={placement} aria-label="Advertisement">
+    <span className="tb-ad-label">ADVERTISEMENT</span>
+    <iframe title={`Advertisement ${width} by ${height}`} width={width} height={height} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" srcDoc={srcDoc} />
+  </div>;
+}
+
 function Home() {
   const [submittedDomain, setSubmittedDomain] = useState("");
   const [auditMode, setAuditMode] = useState("single");
@@ -111,6 +119,11 @@ function Home() {
       </aside>
     </section>
 
+    <div className="tb-home-leaderboard-ad" aria-label="Advertisement">
+      <DisplayAd placement="homepage-leaderboard" width={728} height={90} adKey="45e8d70ff721166ab007a0579d5ffe70" />
+      <DisplayAd placement="homepage-mobile-banner" width={320} height={50} adKey="6654b798bd3f492d6eb36790e0bed79a" />
+    </div>
+
     <section className="tb-stage-checks" id="checks">
       <div className="tb-stage-section-heading">
         <span className="section-kicker">WHAT THE SEO CHECKER REVIEWS</span>
@@ -120,6 +133,7 @@ function Home() {
       <div className="tb-stage-check-grid">{checks.map(([name, description]) => <article key={name}>
         <span aria-hidden="true">✓</span><div><h3>{name}</h3><p>{description}</p></div>
       </article>)}</div>
+      <DisplayAd placement="homepage-inline-rectangle" width={300} height={250} adKey="7436fc51ca0c19f58b0046ad8c45a2be" />
     </section>
 
     <section className="tb-stage-plain-language" aria-labelledby="tb-plain-language-title">
