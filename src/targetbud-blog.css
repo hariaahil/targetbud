@@ -13,3 +13,16 @@
  .tb-blog-list>.tb-ad-slot{grid-column:auto;margin:6px auto 12px}
 }
 @media print{.tb-blog-ad-header,.tb-blog-ad-slot{display:none!important}}
+
+/* Desktop side rails for blog listing and article pages. */
+.tb-blog-page,.tb-blog-article{position:relative}
+.tb-blog-ad-rail{position:absolute;top:205px;width:160px;min-height:600px;z-index:1}
+.tb-blog-ad-rail .tb-ad-slot{width:160px;margin:0}
+.tb-blog-ad-rail-left{left:-174px}
+.tb-blog-ad-rail-right{right:-174px}
+@media(min-width:1800px){
+ .tb-blog-page,.tb-blog-article{width:min(100% - 40px,1080px)}
+}
+@media(max-width:1799px){.tb-blog-ad-rail{display:none}}
+@media(max-width:760px){.tb-blog-ad-rail{display:none}}
+@media print{.tb-blog-ad-rail{display:none!important}}
