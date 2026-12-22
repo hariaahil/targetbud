@@ -504,21 +504,26 @@
 .tb-sitemap-detail a{color:#175cd3}
 
 
-/* Responsive Adsterra placements on SEO report pages */
-.tb-report-ad-header{display:flex;justify-content:center;align-items:center;min-height:0;margin:14px auto 18px}
-.tb-report-ad-header [data-ad-placement="report-leaderboard"]{display:block}
+/* Balanced Adsterra placements: report content stays central and unobstructed. */
+.tb-report-shell{position:relative}
+.tb-report-ad-header{display:flex;justify-content:center;align-items:center;margin:14px auto 20px;min-height:0}
+.tb-report-ad-header .tb-ad-slot{margin:0 auto}
+.tb-report-ad-header [data-ad-placement="report-leaderboard"]{display:flex}
 .tb-report-ad-header [data-ad-placement="report-mobile-banner"],
 .tb-report-ad-header [data-ad-placement="report-mobile-rectangle"]{display:none}
-.tb-report-ad-rail{position:absolute;top:188px;right:-174px;width:160px;min-height:600px;z-index:2}
-.tb-report-ad-rail .tb-ad-slot{width:160px}
-.tb-report-shell{position:relative}
-@media(max-width:1750px){.tb-report-ad-rail{display:none}}
+.tb-report-ad-rail{position:absolute;top:205px;width:160px;min-height:600px;z-index:1;pointer-events:auto}
+.tb-report-ad-rail .tb-ad-slot{width:160px;margin:0}
+.tb-report-ad-rail-left{left:-174px;right:auto}
+.tb-report-ad-rail-right{right:-174px;left:auto}
+@media(max-width:1799px){.tb-report-ad-rail{display:none}}
 @media(max-width:760px){
- .tb-report-ad-header{flex-direction:column;gap:12px;margin:10px auto 16px}
+ .tb-report-ad-header{flex-direction:column;gap:14px;margin:12px auto 18px}
  .tb-report-ad-header [data-ad-placement="report-leaderboard"]{display:none}
- .tb-report-ad-header [data-ad-placement="report-mobile-banner"]{display:block}
- .tb-report-ad-header [data-ad-placement="report-mobile-rectangle"]{display:block}
+ .tb-report-ad-header [data-ad-placement="report-mobile-banner"]{display:flex}
+ .tb-report-ad-header [data-ad-placement="report-mobile-rectangle"]{display:flex}
+}
+@media(min-width:761px) and (max-width:1799px){
+ .tb-report-ad-header [data-ad-placement="report-mobile-banner"],
+ .tb-report-ad-header [data-ad-placement="report-mobile-rectangle"]{display:none}
 }
 @media print{.tb-report-ad-header,.tb-report-ad-rail{display:none!important}}
-
-.tb-report-ad-rail-left{left:-174px;right:auto}
