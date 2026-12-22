@@ -71,6 +71,10 @@ test("homepage includes responsive and reduced-motion styling", async () => {
   assert.match(css, /prefers-reduced-motion/);
   assert.match(css, /:focus-visible/);
   assert.match(css, /tb-audit-mode-picker/);
+  assert.match(component, /aria-label={menuOpen \? "Close navigation menu" : "Open navigation menu"}/);
+  assert.match(component, /aria-expanded={menuOpen}/);
+  assert.match(css, /\.header nav\.nav-open\{display:flex!important\}/);
+  assert.match(css, /\.header \.menu\{display:inline-flex/);
 });
 
 test("report page renders detailed single-page audit findings", () => {
