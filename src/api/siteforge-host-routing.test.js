@@ -27,11 +27,30 @@ test("normalizes case and a trailing DNS dot", () => {
 
 test("SiteForge host overrides TargetBud homepage metadata", async () => {
   const source = await readFile(resolve(here, "../targetbud-entry.jsx"), "utf8");
-  assert.match(source, /SiteForge — AI Website Builder \| TargetBud/);
+  assert.match(source, /SiteForge Coming Soon \\| TargetBud/);
   assert.match(source, /https:\/\/site\.targetbud\.com\//);
   assert.match(source, /meta\[name="description"\]/);
 });
 
+
+test("SiteForge keeps the TargetBud favicon, theme color and noindex metadata", async () => {
+  const source = await readFile(resolve(here, "../targetbud-entry.jsx"), "utf8");
+  assert.match(source, /https:\/\/targetbud\.com\/favicon\.svg/);
+  assert.match(source, /#10294B/);
+  assert.match(source, /noindex, nofollow/);
+});
+
+test("SiteForge landing and navigation keep the Coming Soon banner with the real TargetBud logo", async () => {
+  const app = await readFile(resolve(here, "../src/main.jsx"), "utf8");
+  const css = await readFile(resolve(here, "../siteforge-brand.css"), "utf8");
+  assert.match(app, /siteforge-coming-soon-banner/);
+  assert.match(app, /https:\/\/targetbud\.com\/favicon\.svg/);
+  assert.match(app, /brand-wordmark/);
+  assert.match(css, /@keyframes targetbud-logo-float/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.match(css, /--sf-ink:\s*#10294B/);
+  assert.match(css, /--sf-lime:\s*#F85620/);
+});
 
 test("SiteForge builder exports a component and safely handles unavailable browser storage", async () => {
   const source = await readFile(resolve(here, "../src/main.jsx"), "utf8");
