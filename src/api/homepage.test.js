@@ -13,7 +13,7 @@ const html = await readFile(path.join(root, "../index.html"), "utf8");
 test("homepage is focused on the free public website SEO audit", () => {
   assert.match(component, /Free Website SEO Audit\. Find Issues\. Know What to Fix\./);
   assert.match(component, /Run free SEO audit/);
-  assert.match(component, /WHAT THE AUDIT CHECKS/);
+  assert.match(component, /WHAT THE SEO CHECKER REVIEWS/);
   assert.match(component, /How it works/);
   assert.match(html, /Free Website SEO Audit Tool \| TargetBud/);
 });
