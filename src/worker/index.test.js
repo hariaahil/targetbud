@@ -260,3 +260,28 @@ test("public sitemap excludes privacy policy and terms pages", async () => {
   }
 });
 
+
+
+test("all non-canonical TargetBud subdomains are excluded from search indexes", async () => {
+  for (const host of ["insights.targetbud.com", "seo.targetbud.com", "site.targetbud.com", "siteforge.targetbud.com", "targetbud1.thari6262.workers.dev"]) {
+    const response = await worker.fetch(request(host), { ASSETS: htmlAssetsStub() });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow", `missing noindex for ${host}`);
+  }
+});
+
+test("subdomain robots.txt permits crawling so Google can read the noindex response header", async () => {
+  const response = await worker.fetch(request("site.targetbud.com", "/robots.txt", "text/plain"), { ASSETS: assetsStub() });
+  const body = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(body, /User-agent: \*/);
+  assert.match(body, /Allow: \/);
+  assert.doesNotMatch(body, /Disallow: \/);
+  assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
+});
+
+test("canonical TargetBud domain remains indexable", async () => {
+  const response = await worker.fetch(request("targetbud.com"), { ASSETS: htmlAssetsStub() });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-robots-tag"), null);
+});
