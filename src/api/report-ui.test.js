@@ -68,8 +68,8 @@ test("website report discloses link extraction and graph/sample caps", async () 
 test("report route sets a descriptive browser title for each audit mode", async () => {
   const source = await readFile(new URL("../TargetBudHome.jsx", import.meta.url), "utf8");
   const report = source.slice(source.indexOf("function ReportPage()"), source.indexOf("const legal = {"));
-  assert.match(report, /const reportTitle = mode === "sitemap" \\? "Website SEO Audit Report" : "Page SEO Audit Report"/);
-  assert.match(report, /document\\.title = `\\$\\{reportTitle\\} \\| TargetBud`/);
+  assert.ok(report.includes('const reportTitle = mode === "sitemap" ? "Website SEO Audit Report" : "Page SEO Audit Report";'));
+  assert.ok(report.includes('document.title = `${reportTitle} | TargetBud`;'));
 });
 
 test("website report navigation presents all sections in a mobile grid", async () => {
