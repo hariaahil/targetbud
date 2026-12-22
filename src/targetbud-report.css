@@ -502,3 +502,21 @@
 .tb-sitemap-detail ul{margin:8px 0;padding-left:20px}
 .tb-sitemap-detail li{margin:6px 0;color:#667085;font-size:10px;line-height:1.6;overflow-wrap:anywhere}
 .tb-sitemap-detail a{color:#175cd3}
+
+
+/* Responsive Adsterra placements on SEO report pages */
+.tb-report-ad-header{display:flex;justify-content:center;align-items:center;min-height:0;margin:14px auto 18px}
+.tb-report-ad-header [data-ad-placement="report-leaderboard"]{display:block}
+.tb-report-ad-header [data-ad-placement="report-mobile-banner"],
+.tb-report-ad-header [data-ad-placement="report-mobile-rectangle"]{display:none}
+.tb-report-ad-rail{position:absolute;top:188px;right:-174px;width:160px;min-height:600px;z-index:2}
+.tb-report-ad-rail .tb-ad-slot{width:160px}
+.tb-report-shell{position:relative}
+@media(max-width:1750px){.tb-report-ad-rail{display:none}}
+@media(max-width:760px){
+ .tb-report-ad-header{flex-direction:column;gap:12px;margin:10px auto 16px}
+ .tb-report-ad-header [data-ad-placement="report-leaderboard"]{display:none}
+ .tb-report-ad-header [data-ad-placement="report-mobile-banner"]{display:block}
+ .tb-report-ad-header [data-ad-placement="report-mobile-rectangle"]{display:block}
+}
+@media print{.tb-report-ad-header,.tb-report-ad-rail{display:none!important}}
