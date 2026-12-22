@@ -25,6 +25,10 @@ test("normalizes case and a trailing DNS dot", () => {
   assert.equal(getAppForHost("SITE.TARGETBUD.COM."), "siteforge");
 });
 
+test("routes the isolated SiteForge Cloudflare preview hostname to SiteForge", () => {
+  assert.equal(getAppForHost("siteforge-branding-preview-targetbud1.thari6262.workers.dev"), "siteforge");
+});
+
 test("SiteForge host overrides TargetBud homepage metadata", async () => {
   const source = await readFile(resolve(here, "../targetbud-entry.jsx"), "utf8");
   assert.match(source, /SiteForge Coming Soon/);
