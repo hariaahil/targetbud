@@ -159,7 +159,7 @@ function htmlAssetsStub() {
         <meta name="twitter:title" content="Original title">
         <meta name="twitter:description" content="Original description">
         <link rel="canonical" href="https://targetbud.com/">
-        <title>Free Website SEO Audit Tool | TargetBud</title>
+        <title>Free Website SEO Audit &amp; SEO Checker | TargetBud</title>
       </head><body><div id="root"></div></body></html>`, {
         headers: { "content-type": "text/html; charset=utf-8" }
       });
@@ -210,7 +210,7 @@ test("public SEO metadata is not injected into Insights or SiteForge apps", asyn
 
 test("public HTML exposes the visible route H1 to non-JavaScript crawlers", async () => {
   const routes = [
-    ["/", "Find what&#39;s holding your website back."],
+    ["/", "Free Website SEO Audit. Find Issues. Know What to Fix."],
     ["/about", "A straightforward website SEO audit."],
     ["/contact", "We&#39;d love to hear from you."],
     ["/privacy-policy", "Privacy policy."],

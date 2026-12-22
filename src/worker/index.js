@@ -53,7 +53,9 @@ const PUBLIC_PAGE_LINKS = [
   ["/about", "About"],
   ["/contact", "Contact"],
   ["/privacy-policy", "Privacy Policy"],
-  ["/terms", "Terms"]
+  ["/terms", "Terms"],
+  ["/disclaimer", "Disclaimer"],
+  ["/cookie-policy", "Cookie Policy"]
 ];
 
 function escapeHtml(value) {

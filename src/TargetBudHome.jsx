@@ -93,7 +93,7 @@ function Home() {
           </div>
           <details className="tb-stage-limits">
             <summary>See website crawl limits</summary>
-            <p>Each website crawl analyzes up to 100 pages, discovers up to 50 sitemap documents and 10,000 sitemap URLs, and extracts up to 500 links per page. External links are listed but not fetched. Links created only after JavaScript runs may not be discovered.</p>
+            <p>Limited to 100 analyzed pages, 50 sitemap documents, 10,000 sitemap URLs and 500 links per page. External links are recorded but not fetched. Links created only after JavaScript runs may not be discovered.</p>
           </details>
         </form>
       </div>

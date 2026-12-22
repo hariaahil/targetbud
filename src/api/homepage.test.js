@@ -25,7 +25,7 @@ test("homepage targets free SEO audit and checker search intent with accurate sc
   assert.match(home, /technical SEO/i);
   assert.match(home, /up to 100 pages/i);
   assert.match(home, /50 sitemap documents and 10,000 sitemap URLs/i);
-  assert.match(home, /External links are listed but not fetched/i);
+  assert.match(home, /External links are recorded but not fetched/i);
   assert.match(home, /Does this SEO checker show Google rankings, keyword volume, backlinks or PageSpeed scores/);
   const worker = await readFile(path.join(root, "../worker/index.js"), "utf8");
   assert.ok(worker.includes('title: "Free Website SEO Audit & SEO Checker | TargetBud"'));
