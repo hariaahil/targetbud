@@ -464,7 +464,29 @@ function ContentPage({ type }) {
 }
 
 export default function TargetBudHome() {
-  useEffect(() => { trackPageView(); }, []);
+  useEffect(() => {
+    trackPageView();
+    const path = window.location.pathname.replace(/\\/$/, "") || "/";
+    const isLegalNoindexPage = path === "/privacy-policy" || path === "/terms";
+    let robots = document.querySelector('meta[name="robots"]');
+    if (!robots) {
+      robots = document.createElement("meta");
+      robots.setAttribute("name", "robots");
+      document.head.appendChild(robots);
+    }
+    robots.setAttribute("content", isLegalNoindexPage ? "noindex, follow" : "index, follow");
+    let googlebot = document.querySelector('meta[name="googlebot"]');
+    if (isLegalNoindexPage) {
+      if (!googlebot) {
+        googlebot = document.createElement("meta");
+        googlebot.setAttribute("name", "googlebot");
+        document.head.appendChild(googlebot);
+      }
+      googlebot.setAttribute("content", "noindex, follow");
+    } else if (googlebot) {
+      googlebot.remove();
+    }
+  }, []);
   const path = window.location.pathname.replace(/\/$/, "") || "/";
   const article = getBlogArticle(path);
   let page;
