@@ -233,8 +233,8 @@ test("public HTML exposes the visible route H1 to non-JavaScript crawlers", asyn
   }
 });
 
-test("privacy and terms pages are explicitly excluded from search indexes", async () => {
-  for (const path of ["/privacy-policy", "/terms"]) {
+test("all legal and policy pages are explicitly excluded from search indexes", async () => {
+  for (const path of ["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy"]) {
     const response = await worker.fetch(request("targetbud.com", path), { ASSETS: htmlAssetsStub() });
     const html = await response.text();
     assert.equal(response.status, 200);
@@ -243,7 +243,7 @@ test("privacy and terms pages are explicitly excluded from search indexes", asyn
   }
 });
 
-test("public sitemap excludes privacy policy and terms pages", async () => {
+test("public sitemap excludes all legal and policy pages", async () => {
   const response = await worker.fetch(request("targetbud.com", "/sitemap.xml", "application/xml"), { ASSETS: assetsStub() });
   const xml = await response.text();
   assert.equal(response.status, 200);
