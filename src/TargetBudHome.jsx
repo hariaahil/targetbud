@@ -345,6 +345,12 @@ function ReportPage() {
     }, { errors: 0, warnings: 0, passed: 0, unanalyzed: 0 });
     return <main className="tb-report-shell tb-site-report-shell">
       <div className="tb-report-topline"><div><span className="tb-stage-eyebrow"><i /> TARGETBUD / FULL WEBSITE AUDIT</span><h1>Website SEO audit report</h1><p className="tb-report-url">{result.domain || url}</p></div><div className="tb-report-actions"><button className="tb-report-new" type="button" onClick={() => window.print()}>Save as PDF</button><button className="tb-report-new" type="button" onClick={() => downloadSiteAuditCsv(result)}>Export CSV</button><a className="tb-report-new" href="/">＋ New audit</a></div></div>
+      <div className="tb-report-ad-header" aria-label="Advertisement">
+        <DisplayAd placement="report-leaderboard" width={728} height={90} adKey="45e8d70ff721166ab007a0579d5ffe70" />
+        <DisplayAd placement="report-mobile-banner" width={320} height={50} adKey="6654b798bd3f492d6eb36790e0bed79a" />
+        <DisplayAd placement="report-mobile-rectangle" width={300} height={250} adKey="7436fc51ca0c19f58b0046ad8c45a2be" />
+      </div>
+      <aside className="tb-report-ad-rail" aria-label="Advertisement"><DisplayAd placement="report-right-skyscraper" width={160} height={600} adKey="394f1079540496856af96ae41087924d" /></aside>
       <ReportNavigation items={[["overview", "Overview"], ["discovery", "Discovery"], ...(prioritizedIssues.length ? [["issues", "Issues"]] : []), ...(advancedTechnical ? [["technical-findings", "Technical SEO"], ["internal-link-analysis", "Internal links"]] : []), ["pages", "Pages"]]} activeSection={activeSection} onSelect={setActiveSection} />
       <section className="tb-site-audit-results" aria-label="Website audit report">
         <div id="overview" className="tb-report-section-view" role="tabpanel" aria-labelledby="report-tab-overview" tabIndex={0} data-report-section="overview" hidden={activeSection !== "overview"}>
@@ -419,6 +425,12 @@ function ReportPage() {
   ];
   return <main className="tb-report-shell">
     <div className="tb-report-topline"><div><span className="tb-stage-eyebrow"><i /> TARGETBUD / PAGE AUDIT</span><h1>SEO audit report</h1><p className="tb-report-url">{result.url || url}</p></div><div className="tb-report-actions"><button className="tb-report-new" type="button" onClick={() => window.print()}>Save as PDF</button><a className="tb-report-new" href="/">＋ New audit</a></div></div>
+      <div className="tb-report-ad-header" aria-label="Advertisement">
+        <DisplayAd placement="report-leaderboard" width={728} height={90} adKey="45e8d70ff721166ab007a0579d5ffe70" />
+        <DisplayAd placement="report-mobile-banner" width={320} height={50} adKey="6654b798bd3f492d6eb36790e0bed79a" />
+        <DisplayAd placement="report-mobile-rectangle" width={300} height={250} adKey="7436fc51ca0c19f58b0046ad8c45a2be" />
+      </div>
+      <aside className="tb-report-ad-rail" aria-label="Advertisement"><DisplayAd placement="report-right-skyscraper" width={160} height={600} adKey="394f1079540496856af96ae41087924d" /></aside>
     <ReportNavigation items={[["overview", "Overview"], ["breakdown", "Breakdown"], ["details", "Technical details"], ["findings", "Findings"]]} />
     <section className="tb-report-overview" id="overview"><article className="tb-report-score-card"><div className="tb-report-ring" style={{ "--score": score, "--score-color": score >= 80 ? "#12b76a" : score >= 50 ? "#f79009" : "#f04438" }}><div><strong>{score}</strong><span> / 100</span></div></div><div><span className="tb-report-kicker">PAGE CHECK SCORE</span><h2>{score >= 80 ? "Good page health" : score >= 50 ? "Room to improve" : "Needs attention"}</h2><p>Calculated as passed checks divided by total checks. This is a TargetBud diagnostic, not a Google ranking score.</p></div></article><div className="tb-report-stat-grid">{groups.map(group => <article className={"tb-report-stat tb-report-stat-" + group.status} key={group.status}><span>{group.title}</span><strong>{group.count}</strong><small>{group.description}</small></article>)}</div></section>
     <div className="tb-report-guide"><strong>How to use this report</strong><p>Start with findings marked “Issue found”, then review items marked “Review”. Each result below shows what TargetBud detected on this page.</p></div>
