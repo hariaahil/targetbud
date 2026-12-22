@@ -13,13 +13,23 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Free Website SEO Audit & SEO Checker | TargetBud" />
   <meta name="twitter:description" content="Run a free website SEO audit with TargetBud. Check page titles, meta descriptions, headings, redirects, canonical tags, sitemaps and broken links. No signup." />
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5VZT393Q"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
+    const isCloudflarePreviewHost = location.hostname.endsWith(".workers.dev") || location.hostname.endsWith(".pages.dev");
+    if (!isCloudflarePreviewHost) {
+      const tagManager = document.createElement("script");
+      tagManager.async = true;
+      tagManager.src = "https://www.googletagmanager.com/gtm.js?id=GTM-5VZT393Q";
+      document.head.appendChild(tagManager);
+      const adsScript = document.createElement("script");
+      adsScript.async = true;
+      adsScript.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4875585283869990";
+      adsScript.crossOrigin = "anonymous";
+      document.head.appendChild(adsScript);
+      gtag('js', new Date());
+    }
   </script>
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4875585283869990" crossorigin="anonymous"></script>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",

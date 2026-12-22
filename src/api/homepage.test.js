@@ -16,6 +16,9 @@ test("homepage is focused on the free public website SEO audit", () => {
   assert.ok(component.includes("WHAT THE SEO CHECKER REVIEWS"));
   assert.ok(component.includes("How it works"));
   assert.ok(html.includes("Free Website SEO Audit & SEO Checker | TargetBud"));
+  assert.match(html, /isCloudflarePreviewHost/);
+  assert.match(html, /endsWith\("\.workers\.dev"\)/);
+  assert.match(html, /endsWith\("\.pages\.dev"\)/);
   assert.ok(html.includes('"@type": "SoftwareApplication"'));
   assert.ok(html.includes('"price": "0"'));
 });
