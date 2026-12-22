@@ -11,7 +11,7 @@ const report = component.slice(component.indexOf("function ReportPage()"), compo
 const html = await readFile(path.join(root, "../index.html"), "utf8");
 
 test("homepage is focused on the free public website SEO audit", () => {
-  assert.match(component, /Find what's holding your website back/);
+  assert.match(component, /Free website SEO audit\. Find issues and what to fix/);
   assert.match(component, /Run free audit/);
   assert.match(component, /WHAT THE AUDIT CHECKS/);
   assert.match(component, /How it works/);
@@ -33,7 +33,9 @@ test("homepage offers two crawl modes and one shared search input, without rende
   assert.match(home, /onSubmit={handleSearch}/);
   assert.match(home, /window\.location\.assign\(reportUrl\)/);
   assert.doesNotMatch(home, /window\.open\(/);
-  assert.doesNotMatch(home, /FULL WEBSITE SEO AUDIT|SITE-WIDE FINDINGS|PAGE-BY-PAGE RESULTS|PAGE CHECK SCORE|DETAILED FINDINGS|tb-stage-hero-art|fetch\("\/api\//);
+  assert.match(home, /tb-stage-hero-art/);
+  assert.match(home, /Illustration of report sections · Not live audit data/);
+  assert.doesNotMatch(home, /FULL WEBSITE SEO AUDIT|SITE-WIDE FINDINGS|PAGE-BY-PAGE RESULTS|PAGE CHECK SCORE|DETAILED FINDINGS|fetch/);
   assert.match(report, /fetch\(endpoint/);
   assert.match(report, /mode === "sitemap" \? "\/api\/site-crawl" : "\/api\/analyze"/);
 });
