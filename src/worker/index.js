@@ -7,6 +7,9 @@ const SEO_HOSTS = new Set(["seo.targetbud.com", "insights.targetbud.com"]);
 const SITEFORGE_HOSTS = new Set(["site.targetbud.com", "siteforge.targetbud.com"]);
 const WORKERS_DEV_HOST = "targetbud1.thari6262.workers.dev";
 
+const NOINDEX_PUBLIC_PATHS = new Set(["/privacy-policy", "/terms"]);
+const PUBLIC_SITEMAP_PATHS = ["/", "/about", "/contact", "/disclaimer", "/cookie-policy"];
+
 const PUBLIC_PAGE_META = {
   "/": {
     title: "Free Website SEO Audit & SEO Checker | TargetBud",
@@ -79,6 +82,12 @@ function addPublicPageSeo(html, pathname) {
     .replace(/<meta\s+property=["']og:description["'][^>]*>/i, `<meta property="og:description" content="${description}" />`)
     .replace(/<meta\s+name=["']twitter:title["'][^>]*>/i, `<meta name="twitter:title" content="${title}" />`)
     .replace(/<meta\s+name=["']twitter:description["'][^>]*>/i, `<meta name="twitter:description" content="${description}" />`);
+
+  if (NOINDEX_PUBLIC_PATHS.has(pathname)) {
+    output = output
+      .replace(/<meta\\s+name=["']robots["'][^>]*>/i, "")
+      .replace(/<\\/head>/i, '<meta name="robots" content="noindex, nofollow" /></head>');
+  }
 
   const crawlableLinks = PUBLIC_PAGE_LINKS
     .map(([href, label]) => `<a href="${href}">${label}</a>`)
@@ -157,6 +166,15 @@ export default {
       });
     }
 
+    if ((hostname === MAIN_HOST || hostname === "www.targetbud.com") && url.pathname === "/sitemap.xml") {
+      const entries = PUBLIC_SITEMAP_PATHS.map((path) =>
+        `  <url><loc>https://targetbud.com${path}</loc></url>`
+      ).join("\n");
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`;
+      return new Response(request.method === "HEAD" ? null : xml, {
+        headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" }
+      });
+    }
     const isSiteForgeHost = SITEFORGE_HOSTS.has(hostname);
 
     if (url.pathname === "/health") {
@@ -218,6 +236,10 @@ export default {
     const headers = new Headers(response.headers);
     headers.set("x-content-type-options", "nosniff");
     headers.set("referrer-policy", "strict-origin-when-cross-origin");
+    if ((hostname === MAIN_HOST || hostname === "www.targetbud.com") && NOINDEX_PUBLIC_PATHS.has(url.pathname)) {
+      // Legal pages remain available to visitors but must never appear in search results.
+      headers.set("x-robots-tag", "noindex, nofollow");
+    }
     if (hostname === MAIN_HOST && url.pathname === "/report") {
       // Reports contain user-submitted URLs and audit output; keep generated reports out of search indexes.
       headers.set("x-robots-tag", "noindex, nofollow");
