@@ -74,6 +74,6 @@ test("report route sets a descriptive browser title for each audit mode", async 
 
 test("website report navigation presents all sections in a mobile grid", async () => {
   const css = await readFile(new URL("../targetbud-phase2-design.css", import.meta.url), "utf8");
-  assert.match(css, /@media \(max-width: 560px\)[\s\S]*?\.tb-site-report-shell > \.tb-report-nav\s*\{[\s\S]*?display: grid/);
+  assert.match(css, /@media \(max-width: 560px\)[\s\S]*?\.tb-report-shell\.tb-site-report-shell > \.tb-report-nav\s*\{[\s\S]*?display: grid/);
   assert.match(css, /\.tb-site-report-shell > \.tb-report-nav button\s*\{[\s\S]*?white-space: normal/);
 });
