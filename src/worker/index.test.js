@@ -172,7 +172,9 @@ test("public content routes receive unique server-rendered titles, descriptions 
     ["/about", "About TargetBud | Free Website SEO Audit"],
     ["/contact", "Contact TargetBud | Support and Feedback"],
     ["/privacy-policy", "Privacy Policy | TargetBud"],
-    ["/terms", "Terms of Service | TargetBud"]
+    ["/terms", "Terms of Service | TargetBud"],
+    ["/disclaimer", "Disclaimer | TargetBud"],
+    ["/cookie-policy", "Cookie Policy | TargetBud"]
   ];
   for (const [path, title] of routes) {
     const response = await worker.fetch(request("targetbud.com", path), { ASSETS: htmlAssetsStub() });
@@ -203,7 +205,7 @@ test("public HTML includes server-delivered same-origin links for crawler discov
 test("public SEO metadata is not injected into Insights or SiteForge apps", async () => {
   const response = await worker.fetch(request("insights.targetbud.com", "/"), { ASSETS: htmlAssetsStub() });
   const html = await response.text();
-  assert.ok(html.includes("<title>Free Website SEO Audit Tool | TargetBud</title>"));
+  assert.ok(html.includes("<title>Free Website SEO Audit &amp; SEO Checker | TargetBud</title>"));
   assert.ok(!html.includes("<noscript><nav"));
 });
 
@@ -214,7 +216,9 @@ test("public HTML exposes the visible route H1 to non-JavaScript crawlers", asyn
     ["/about", "A straightforward website SEO audit."],
     ["/contact", "We&#39;d love to hear from you."],
     ["/privacy-policy", "Privacy policy."],
-    ["/terms", "Terms of service."]
+    ["/terms", "Terms of service."],
+    ["/disclaimer", "Important disclaimer."],
+    ["/cookie-policy", "Cookie policy."]
   ];
   for (const [path, heading] of routes) {
     const response = await worker.fetch(request("targetbud.com", path), { ASSETS: htmlAssetsStub() });
