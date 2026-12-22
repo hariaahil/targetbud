@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://targetbud.com/</loc><priority>1.0</priority></url>
-  <url><loc>https://targetbud.com/about</loc><priority>0.3</priority></url>
-  <url><loc>https://targetbud.com/contact</loc><priority>0.3</priority></url>
+  <url><loc>https://targetbud.com/about</loc><priority>0.5</priority></url>
+  <url><loc>https://targetbud.com/contact</loc><priority>0.5</priority></url>
+  <url><loc>https://targetbud.com/blog</loc><priority>0.8</priority></url>
+  <url><loc>https://targetbud.com/blog/seo-audit-checklist-for-small-business-websites</loc><priority>0.8</priority></url>
+  <url><loc>https://targetbud.com/blog/how-to-write-seo-friendly-blog-posts</loc><priority>0.8</priority></url>
+  <url><loc>https://targetbud.com/blog/title-tags-meta-descriptions-headings-guide</loc><priority>0.8</priority></url>
   <url><loc>https://targetbud.com/privacy-policy</loc><priority>0.3</priority></url>
   <url><loc>https://targetbud.com/terms</loc><priority>0.3</priority></url>
   <url><loc>https://targetbud.com/disclaimer</loc><priority>0.3</priority></url>

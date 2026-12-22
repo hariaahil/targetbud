@@ -4,6 +4,7 @@ import { buildCsv } from "./csv-export.js";
 import "./targetbud-home.css";
 import "./targetbud-home-completion.css";
 import "./targetbud-report.css";
+import { BlogHome, BlogArticle, getBlogArticle } from "./TargetBudBlog.jsx";
 
 function Brand() {
   return <a className="brand" href="/" aria-label="TargetBud home"><img className="brand-logo" src="/favicon.svg" alt="" width="36" height="36" /><span>Target<span className="brand-accent">Bud</span></span></a>;
@@ -16,6 +17,9 @@ function Header() {
       <a href="/#how-it-works">How it works</a>
       <a href="/#checks">What we check</a>
       <a href="/#faq">FAQ</a>
+      <a href="/blog">SEO Blog</a>
+      <a href="/about">About us</a>
+      <a href="/contact">Contact us</a>
     </nav>
     <a className="nav-cta" href="/#analyze">Run free audit <span>↗</span></a>
   </header>;
@@ -438,17 +442,20 @@ function ContentPage({ type }) {
   let data = legal[type];
   if (type === "contact") data = ["GET IN TOUCH", "We'd love to hear from you.", "Questions, feedback or a tool idea? Reach out and tell us how we can improve TargetBud.", [["Email", "hariaahil@gmail.com"], ["Product feedback", "Tell us which tool you were using, what you expected and what happened."]]];
   const title = data[1];
-  return <main className="inner-page"><div className="section-kicker">{data[0]}</div><h1>{title}</h1><p className="inner-lead">{data[2]}</p>{type === "contact" && <a className="button button-primary contact-button" href="mailto:hello@targetbud.com?subject=TargetBud%20enquiry">Email hello@targetbud.com ↗</a>}{data[3].map(section => <section className="prose-block" key={section[0]}><h2>{section[0]}</h2><p>{section[1]}</p></section>)}</main>;
+  return <main className="inner-page"><div className="section-kicker">{data[0]}</div><h1>{title}</h1><p className="inner-lead">{data[2]}</p>{type === "contact" && <a className="button button-primary contact-button" href="mailto:hello@targetbud.com?subject=TargetBud%20enquiry">Email hello@targetbud.com ↗</a>}{data[3].map(section => <section className="prose-block" key={section[0]}><h2>{section[0]}</h2><p>{section[1]}</p></section>)}{(type === "about" || type === "contact") && <DisplayAd placement={`${type}-page-card`} width={300} height={250} adKey="7436fc51ca0c19f58b0046ad8c45a2be" />}</main>;
 }
 
 export default function TargetBudHome() {
   useEffect(() => { trackPageView(); }, []);
   const path = window.location.pathname.replace(/\/$/, "") || "/";
+  const article = getBlogArticle(path);
   let page;
   if (path === "/") page = <Home />;
+  else if (path === "/blog") page = <BlogHome />;
+  else if (article) page = <BlogArticle article={article} />;
   else if (path === "/report") page = <ReportPage />;
   else if (["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy", "/about", "/contact"].includes(path)) page = <ContentPage type={path.slice(1)} />;
-  else if (path.startsWith("/tools") || path === "/blog" || path === "/browser-mcp") {
+  else if (path.startsWith("/tools") || path === "/browser-mcp") {
     window.location.replace("/");
     page = <Home />;
   } else page = <Home />;
