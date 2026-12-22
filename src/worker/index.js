@@ -7,10 +7,13 @@ const SEO_HOSTS = new Set(["seo.targetbud.com", "insights.targetbud.com"]);
 const SITEFORGE_HOSTS = new Set(["site.targetbud.com", "siteforge.targetbud.com"]);
 const WORKERS_DEV_HOST = "targetbud1.thari6262.workers.dev";
 
+const NOINDEX_PUBLIC_PATHS = new Set(["/privacy-policy", "/terms"]);
+const PUBLIC_SITEMAP_PATHS = ["/", "/about", "/contact", "/disclaimer", "/cookie-policy"];
+
 const PUBLIC_PAGE_META = {
   "/": {
-    title: "Free Website SEO Audit Tool | TargetBud",
-    description: "Run a free website SEO audit with TargetBud. Check page titles, meta descriptions, headings, canonical tags, robots directives and more."
+    title: "Free Website SEO Audit & SEO Checker | TargetBud",
+    description: "Run a free website SEO audit with TargetBud. Check page titles, meta descriptions, headings, redirects, canonical tags, sitemaps and broken links. No signup."
   },
   "/about": {
     title: "About TargetBud | Free Website SEO Audit",
@@ -39,7 +42,7 @@ const PUBLIC_PAGE_META = {
 };
 
 const PUBLIC_PAGE_H1 = {
-  "/": "Find what's holding your website back.",
+  "/": "Free Website SEO Audit. Find Issues. Know What to Fix.",
   "/about": "A straightforward website SEO audit.",
   "/contact": "We'd love to hear from you.",
   "/privacy-policy": "Privacy policy.",
@@ -53,7 +56,9 @@ const PUBLIC_PAGE_LINKS = [
   ["/about", "About"],
   ["/contact", "Contact"],
   ["/privacy-policy", "Privacy Policy"],
-  ["/terms", "Terms"]
+  ["/terms", "Terms"],
+  ["/disclaimer", "Disclaimer"],
+  ["/cookie-policy", "Cookie Policy"]
 ];
 
 function escapeHtml(value) {
@@ -78,6 +83,12 @@ function addPublicPageSeo(html, pathname) {
     .replace(/<meta\s+name=["']twitter:title["'][^>]*>/i, `<meta name="twitter:title" content="${title}" />`)
     .replace(/<meta\s+name=["']twitter:description["'][^>]*>/i, `<meta name="twitter:description" content="${description}" />`);
 
+  if (NOINDEX_PUBLIC_PATHS.has(pathname)) {
+    output = output
+      .replace(/<meta\s+name=["']robots["'][^>]*>/i, "")
+      .replace(/<\/head>/i, '<meta name="robots" content="noindex, nofollow" /></head>');
+  }
+
   const crawlableLinks = PUBLIC_PAGE_LINKS
     .map(([href, label]) => `<a href="${href}">${label}</a>`)
     .join(" ");
@@ -91,7 +102,8 @@ function isAllowedHost(hostname, env = {}) {
   return hostname === MAIN_HOST || hostname === "www.targetbud.com" ||
     SEO_HOSTS.has(hostname) || SITEFORGE_HOSTS.has(hostname) ||
     hostname === WORKERS_DEV_HOST ||
-    hostname === "feat-premium-report-experience-targetbud1.thari6262.workers.dev";
+    hostname === "feat-premium-report-experience-targetbud1.thari6262.workers.dev" ||
+    hostname === "seo-homepage-search-intent-refresh-2026-12-targetbud1.thari6262.workers.dev";
 }
 
 function json(body, status = 200) {
@@ -154,6 +166,15 @@ export default {
       });
     }
 
+    if ((hostname === MAIN_HOST || hostname === "www.targetbud.com") && url.pathname === "/sitemap.xml") {
+      const entries = PUBLIC_SITEMAP_PATHS.map((path) =>
+        `  <url><loc>https://targetbud.com${path}</loc></url>`
+      ).join("\n");
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`;
+      return new Response(request.method === "HEAD" ? null : xml, {
+        headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" }
+      });
+    }
     const isSiteForgeHost = SITEFORGE_HOSTS.has(hostname);
 
     if (url.pathname === "/health") {
@@ -215,6 +236,10 @@ export default {
     const headers = new Headers(response.headers);
     headers.set("x-content-type-options", "nosniff");
     headers.set("referrer-policy", "strict-origin-when-cross-origin");
+    if ((hostname === MAIN_HOST || hostname === "www.targetbud.com") && NOINDEX_PUBLIC_PATHS.has(url.pathname)) {
+      // Legal pages remain available to visitors but must never appear in search results.
+      headers.set("x-robots-tag", "noindex, nofollow");
+    }
     if (hostname === MAIN_HOST && url.pathname === "/report") {
       // Reports contain user-submitted URLs and audit output; keep generated reports out of search indexes.
       headers.set("x-robots-tag", "noindex, nofollow");

@@ -107,6 +107,12 @@ test("unknown hosts cannot reach API routes", async () => {
   assert.equal(response.status, 404);
 });
 
+test("SEO homepage preview hostname serves the main root", async () => {
+  const response = await worker.fetch(request("seo-homepage-search-intent-refresh-2026-12-targetbud1.thari6262.workers.dev"), { ASSETS: assetsStub() });
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "/");
+});
+
 test("preview workers.dev hostnames are rejected in production", async () => {
   const response = await worker.fetch(request("pr-123-targetbud1.thari6262.workers.dev"), { ASSETS: assetsStub() });
   assert.equal(response.status, 404);
@@ -159,7 +165,7 @@ function htmlAssetsStub() {
         <meta name="twitter:title" content="Original title">
         <meta name="twitter:description" content="Original description">
         <link rel="canonical" href="https://targetbud.com/">
-        <title>Free Website SEO Audit Tool | TargetBud</title>
+        <title>Free Website SEO Audit &amp; SEO Checker | TargetBud</title>
       </head><body><div id="root"></div></body></html>`, {
         headers: { "content-type": "text/html; charset=utf-8" }
       });
@@ -172,7 +178,9 @@ test("public content routes receive unique server-rendered titles, descriptions 
     ["/about", "About TargetBud | Free Website SEO Audit"],
     ["/contact", "Contact TargetBud | Support and Feedback"],
     ["/privacy-policy", "Privacy Policy | TargetBud"],
-    ["/terms", "Terms of Service | TargetBud"]
+    ["/terms", "Terms of Service | TargetBud"],
+    ["/disclaimer", "Disclaimer | TargetBud"],
+    ["/cookie-policy", "Cookie Policy | TargetBud"]
   ];
   for (const [path, title] of routes) {
     const response = await worker.fetch(request("targetbud.com", path), { ASSETS: htmlAssetsStub() });
@@ -203,18 +211,20 @@ test("public HTML includes server-delivered same-origin links for crawler discov
 test("public SEO metadata is not injected into Insights or SiteForge apps", async () => {
   const response = await worker.fetch(request("insights.targetbud.com", "/"), { ASSETS: htmlAssetsStub() });
   const html = await response.text();
-  assert.ok(html.includes("<title>Free Website SEO Audit Tool | TargetBud</title>"));
+  assert.ok(html.includes("<title>Free Website SEO Audit &amp; SEO Checker | TargetBud</title>"));
   assert.ok(!html.includes("<noscript><nav"));
 });
 
 
 test("public HTML exposes the visible route H1 to non-JavaScript crawlers", async () => {
   const routes = [
-    ["/", "Find what&#39;s holding your website back."],
+    ["/", "Free Website SEO Audit. Find Issues. Know What to Fix."],
     ["/about", "A straightforward website SEO audit."],
     ["/contact", "We&#39;d love to hear from you."],
     ["/privacy-policy", "Privacy policy."],
-    ["/terms", "Terms of service."]
+    ["/terms", "Terms of service."],
+    ["/disclaimer", "Important disclaimer."],
+    ["/cookie-policy", "Cookie policy."]
   ];
   for (const [path, heading] of routes) {
     const response = await worker.fetch(request("targetbud.com", path), { ASSETS: htmlAssetsStub() });
@@ -222,3 +232,25 @@ test("public HTML exposes the visible route H1 to non-JavaScript crawlers", asyn
     assert.ok(html.includes(`<noscript><main><h1>${heading}</h1>`), `missing server-delivered H1 for ${path}; response tail: ${html.slice(-500)}`);
   }
 });
+
+test("privacy and terms pages are explicitly excluded from search indexes", async () => {
+  for (const path of ["/privacy-policy", "/terms"]) {
+    const response = await worker.fetch(request("targetbud.com", path), { ASSETS: htmlAssetsStub() });
+    const html = await response.text();
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
+    assert.ok(html.includes('<meta name="robots" content="noindex, nofollow" />'));
+  }
+});
+
+test("public sitemap excludes privacy policy and terms pages", async () => {
+  const response = await worker.fetch(request("targetbud.com", "/sitemap.xml", "application/xml"), { ASSETS: assetsStub() });
+  const xml = await response.text();
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-type"), "application/xml; charset=utf-8");
+  assert.ok(xml.includes("https://targetbud.com/"));
+  assert.ok(xml.includes("https://targetbud.com/about"));
+  assert.ok(!xml.includes("/privacy-policy"));
+  assert.ok(!xml.includes("/terms"));
+});
+

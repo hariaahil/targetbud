@@ -11,11 +11,28 @@ const report = component.slice(component.indexOf("function ReportPage()"), compo
 const html = await readFile(path.join(root, "../index.html"), "utf8");
 
 test("homepage is focused on the free public website SEO audit", () => {
-  assert.match(component, /Find what's holding your website back/);
-  assert.match(component, /Run free audit/);
-  assert.match(component, /WHAT THE AUDIT CHECKS/);
-  assert.match(component, /How it works/);
-  assert.match(html, /Free Website SEO Audit Tool \| TargetBud/);
+  assert.ok(component.includes("Free Website SEO Audit. Find Issues. Know What to Fix."));
+  assert.ok(component.includes("Run free SEO audit"));
+  assert.ok(component.includes("WHAT THE SEO CHECKER REVIEWS"));
+  assert.ok(component.includes("How it works"));
+  assert.ok(html.includes("Free Website SEO Audit & SEO Checker | TargetBud"));
+  assert.match(html, /isCloudflarePreviewHost/);
+  assert.match(html, /endsWith\("\.workers\.dev"\)/);
+  assert.match(html, /endsWith\("\.pages\.dev"\)/);
+  assert.ok(html.includes('"@type": "SoftwareApplication"'));
+  assert.ok(html.includes('"price": "0"'));
+});
+
+test("homepage targets free SEO audit and checker search intent with accurate scope", async () => {
+  assert.match(home, /free SEO checker/i);
+  assert.match(home, /technical SEO/i);
+  assert.match(home, /up to 100 pages/i);
+  assert.match(home, /50 sitemap documents and 10,000 sitemap URLs/i);
+  assert.match(home, /External links are recorded but not fetched/i);
+  assert.match(home, /Does TargetBud show my Google rankings, keyword data, backlinks or website speed/);
+  const worker = await readFile(path.join(root, "../worker/index.js"), "utf8");
+  assert.ok(worker.includes('title: "Free Website SEO Audit & SEO Checker | TargetBud"'));
+  assert.ok(worker.includes('"/": "Free Website SEO Audit. Find Issues. Know What to Fix."'));
 });
 
 test("homepage exposes only the Stage 1 audit navigation", () => {
@@ -28,12 +45,14 @@ test("homepage exposes only the Stage 1 audit navigation", () => {
 test("homepage offers two crawl modes and one shared search input, without rendering audit results", () => {
   assert.match(home, /name="audit-mode" value="single"/);
   assert.match(home, /name="audit-mode" value="sitemap"/);
-  assert.match(home, /Crawl Single Page/);
-  assert.match(home, /Crawl Website/);
+  assert.match(home, /Check one page/);
+  assert.match(home, /Check my website/);
   assert.match(home, /onSubmit={handleSearch}/);
   assert.match(home, /window\.location\.assign\(reportUrl\)/);
   assert.doesNotMatch(home, /window\.open\(/);
-  assert.doesNotMatch(home, /FULL WEBSITE SEO AUDIT|SITE-WIDE FINDINGS|PAGE-BY-PAGE RESULTS|PAGE CHECK SCORE|DETAILED FINDINGS|tb-stage-hero-art|fetch\("\/api\//);
+  assert.doesNotMatch(home, /FULL WEBSITE SEO AUDIT|SITE-WIDE FINDINGS|PAGE-BY-PAGE RESULTS|PAGE CHECK SCORE|DETAILED FINDINGS|fetch\("\/api\//);
+  assert.match(home, /tb-stage-hero-art/);
+  assert.match(home, /Illustration of report sections · Not live audit data/);
   assert.match(report, /fetch\(endpoint/);
   assert.match(report, /mode === "sitemap" \? "\/api\/site-crawl" : "\/api\/analyze"/);
 });
