@@ -90,6 +90,22 @@ function setPageMeta(title, description, path, schema) {
  ld.textContent = JSON.stringify(schema);
 }
 
+function useHilltopAdsBlogScript() {
+ useEffect(() => {
+  if (document.getElementById("tb-hilltopads-blog-script")) return;
+  const script = document.createElement("script");
+  script.id = "tb-hilltopads-blog-script";
+  script.settings = {};
+  script.src = "https://unfoldedtrade.com/bcXXV.sqdUGGlb0/YGWZcJ/cezmj9pueZtUDl_kbPfTUc/3PNnjcYbwaOtTCcfttN/z/cX2UNxjMEywZMFQC";
+  script.async = true;
+  script.referrerPolicy = "no-referrer-when-downgrade";
+  document.head.appendChild(script);
+  return () => {
+   script.remove();
+  };
+ }, []);
+}
+
 export function getBlogArticle(path) {
  const slug = path.replace(/^\/blog\/?/, "").replace(/\/$/, "");
  return articles.find(article => article.slug === slug) || null;
