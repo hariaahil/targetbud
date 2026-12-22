@@ -107,6 +107,12 @@ test("unknown hosts cannot reach API routes", async () => {
   assert.equal(response.status, 404);
 });
 
+test("SEO homepage preview hostname serves the main root", async () => {
+  const response = await worker.fetch(request("seo-homepage-search-intent-refresh-2026-12-targetbud1.thari6262.workers.dev"), { ASSETS: assetsStub() });
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "/");
+});
+
 test("preview workers.dev hostnames are rejected in production", async () => {
   const response = await worker.fetch(request("pr-123-targetbud1.thari6262.workers.dev"), { ASSETS: assetsStub() });
   assert.equal(response.status, 404);

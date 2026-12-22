@@ -93,7 +93,8 @@ function isAllowedHost(hostname, env = {}) {
   return hostname === MAIN_HOST || hostname === "www.targetbud.com" ||
     SEO_HOSTS.has(hostname) || SITEFORGE_HOSTS.has(hostname) ||
     hostname === WORKERS_DEV_HOST ||
-    hostname === "feat-premium-report-experience-targetbud1.thari6262.workers.dev";
+    hostname === "feat-premium-report-experience-targetbud1.thari6262.workers.dev" ||
+    hostname === "seo-homepage-search-intent-refresh-2026-12-targetbud1.thari6262.workers.dev";
 }
 
 function json(body, status = 200) {
