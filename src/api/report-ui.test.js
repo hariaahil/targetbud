@@ -63,3 +63,15 @@ test("website report discloses link extraction and graph/sample caps", async () 
   assert.match(report, /result\.sitemap\?\.limits\?\.maxXmlBytes/);
   assert.match(report, /result\.sitemap\?\.limits\?\.maxRobotsBytes/);
 });
+
+
+test("report route sets a descriptive browser title for each audit mode", () => {
+  assert.match(report, /const reportTitle = mode === "sitemap" \? "Website SEO Audit Report" : "Page SEO Audit Report"/);
+  assert.match(report, /document\.title = `\$\{reportTitle\} \| TargetBud`/);
+});
+
+test("website report navigation presents all sections in a mobile grid", async () => {
+  const css = await readFile(new URL("../targetbud-phase2-design.css", import.meta.url), "utf8");
+  assert.match(css, /@media \(max-width: 560px\)[\s\S]*?\.tb-site-report-shell > \.tb-report-nav\s*\{[\s\S]*?display: grid/);
+  assert.match(css, /\.tb-site-report-shell > \.tb-report-nav button\s*\{[\s\S]*?white-space: normal/);
+});
