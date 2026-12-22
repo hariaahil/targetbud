@@ -391,7 +391,7 @@
 .tb-site-report-shell .tb-warning-next-step { display:block; margin-top:7px; padding:8px 10px; border-left:3px solid #d7a33c; border-radius:4px; background:#fff8e8; color:#66502a; line-height:1.55; }
 
 
-/* Keep every website-report section reachable on narrow screens. */
+/* Keep every website-report section reachable on narrow screens; out-rank the base report-shell flex rule. */
 @media (max-width: 560px) {
   .tb-report-shell.tb-site-report-shell > .tb-report-nav {
     display: grid;
