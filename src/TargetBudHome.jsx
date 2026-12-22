@@ -67,7 +67,7 @@ function Home() {
       <div className="tb-stage-hero-copy">
         <span className="tb-stage-eyebrow"><i /> FREE WEBSITE SEO AUDIT TOOL</span>
         <h1>Free Website SEO Audit. Find Issues. Know What to Fix.</h1>
-        <p>Use TargetBud as a free SEO checker to review on-page SEO and technical website issues. Check one page or up to 100 pages of your website, then explore clear findings and practical next steps.</p>
+        <p>Use TargetBud as a free SEO checker to review on-page SEO and technical SEO issues. Check one page or up to 100 pages of your website, then explore clear findings and practical next steps.</p>
         <form className="tb-domain-analyze" id="analyze" onSubmit={handleSearch}>
           <fieldset className="tb-audit-mode-picker">
             <legend>What would you like to check?</legend>
