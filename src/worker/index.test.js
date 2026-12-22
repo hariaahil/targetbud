@@ -250,7 +250,13 @@ test("public sitemap excludes privacy policy and terms pages", async () => {
   assert.equal(response.headers.get("content-type"), "application/xml; charset=utf-8");
   assert.ok(xml.includes("https://targetbud.com/"));
   assert.ok(xml.includes("https://targetbud.com/about"));
-  assert.ok(!xml.includes("/privacy-policy"));
-  assert.ok(!xml.includes("/terms"));
+  assert.ok(xml.includes("https://targetbud.com/contact"));
+  assert.ok(xml.includes("https://targetbud.com/blog"));
+  assert.ok(xml.includes("https://targetbud.com/blog/seo-audit-checklist-for-small-business-websites"));
+  assert.ok(xml.includes("https://targetbud.com/blog/how-to-write-seo-friendly-blog-posts"));
+  assert.ok(xml.includes("https://targetbud.com/blog/title-tags-meta-descriptions-headings-guide"));
+  for (const excluded of ["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy"]) {
+    assert.ok(!xml.includes(excluded), `sitemap should exclude ${excluded}`);
+  }
 });
 
