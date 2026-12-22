@@ -472,3 +472,42 @@
   .tb-stage-final-cta{padding:40px 18px}
   .tb-stage-final-cta h2{font-size:28px;letter-spacing:-1px}
 }
+
+
+/* Card edge-spacing correction: text must never sit against a card boundary. */
+.tb-stage-check-grid{
+  gap:14px;
+  border-top:0;
+}
+.tb-stage-check-grid article{
+  min-width:0;
+  margin:0;
+  padding:18px 18px;
+  border:1px solid #eaecf0;
+  border-radius:12px;
+  background:#fff;
+}
+.tb-stage-check-grid article>div{
+  min-width:0;
+}
+.tb-stage-steps{
+  gap:16px;
+}
+.tb-stage-steps article{
+  min-width:0;
+  padding:20px 18px;
+  border:1px solid #eaecf0;
+  border-top:2px solid #f64b1b;
+  border-radius:12px;
+  background:#fff;
+}
+.tb-stage-steps article h3,
+.tb-stage-steps article p{
+  overflow-wrap:anywhere;
+}
+@media(max-width:760px){
+  .tb-stage-check-grid{gap:10px}
+  .tb-stage-check-grid article{padding:16px}
+  .tb-stage-steps{gap:12px}
+  .tb-stage-steps article{padding:17px 16px}
+}
