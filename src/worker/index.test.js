@@ -275,7 +275,7 @@ test("subdomain robots.txt permits crawling so Google can read the noindex respo
   const body = await response.text();
   assert.equal(response.status, 200);
   assert.match(body, /User-agent: \*/);
-  assert.match(body, /Allow: \/);
+  assert.ok(body.includes("Allow: /"));
   assert.doesNotMatch(body, /Disallow: \/);
   assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
 });
