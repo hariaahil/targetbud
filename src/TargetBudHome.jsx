@@ -351,7 +351,8 @@ function ReportPage() {
         <DisplayAd placement="report-mobile-rectangle" width={300} height={250} adKey="7436fc51ca0c19f58b0046ad8c45a2be" />
       </div>
       <aside className="tb-report-ad-rail tb-report-ad-rail-left" aria-label="Advertisement"><DisplayAd placement="report-left-skyscraper" width={160} height={600} adKey="394f1079540496856af96ae41087924d" /></aside>
-      <aside className="tb-report-ad-rail" aria-label="Advertisement"><DisplayAd placement="report-right-skyscraper" width={160} height={600} adKey="394f1079540496856af96ae41087924d" /></aside>
+      <aside className="tb-report-ad-rail tb-report-ad-rail-left" aria-label="Advertisement"><DisplayAd placement="report-left-skyscraper" width={160} height={600} adKey="394f1079540496856af96ae41087924d" /></aside>
+      <aside className="tb-report-ad-rail tb-report-ad-rail-right" aria-label="Advertisement"><DisplayAd placement="report-right-skyscraper" width={160} height={600} adKey="394f1079540496856af96ae41087924d" /></aside>
       <ReportNavigation items={[["overview", "Overview"], ["discovery", "Discovery"], ...(prioritizedIssues.length ? [["issues", "Issues"]] : []), ...(advancedTechnical ? [["technical-findings", "Technical SEO"], ["internal-link-analysis", "Internal links"]] : []), ["pages", "Pages"]]} activeSection={activeSection} onSelect={setActiveSection} />
       <section className="tb-site-audit-results" aria-label="Website audit report">
         <div id="overview" className="tb-report-section-view" role="tabpanel" aria-labelledby="report-tab-overview" tabIndex={0} data-report-section="overview" hidden={activeSection !== "overview"}>
