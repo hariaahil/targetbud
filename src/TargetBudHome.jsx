@@ -164,6 +164,7 @@ function downloadSiteAuditCsv(result) {
   setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
+/* WAI-ARIA tabs pattern: roving focus, arrow-key navigation, and labelled panels. */
 function ReportNavigation({ items, activeSection, onSelect }) {
   if (onSelect) {
     const handleKeyDown = (event, index) => {
