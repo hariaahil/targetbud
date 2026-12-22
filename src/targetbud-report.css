@@ -520,3 +520,5 @@
  .tb-report-ad-header [data-ad-placement="report-mobile-rectangle"]{display:block}
 }
 @media print{.tb-report-ad-header,.tb-report-ad-rail{display:none!important}}
+
+.tb-report-ad-rail-left{left:-174px;right:auto}
