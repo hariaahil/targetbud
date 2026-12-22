@@ -85,8 +85,8 @@ function addPublicPageSeo(html, pathname) {
 
   if (NOINDEX_PUBLIC_PATHS.has(pathname)) {
     output = output
-      .replace(/<meta\\s+name=["']robots["'][^>]*>/i, "")
-      .replace(/<\\/head>/i, '<meta name="robots" content="noindex, nofollow" /></head>');
+      .replace(/<meta\s+name=["']robots["'][^>]*>/i, "")
+      .replace(/<\/head>/i, '<meta name="robots" content="noindex, nofollow" /></head>');
   }
 
   const crawlableLinks = PUBLIC_PAGE_LINKS
