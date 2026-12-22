@@ -3,7 +3,7 @@ import "./targetbud-blog.css";
 
 
 function BlogAd({placement,width,height,adKey}) {
- const srcDoc = "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head><body style='margin:0;display:flex;justify-content:center;align-items:center;overflow:hidden'><script data-cfasync='false'>atOptions={key:'"+adKey+"',format:'iframe',height:"+height+",width:"+width+",params:{}};<\\/script><script data-cfasync='false' src='https://bauval.org/22/"+adKey+"'><\\/script></body></html>";
+ const srcDoc = "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head><body style='margin:0;display:flex;justify-content:center;align-items:center;overflow:hidden'><script data-cfasync='false'>atOptions={key:'"+adKey+"',format:'iframe',height:"+height+",width:"+width+",params:{}};</script><script data-cfasync='false' src='https://bauval.org/22/"+adKey+"'></script></body></html>";
  return <div className="tb-ad-slot tb-blog-ad-slot" data-ad-placement={placement} aria-label="Advertisement"><span className="tb-ad-label">ADVERTISEMENT</span><iframe title={'Advertisement '+width+' by '+height} width={width} height={height} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" srcDoc={srcDoc}/></div>;
 }
 function BlogAdHeader({prefix}) { return <div className="tb-blog-ad-header" aria-label="Advertisement"><BlogAd placement={prefix+'-leaderboard'} width={728} height={90} adKey="45e8d70ff721166ab007a0579d5ffe70"/><BlogAd placement={prefix+'-mobile-banner'} width={320} height={50} adKey="6654b798bd3f492d6eb36790e0bed79a"/></div>; }
