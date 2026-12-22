@@ -350,6 +350,7 @@ function ReportPage() {
         <DisplayAd placement="report-mobile-banner" width={320} height={50} adKey="6654b798bd3f492d6eb36790e0bed79a" />
         <DisplayAd placement="report-mobile-rectangle" width={300} height={250} adKey="7436fc51ca0c19f58b0046ad8c45a2be" />
       </div>
+      <aside className="tb-report-ad-rail tb-report-ad-rail-left" aria-label="Advertisement"><DisplayAd placement="report-left-skyscraper" width={160} height={600} adKey="394f1079540496856af96ae41087924d" /></aside>
       <aside className="tb-report-ad-rail" aria-label="Advertisement"><DisplayAd placement="report-right-skyscraper" width={160} height={600} adKey="394f1079540496856af96ae41087924d" /></aside>
       <ReportNavigation items={[["overview", "Overview"], ["discovery", "Discovery"], ...(prioritizedIssues.length ? [["issues", "Issues"]] : []), ...(advancedTechnical ? [["technical-findings", "Technical SEO"], ["internal-link-analysis", "Internal links"]] : []), ["pages", "Pages"]]} activeSection={activeSection} onSelect={setActiveSection} />
       <section className="tb-site-audit-results" aria-label="Website audit report">
