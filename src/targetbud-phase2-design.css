@@ -393,7 +393,7 @@
 
 /* Keep every website-report section reachable on narrow screens. */
 @media (max-width: 560px) {
-  .tb-site-report-shell > .tb-report-nav {
+  .tb-report-shell.tb-site-report-shell > .tb-report-nav {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
