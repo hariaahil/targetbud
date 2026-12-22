@@ -39,7 +39,7 @@ test("website report distinguishes page and sitemap discovery limits", async () 
   const source = await readFile(new URL("../TargetBudHome.jsx", import.meta.url), "utf8");
   const home = source.slice(source.indexOf("function Home()"), source.indexOf("function ReportPage()"));
   const report = source.slice(source.indexOf("function ReportPage()"), source.indexOf("const legal = {"));
-  assert.match(home, /50 sitemap documents, 10,000 sitemap URLs and 500 links per page/);
+  assert.match(home, /50 sitemap documents and 10,000 sitemap URLs, with up to 500 links per page/);
   assert.match(report, /summary\.pageLimitReached/);
   assert.match(report, /summary\.sitemapDiscoveryTruncated/);
   assert.match(report, /result\.sitemap\?\.limits\?\.maxDocuments/);
