@@ -35,10 +35,12 @@ test("homepage targets free SEO audit and checker search intent with accurate sc
   assert.ok(worker.includes('"/": "Free Website SEO Audit. Find Issues. Know What to Fix."'));
 });
 
-test("homepage exposes only the Stage 1 audit navigation", () => {
-  assert.match(component, /href="\/#how-it-works"/);
-  assert.match(component, /href="\/#checks"/);
-  assert.match(component, /href="\/#faq"/);
+test("homepage exposes only the requested primary navigation", () => {
+  assert.match(component, /<a href="\\/" onClick={closeMenu}>Home<\\/a>/);
+  assert.match(component, /<a href="\\/about" onClick={closeMenu}>About us<\\/a>/);
+  assert.match(component, /<a href="\\/contact" onClick={closeMenu}>Contact us<\\/a>/);
+  assert.match(component, /<a href="\\/blog" onClick={closeMenu}>Blogs<\\/a>/);
+  assert.doesNotMatch(component, /How it works<\\/a>|What we check<\\/a>|FAQ<\\/a>/);
   assert.doesNotMatch(component, /Open SiteForge|Browser MCP|Keyword Research|Backlink Explorer|Rank Tracking|Coming soon/);
 });
 
