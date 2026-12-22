@@ -214,6 +214,14 @@ function ReportPage() {
     return () => { controller.abort(); if (controllerRef.current === controller) controllerRef.current = null; };
   }, [mode, url]);
 
+  useEffect(() => {
+    const reportTitle = mode === "sitemap" ? "Website SEO Audit Report" : "Page SEO Audit Report";
+    document.title = `${reportTitle} | TargetBud`;
+    return () => {
+      document.title = "Free Website SEO Audit Tool | TargetBud";
+    };
+  }, [mode]);
+
   if (!url) return <main className="tb-report-shell"><div className="tb-report-error"><h1>No audit URL provided</h1><p>Start a new audit from the TargetBud homepage.</p><a className="button button-primary" href="/">Run an audit</a></div></main>;
   if (status === "loading") return <main className="tb-report-shell"><div className="tb-report-topline"><div><span className="tb-stage-eyebrow"><i /> TARGETBUD / {mode === "sitemap" ? "WEBSITE CRAWL" : "PAGE AUDIT"}</span><h1>{mode === "sitemap" ? "Website SEO audit" : "SEO audit report"}</h1><p className="tb-report-url">{url}</p></div><a className="tb-report-new" href="/">＋ New audit</a></div><div className="tb-report-loading"><span className="tb-report-spinner" /><h2>{mode === "sitemap" ? "Crawling your website" : "Analyzing your page"}</h2><p>{mode === "sitemap" ? "Discovering pages through internal links and sitemaps, then checking each accessible page. Larger websites may take a little longer." : "TargetBud is fetching the submitted page and checking its SEO elements."}</p><button className="tb-report-new" type="button" onClick={() => controllerRef.current?.abort()}>Cancel audit</button></div></main>;
   if (status === "cancelled") return <main className="tb-report-shell"><div className="tb-report-error"><h1>Audit cancelled</h1><p>{error}</p><a className="button button-primary" href="/">Start another audit</a></div></main>;
