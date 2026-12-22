@@ -511,3 +511,13 @@
   .tb-stage-steps{gap:12px}
   .tb-stage-steps article{padding:17px 16px}
 }
+
+
+/* Final CTA contrast: override the shared dark section-heading color on navy. */
+.tb-stage-final-cta .tb-stage-section-heading h2,
+.tb-stage-final-cta h2{
+  color:#fff;
+}
+.tb-stage-final-cta p{
+  color:#e7edf6;
+}
