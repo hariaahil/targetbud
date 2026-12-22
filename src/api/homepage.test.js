@@ -11,10 +11,10 @@ const report = component.slice(component.indexOf("function ReportPage()"), compo
 const html = await readFile(path.join(root, "../index.html"), "utf8");
 
 test("homepage is focused on the free public website SEO audit", () => {
-  assert.match(component, /Free Website SEO Audit\\. Find Issues\\. Know What to Fix\\./);
-  assert.match(component, /Run free SEO audit/);
-  assert.match(component, /WHAT THE SEO CHECKER REVIEWS/);
-  assert.match(component, /How it works/);
+  assert.ok(component.includes("Free Website SEO Audit. Find Issues. Know What to Fix."));
+  assert.ok(component.includes("Run free SEO audit"));
+  assert.ok(component.includes("WHAT THE SEO CHECKER REVIEWS"));
+  assert.ok(component.includes("How it works"));
   assert.ok(html.includes("Free Website SEO Audit & SEO Checker | TargetBud"));
 });
 
@@ -31,9 +31,9 @@ test("homepage targets free SEO audit and checker search intent with accurate sc
 });
 
 test("homepage exposes only the Stage 1 audit navigation", () => {
-  assert.match(component, /href="\\/#how-it-works"/);
-  assert.match(component, /href="\\/#checks"/);
-  assert.match(component, /href="\\/#faq"/);
+  assert.match(component, /href="\/#how-it-works"/);
+  assert.match(component, /href="\/#checks"/);
+  assert.match(component, /href="\/#faq"/);
   assert.doesNotMatch(component, /Open SiteForge|Browser MCP|Keyword Research|Backlink Explorer|Rank Tracking|Coming soon/);
 });
 
@@ -43,19 +43,19 @@ test("homepage offers two crawl modes and one shared search input, without rende
   assert.match(home, /Crawl Single Page/);
   assert.match(home, /Crawl Website/);
   assert.match(home, /onSubmit={handleSearch}/);
-  assert.match(home, /window\\.location\\.assign\\(reportUrl\\)/);
-  assert.doesNotMatch(home, /window\\.open\\(/);
-  assert.doesNotMatch(home, /FULL WEBSITE SEO AUDIT|SITE-WIDE FINDINGS|PAGE-BY-PAGE RESULTS|PAGE CHECK SCORE|DETAILED FINDINGS|fetch\\("\\/api\\//);
+  assert.match(home, /window\.location\.assign\(reportUrl\)/);
+  assert.doesNotMatch(home, /window\.open\(/);
+  assert.doesNotMatch(home, /FULL WEBSITE SEO AUDIT|SITE-WIDE FINDINGS|PAGE-BY-PAGE RESULTS|PAGE CHECK SCORE|DETAILED FINDINGS|fetch\("\/api\//);
   assert.match(home, /tb-stage-hero-art/);
   assert.match(home, /Illustration of report sections · Not live audit data/);
-  assert.match(report, /fetch\\(endpoint/);
-  assert.match(report, /mode === "sitemap" \\? "\\/api\\/site-crawl" : "\\/api\\/analyze"/);
+  assert.match(report, /fetch\(endpoint/);
+  assert.match(report, /mode === "sitemap" \? "\/api\/site-crawl" : "\/api\/analyze"/);
 });
 
 test("footer retains compact legal and contact navigation", () => {
-  assert.match(component, /href="\\/privacy-policy"/);
-  assert.match(component, /href="\\/terms"/);
-  assert.match(component, /href="\\/contact"/);
+  assert.match(component, /href="\/privacy-policy"/);
+  assert.match(component, /href="\/terms"/);
+  assert.match(component, /href="\/contact"/);
 });
 
 test("homepage includes responsive and reduced-motion styling", async () => {
@@ -70,6 +70,6 @@ test("report page renders detailed single-page audit findings", () => {
   assert.match(report, /SEO audit report/);
   assert.match(report, /DETAILED FINDINGS/);
   assert.match(report, /PAGE CHECK SCORE/);
-  assert.match(report, /new URLSearchParams\\(window\\.location\\.search\\)/);
-  assert.match(report, /target\\.protocol/);
+  assert.match(report, /new URLSearchParams\(window\.location\.search\)/);
+  assert.match(report, /target\.protocol/);
 });
