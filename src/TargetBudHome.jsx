@@ -466,7 +466,7 @@ function ContentPage({ type }) {
 export default function TargetBudHome() {
   useEffect(() => {
     trackPageView();
-    const path = window.location.pathname.replace(/\\/$/, "") || "/";
+    const path = window.location.pathname.endsWith("/") && window.location.pathname !== "/" ? window.location.pathname.slice(0, -1) : window.location.pathname;
     const isLegalNoindexPage = path === "/privacy-policy" || path === "/terms";
     let robots = document.querySelector('meta[name="robots"]');
     if (!robots) {
