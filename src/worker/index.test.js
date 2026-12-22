@@ -232,3 +232,25 @@ test("public HTML exposes the visible route H1 to non-JavaScript crawlers", asyn
     assert.ok(html.includes(`<noscript><main><h1>${heading}</h1>`), `missing server-delivered H1 for ${path}; response tail: ${html.slice(-500)}`);
   }
 });
+
+test("privacy and terms pages are explicitly excluded from search indexes", async () => {
+  for (const path of ["/privacy-policy", "/terms"]) {
+    const response = await worker.fetch(request("targetbud.com", path), { ASSETS: htmlAssetsStub() });
+    const html = await response.text();
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
+    assert.ok(html.includes('<meta name="robots" content="noindex, nofollow" />'));
+  }
+});
+
+test("public sitemap excludes privacy policy and terms pages", async () => {
+  const response = await worker.fetch(request("targetbud.com", "/sitemap.xml", "application/xml"), { ASSETS: assetsStub() });
+  const xml = await response.text();
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-type"), "application/xml; charset=utf-8");
+  assert.ok(xml.includes("https://targetbud.com/"));
+  assert.ok(xml.includes("https://targetbud.com/about"));
+  assert.ok(!xml.includes("/privacy-policy"));
+  assert.ok(!xml.includes("/terms"));
+});
+
