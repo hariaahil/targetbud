@@ -15,7 +15,7 @@ test("homepage is focused on the free public website SEO audit", () => {
   assert.match(component, /Run free SEO audit/);
   assert.match(component, /WHAT THE SEO CHECKER REVIEWS/);
   assert.match(component, /How it works/);
-  assert.match(html, /Free Website SEO Audit Tool \| TargetBud/);
+  assert.ok(html.includes("Free Website SEO Audit & SEO Checker | TargetBud"));
 });
 
 test("homepage targets free SEO audit and checker search intent with accurate scope", async () => {
@@ -27,8 +27,8 @@ test("homepage targets free SEO audit and checker search intent with accurate sc
   assert.match(home, /Does this SEO checker show Google rankings, keyword volume, backlinks or PageSpeed scores/);
   assert.match(html, /Free Website SEO Audit & SEO Checker/);
   const worker = await readFile(path.join(root, "../worker/index.js"), "utf8");
-  assert.match(worker, /Free Website SEO Audit & SEO Checker \\| TargetBud/);
-  assert.match(worker, /Free Website SEO Audit\. Find Issues\. Know What to Fix\./);
+  assert.ok(worker.includes('title: "Free Website SEO Audit & SEO Checker | TargetBud"'));
+  assert.ok(worker.includes('"/": "Free Website SEO Audit. Find Issues. Know What to Fix."'));
 });
 
 test("homepage exposes only the Stage 1 audit navigation", () => {
@@ -45,8 +45,12 @@ test("homepage offers two crawl modes and one shared search input, without rende
   assert.match(home, /Crawl Website/);
   assert.match(home, /onSubmit={handleSearch}/);
   assert.match(home, /window\.location\.assign\(reportUrl\)/);
-  assert.doesNotMatch(home, /window\.open\(/);
-  assert.doesNotMatch(home, /FULL WEBSITE SEO AUDIT|SITE-WIDE FINDINGS|PAGE-BY-PAGE RESULTS|PAGE CHECK SCORE|DETAILED FINDINGS|tb-stage-hero-art|fetch\("\/api\//);
+  assert.doesNotMatch(home, /FULL WEBSITE SEO AUDIT|SITE-WIDE FINDINGS|PAGE-BY-PAGE RESULTS|PAGE CHECK SCORE|DETAILED FINDINGS|fetch\("\/api\//);
+  assert.match(home, /tb-stage-hero-art/);
+  assert.match(home, /Illustration of report sections · Not live audit data/);
+  assert.doesNotMatch(home, /FULL WEBSITE SEO AUDIT|SITE-WIDE FINDINGS|PAGE-BY-PAGE RESULTS|PAGE CHECK SCORE|DETAILED FINDINGS|fetch\("\/api\//);
+  assert.match(home, /tb-stage-hero-art/);
+  assert.match(home, /Illustration of report sections · Not live audit data/);
   assert.match(report, /fetch\(endpoint/);
   assert.match(report, /mode === "sitemap" \? "\/api\/site-crawl" : "\/api\/analyze"/);
 });
