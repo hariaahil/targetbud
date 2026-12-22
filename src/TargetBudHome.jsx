@@ -17,6 +17,7 @@ function Header() {
     <Brand />
     <button className="menu" type="button" aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={menuOpen} aria-controls="primary-navigation" onClick={() => setMenuOpen(open => !open)}>{menuOpen ? "×" : "☰"}</button>
     <nav id="primary-navigation" className={menuOpen ? "nav-open" : ""} aria-label="Main navigation">
+      <a href="/" onClick={closeMenu}>Home</a>
       <a href="/about" onClick={closeMenu}>About us</a>
       <a href="/contact" onClick={closeMenu}>Contact us</a>
       <a href="/blog" onClick={closeMenu}>Blogs</a>
