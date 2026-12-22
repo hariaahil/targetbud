@@ -8,7 +8,15 @@ const SITEFORGE_HOSTS = new Set(["site.targetbud.com", "siteforge.targetbud.com"
 const WORKERS_DEV_HOST = "targetbud1.thari6262.workers.dev";
 
 const NOINDEX_PUBLIC_PATHS = new Set(["/privacy-policy", "/terms"]);
-const PUBLIC_SITEMAP_PATHS = ["/", "/about", "/contact", "/disclaimer", "/cookie-policy"];
+const PUBLIC_SITEMAP_PATHS = [
+  "/",
+  "/about",
+  "/contact",
+  "/blog",
+  "/blog/seo-audit-checklist-for-small-business-websites",
+  "/blog/how-to-write-seo-friendly-blog-posts",
+  "/blog/title-tags-meta-descriptions-headings-guide"
+];
 
 const PUBLIC_PAGE_META = {
   "/": {
