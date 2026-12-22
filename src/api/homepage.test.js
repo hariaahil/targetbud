@@ -40,7 +40,7 @@ test("homepage exposes only the requested primary navigation", () => {
   assert.ok(component.includes('<a href="/about" onClick={closeMenu}>About us</a>'));
   assert.ok(component.includes('<a href="/contact" onClick={closeMenu}>Contact us</a>'));
   assert.ok(component.includes('<a href="/blog" onClick={closeMenu}>Blogs</a>'));
-  assert.doesNotMatch(component, /How it works<\\/a>|What we check<\\/a>|FAQ<\\/a>/);
+  assert.doesNotMatch(component, /href="#how-it-works"|href="#checks"|href="#faq"/);
   assert.doesNotMatch(component, /Open SiteForge|Browser MCP|Keyword Research|Backlink Explorer|Rank Tracking|Coming soon/);
 });
 
