@@ -4,7 +4,7 @@ import siteForgeAiHandler from "../server/api/siteforge-ai.js";
 const MAIN_HOST = "targetbud.com";
 // Both SEO subdomains serve the same SEO Analyzer entry point.
 const SEO_HOSTS = new Set(["seo.targetbud.com", "insights.targetbud.com"]);
-const SITEFORGE_HOSTS = new Set(["site.targetbud.com", "siteforge.targetbud.com"]);
+const SITEFORGE_HOSTS = new Set(["site.targetbud.com", "siteforge.targetbud.com", "siteforge-branding-preview-targetbud1.thari6262.workers.dev"]);
 const WORKERS_DEV_HOST = "targetbud1.thari6262.workers.dev";
 
 const NOINDEX_PUBLIC_PATHS = new Set(["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy"]);
@@ -106,9 +106,13 @@ function addPublicPageSeo(html, pathname) {
 }
 
 
+function isSiteForgeHostname(hostname) {
+  return SITEFORGE_HOSTS.has(hostname);
+}
+
 function isAllowedHost(hostname, env = {}) {
   return hostname === MAIN_HOST || hostname === "www.targetbud.com" ||
-    SEO_HOSTS.has(hostname) || SITEFORGE_HOSTS.has(hostname) ||
+    SEO_HOSTS.has(hostname) || isSiteForgeHostname(hostname) ||
     hostname === WORKERS_DEV_HOST ||
     hostname === "feat-premium-report-experience-targetbud1.thari6262.workers.dev" ||
     hostname === "seo-homepage-search-intent-refresh-2026-12-targetbud1.thari6262.workers.dev";
@@ -194,7 +198,7 @@ export default {
         headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" }
       });
     }
-    const isSiteForgeHost = SITEFORGE_HOSTS.has(hostname);
+    const isSiteForgeHost = isSiteForgeHostname(hostname, env);
 
     if (url.pathname === "/health") {
       if (isSiteForgeHost) {

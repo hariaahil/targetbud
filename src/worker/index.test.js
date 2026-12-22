@@ -118,6 +118,13 @@ test("preview workers.dev hostnames are rejected in production", async () => {
   assert.equal(response.status, 404);
 });
 
+test("SiteForge preview host serves the SiteForge app and remains noindex", async () => {
+  const response = await worker.fetch(request("siteforge-branding-preview-targetbud1.thari6262.workers.dev"), { ASSETS: assetsStub() });
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "/");
+  assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
+});
+
 
 test("SiteForge hostname serves the shared React entry for its root", async () => {
   const response = await worker.fetch(request("site.targetbud.com"), { ASSETS: assetsStub() });
