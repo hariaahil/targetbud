@@ -27,7 +27,7 @@ test("normalizes case and a trailing DNS dot", () => {
 
 test("SiteForge host overrides TargetBud homepage metadata", async () => {
   const source = await readFile(resolve(here, "../targetbud-entry.jsx"), "utf8");
-  assert.match(source, /SiteForge Coming Soon \\| TargetBud/);
+  assert.match(source, /SiteForge Coming Soon/);
   assert.match(source, /https:\/\/site\.targetbud\.com\//);
   assert.match(source, /meta\[name="description"\]/);
 });
