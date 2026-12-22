@@ -77,3 +77,16 @@ test("website report navigation presents all sections in a mobile grid", async (
   assert.match(css, /@media \(max-width: 560px\)[\s\S]*?\.tb-report-shell\.tb-site-report-shell > \.tb-report-nav\s*\{[\s\S]*?display: grid/);
   assert.match(css, /\.tb-site-report-shell > \.tb-report-nav button\s*\{[\s\S]*?white-space: normal/);
 });
+
+
+test("website report tabs support keyboard navigation and labelled tab panels", async () => {
+  const source = await readFile(new URL("../TargetBudHome.jsx", import.meta.url), "utf8");
+  const navigation = source.slice(source.indexOf("function ReportNavigation"), source.indexOf("function ReportPage"));
+  const reportPage = source.slice(source.indexOf("function ReportPage"));
+  assert.ok(navigation.includes('aria-controls={id}'));
+  assert.ok(navigation.includes('tabIndex={activeSection === id ? 0 : -1}'));
+  assert.ok(navigation.includes('ArrowRight'));
+  assert.ok(navigation.includes('ArrowLeft'));
+  assert.ok(reportPage.includes('aria-labelledby="report-tab-overview"'));
+  assert.ok(reportPage.includes('role="tabpanel"'));
+});
