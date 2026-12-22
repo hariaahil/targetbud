@@ -35,6 +35,10 @@ function Footer() {
         <span>© {new Date().getFullYear()} TargetBud</span>
         <a href="/about">About</a>
         <a href="/contact">Contact</a>
+        <a href="/privacy-policy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/disclaimer">Disclaimer</a>
+        <a href="/cookie-policy">Cookie policy</a>
       </div>
     </div>
   </footer>;
