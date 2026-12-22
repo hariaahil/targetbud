@@ -45,8 +45,8 @@ test("homepage exposes only the Stage 1 audit navigation", () => {
 test("homepage offers two crawl modes and one shared search input, without rendering audit results", () => {
   assert.match(home, /name="audit-mode" value="single"/);
   assert.match(home, /name="audit-mode" value="sitemap"/);
-  assert.match(home, /Crawl Single Page/);
-  assert.match(home, /Crawl Website/);
+  assert.match(home, /Check one page/);
+  assert.match(home, /Check my website/);
   assert.match(home, /onSubmit={handleSearch}/);
   assert.match(home, /window\.location\.assign\(reportUrl\)/);
   assert.doesNotMatch(home, /window\.open\(/);
