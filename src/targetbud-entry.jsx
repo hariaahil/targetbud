@@ -4,9 +4,12 @@ import "./targetbud-phase2-design.css";
 import "./siteforge-brand.css";
 import { createRoot } from "react-dom/client";
 import TargetBudHome from "./TargetBudHome.jsx";
-import { getAppForHost } from "./siteforge-host-routing.js";
+import { getAppForHost, isSiteForgeComingSoonHost } from "./siteforge-host-routing.js";
 
 const root = document.getElementById("root");
+const hostname = window.location.hostname;
+const isSiteForgeHost = getAppForHost(hostname) === "siteforge";
+const isComingSoonOnlyHost = isSiteForgeComingSoonHost(hostname);
 
 function siteForgeFailure(error) {
   const debug = new URLSearchParams(window.location.search).get("debug") === "1";
@@ -40,7 +43,7 @@ class SiteForgeErrorBoundary extends React.Component {
   }
 }
 
-if (getAppForHost(window.location.hostname) === "siteforge") {
+if (isSiteForgeHost) {
   document.documentElement.classList.add("siteforge-host");
   document.title = "SiteForge Coming Soon | TargetBud";
   const description = document.querySelector('meta[name="description"]');
@@ -69,7 +72,18 @@ if (getAppForHost(window.location.hostname) === "siteforge") {
     document.head.appendChild(robots);
   }
   robots.setAttribute("content", "noindex, nofollow");
+}
 
+if (isComingSoonOnlyHost) {
+  import("./src/SiteForgeComingSoon.jsx")
+    .then(({ default: ComingSoonPage }) => {
+      createRoot(root).render(<ComingSoonPage />);
+    })
+    .catch((error) => {
+      console.error("SiteForge coming-soon page failed to load", error);
+      createRoot(root).render(siteForgeFailure(error));
+    });
+} else if (isSiteForgeHost) {
   import("./src/main.jsx")
     .then(({ default: SiteForgeApp }) => {
       if (typeof SiteForgeApp !== "function") {
