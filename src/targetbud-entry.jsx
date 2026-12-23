@@ -43,6 +43,37 @@ class SiteForgeErrorBoundary extends React.Component {
 }
 
 if (isSiteForgeHost) {
+  document.documentElement.classList.add("siteforge-host");
+  document.title = "SiteForge Coming Soon | TargetBud";
+  const description = document.querySelector('meta[name="description"]');
+  if (description) description.setAttribute("content", "SiteForge is TargetBud's upcoming AI website builder. Create and manage beautiful websites with a simpler, smarter workflow.");
+  const canonical = document.querySelector('link[rel="canonical"]');
+  if (canonical) canonical.setAttribute("href", "https://siteforge.targetbud.com/");
+  const ogTitle = document.querySelector('meta[property="og:title"]');
+  if (ogTitle) ogTitle.setAttribute("content", "SiteForge Coming Soon | TargetBud");
+  const ogDescription = document.querySelector('meta[property="og:description"]');
+  if (ogDescription) ogDescription.setAttribute("content", "SiteForge is TargetBud's upcoming AI website builder. A simpler way to create and manage beautiful websites is coming soon.");
+  const twitterTitle = document.querySelector('meta[name="twitter:title"]');
+  if (twitterTitle) twitterTitle.setAttribute("content", "SiteForge Coming Soon | TargetBud");
+  const twitterDescription = document.querySelector('meta[name="twitter:description"]');
+  if (twitterDescription) twitterDescription.setAttribute("content", "SiteForge is TargetBud's upcoming AI website builder. A simpler way to create and manage beautiful websites is coming soon.");
+  const favicon = document.querySelector('link[rel="icon"]');
+  if (favicon) {
+    favicon.setAttribute("href", "https://targetbud.com/favicon.svg");
+    favicon.setAttribute("type", "image/svg+xml");
+  }
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  if (themeColor) themeColor.setAttribute("content", "#10294B");
+  let robots = document.querySelector('meta[name="robots"]');
+  if (!robots) {
+    robots = document.createElement("meta");
+    robots.setAttribute("name", "robots");
+    document.head.appendChild(robots);
+  }
+  robots.setAttribute("content", "noindex, nofollow");
+}
+
+if (isSiteForgeHost) {
   import("./src/main.jsx")
     .then(({ default: SiteForgeApp }) => {
       if (typeof SiteForgeApp !== "function") {
