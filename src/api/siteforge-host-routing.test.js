@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
-import { getAppForHost } from "../siteforge-host-routing.js";
+import { getAppForHost, isSiteForgeComingSoonHost } from "../siteforge-host-routing.js";
 import { chooseStore } from "../src/siteforge-store-routing.js";
 
 test("routes the new public SiteForge domain to SiteForge", () => {
@@ -115,4 +115,30 @@ test("unauthenticated builder access returns to the requested builder after logi
   const source = await readFile(resolve(here, "../src/main.jsx"), "utf8");
   assert.match(source, /go\("\/login\?next="\+encodeURIComponent\(path\)\)/);
   assert.match(source, /next&&next\.startsWith\("\/builder\/"\)\?next:"\/dashboard"/);
+});
+
+
+test("only the exact site.targetbud.com hostname gets the empty coming-soon slate", async () => {
+  assert.equal(isSiteForgeComingSoonHost("site.targetbud.com"), true);
+  assert.equal(isSiteForgeComingSoonHost("SITE.TARGETBUD.COM."), true);
+  assert.equal(isSiteForgeComingSoonHost("siteforge.targetbud.com"), false);
+  assert.equal(isSiteForgeComingSoonHost("targetbud.com"), false);
+  assert.equal(isSiteForgeComingSoonHost("www.targetbud.com"), false);
+  assert.equal(isSiteForgeComingSoonHost("insights.targetbud.com"), false);
+  assert.equal(isSiteForgeComingSoonHost("seo.targetbud.com"), false);
+  const entry = await readFile(resolve(here, "../targetbud-entry.jsx"), "utf8");
+  const page = await readFile(resolve(here, "../src/SiteForgeComingSoon.jsx"), "utf8");
+  const css = await readFile(resolve(here, "../siteforge-brand.css"), "utf8");
+  assert.match(entry, /isComingSoonOnlyHost/);
+  assert.match(entry, /import\("\.\/src\/SiteForgeComingSoon\.jsx"\)/);
+  assert.match(page, /SiteForge is coming soon/);
+  assert.match(page, /siteforge-coming-soon-banner/);
+  assert.match(css, /\.siteforge-empty-slate/);
+});
+
+test("other SiteForge aliases continue to load the full builder", () => {
+  assert.equal(isSiteForgeComingSoonHost("siteforge.targetbud.com"), false);
+  assert.equal(getAppForHost("siteforge.targetbud.com"), "siteforge");
+  assert.equal(isSiteForgeComingSoonHost("siteforge-branding-preview-targetbud1.thari6262.workers.dev"), false);
+  assert.equal(getAppForHost("siteforge-branding-preview-targetbud1.thari6262.workers.dev"), "siteforge");
 });
