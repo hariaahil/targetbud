@@ -59,7 +59,7 @@ test("main site content routes serve the React entry", async () => {
 });
 
 test("non-document asset requests keep their path", async () => {
-  const response = await worker.fetch(request("seo.targetbud.com", "/assets/app.js", "*/*"), { ASSETS: assetsStub() });
+  const response = await worker.fetch(request("insights.targetbud.com", "/assets/app.js", "*/*"), { ASSETS: assetsStub() });
   assert.equal(await response.text(), "/assets/app.js");
 });
 
