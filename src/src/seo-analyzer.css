@@ -475,3 +475,28 @@
 .seo-result-label.notice{background:#eff8ff;color:#175cd3}
 .seo-result-label.not_measured{background:#f2f4f7;color:#475467}
 @media(max-width:680px){.seo-technical-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.seo-technical-summary article:last-child{grid-column:span 2}}
+
+
+/* Technical audit cards — clean, high-contrast status rows inspired by the supplied reference. */
+.seo-technical-check{position:relative;display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:18px;min-height:112px;margin:12px 0;padding:20px 24px 20px 28px;border:1px solid #e9e6d9;border-left:5px solid #d0d5dd;border-radius:17px;background:#fffdf8;box-shadow:0 2px 9px rgba(40,35,20,.045)}
+.seo-technical-check.good{border-left-color:#12a66a}
+.seo-technical-check.warn{border-left-color:#e5a000}
+.seo-technical-check.bad{border-left-color:#d94b4b}
+.seo-technical-check.notice{border-left-color:#3986d7}
+.seo-technical-check.not_measured{border-left-color:#98a2b3}
+.seo-technical-check>.seo-status{width:58px;height:58px;border-radius:50%;font-size:27px}
+.seo-technical-check>.seo-status.good{background:#dcfce9;color:#15945c}
+.seo-technical-check>.seo-status.warn{background:#fff2c2;color:#a66a00}
+.seo-technical-check>.seo-status.bad{background:#fee4e2;color:#c43232}
+.seo-technical-check>.seo-status.notice{background:#e4f2ff;color:#1769aa}
+.seo-technical-check>.seo-status.not_measured{background:#eef0f3;color:#667085}
+.seo-technical-copy{min-width:0}
+.seo-technical-copy>b{display:block;color:#49372d;font-size:17px;line-height:1.35;font-weight:750}
+.seo-technical-copy>p{margin:5px 0 0;color:#73777d;font-size:14px;line-height:1.5}
+.seo-technical-check>.seo-result-label{align-self:start;margin-top:2px;padding:7px 14px;font-size:12px!important}
+.seo-technical-check>.seo-result-label.good{background:#dcfce9;color:#176b45}
+.seo-technical-check>.seo-result-label.warn{background:#fff1c2;color:#8a5700}
+.seo-technical-check>.seo-result-label.bad{background:#fee4e2;color:#a12b2b}
+.seo-technical-check>.seo-result-label.notice{background:#e4f2ff;color:#175c9b}
+.seo-technical-check>.seo-result-label.not_measured{background:#eef0f3;color:#475467}
+@media(max-width:600px){.seo-technical-check{grid-template-columns:42px minmax(0,1fr);gap:12px;min-height:0;padding:16px 14px}.seo-technical-check>.seo-status{width:42px;height:42px;font-size:21px}.seo-technical-copy>b{font-size:15px}.seo-technical-copy>p{font-size:12px}.seo-technical-check>.seo-result-label{grid-column:2;grid-row:2;margin:0;justify-self:start}}
