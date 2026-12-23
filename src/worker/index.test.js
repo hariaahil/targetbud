@@ -188,7 +188,7 @@ test("public content routes receive unique server-rendered titles, descriptions 
     ["/terms", "Terms of Service | TargetBud"],
     ["/disclaimer", "Disclaimer | TargetBud"],
     ["/cookie-policy", "Cookie Policy | TargetBud"],
-    ["/free-tools", "Free Marketing Tools & ROI Calculator | TargetBud"],
+    ["/free-tools", "Free Marketing Tools and ROI Calculator | TargetBud"],
     ["/free-tools/roi-calculator", "Free Marketing ROI Calculator | TargetBud"]
   ];
   for (const [path, title] of routes) {
