@@ -240,7 +240,7 @@ test("public HTML exposes the visible route H1 to non-JavaScript crawlers", asyn
   }
 });
 
-test("all legal and policy pages are explicitly excluded from search indexes", async () => {
+test("legal, policy and utility routes are explicitly excluded from search indexes", async () => {
   for (const path of ["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy", "/browser-mcp"]) {
     const response = await worker.fetch(request("targetbud.com", path), { ASSETS: htmlAssetsStub() });
     const html = await response.text();
