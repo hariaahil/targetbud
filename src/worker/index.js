@@ -15,7 +15,9 @@ const PUBLIC_SITEMAP_PATHS = [
   "/blog",
   "/blog/seo-audit-checklist-for-small-business-websites",
   "/blog/how-to-write-seo-friendly-blog-posts",
-  "/blog/title-tags-meta-descriptions-headings-guide"
+  "/blog/title-tags-meta-descriptions-headings-guide",
+  "/free-tools",
+  "/free-tools/roi-calculator"
 ];
 
 const PUBLIC_PAGE_META = {
@@ -50,6 +52,14 @@ const PUBLIC_PAGE_META = {
   "/browser-mcp": {
     title: "Browser MCP | TargetBud",
     description: "TargetBud Browser MCP utility."
+  },
+  "/free-tools": {
+    title: "Free Marketing Tools & ROI Calculator | TargetBud",
+    description: "Explore free TargetBud marketing tools, including a marketing ROI calculator and a free website SEO audit. No signup required."
+  },
+  "/free-tools/roi-calculator": {
+    title: "Free Marketing ROI Calculator | TargetBud",
+    description: "Calculate marketing return on investment with simple ROI and campaign estimates using ad spend, leads, conversion rate and average sale value."
   }
 };
 
@@ -60,7 +70,9 @@ const PUBLIC_PAGE_H1 = {
   "/privacy-policy": "Privacy policy.",
   "/terms": "Terms of service.",
   "/disclaimer": "Important disclaimer.",
-  "/cookie-policy": "Cookie policy."
+  "/cookie-policy": "Cookie policy.",
+  "/free-tools": "Free marketing tools to help you make better decisions.",
+  "/free-tools/roi-calculator": "Calculate your marketing return on investment."
 };
 
 const PUBLIC_PAGE_LINKS = [
