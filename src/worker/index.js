@@ -79,6 +79,8 @@ const PUBLIC_PAGE_LINKS = [
   ["/", "Home"],
   ["/about", "About"],
   ["/contact", "Contact"],
+  ["/free-tools", "Free tools"],
+  ["/free-tools/roi-calculator", "ROI calculator"],
   ["/privacy-policy", "Privacy Policy"],
   ["/terms", "Terms"],
   ["/disclaimer", "Disclaimer"],
