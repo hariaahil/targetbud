@@ -22,10 +22,29 @@ test("main host lets static assets serve the root index without an HTML redirect
   assert.equal(await response.text(), "/");
 });
 
-test("SEO host maps only its root to the clean SEO Analyzer URL", async () => {
+test("SEO holding host serves the shared entry at its root", async () => {
   const response = await worker.fetch(request("seo.targetbud.com"), { ASSETS: assetsStub() });
   assert.equal(response.status, 200);
-  assert.equal(await response.text(), "/seo-analyzer");
+  assert.equal(await response.text(), "/");
+  assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
+});
+
+test("SEO holding host serves only the coming-soon entry for legacy document routes", async () => {
+  for (const path of ["/seo-analyzer", "/seo-analyzer.html", "/report", "/old-dashboard"]) {
+    const response = await worker.fetch(request("seo.targetbud.com", path), { ASSETS: assetsStub() });
+    assert.equal(response.status, 200, path);
+    assert.equal(await response.text(), "/", path);
+    assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow", path);
+  }
+});
+
+test("SEO holding host does not expose legacy SEO API routes", async () => {
+  const response = await worker.fetch(request("seo.targetbud.com", "/api/analyze", "application/json"), {
+    ASSETS: assetsStub(),
+    SEO_RATE_LIMITER: { async limit() { return { success: true }; } }
+  });
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).error, "Not found.");
 });
 
 test("Insights host maps its root to the clean SEO Analyzer URL", async () => {
@@ -40,8 +59,8 @@ test("Insights host serves the SEO Analyzer clean URL without rewriting it", asy
   assert.equal(await response.text(), "/seo-analyzer");
 });
 
-test("SEO Analyzer clean URL is not rewritten back to an HTML filename", async () => {
-  const response = await worker.fetch(request("seo.targetbud.com", "/seo-analyzer"), { ASSETS: assetsStub() });
+test("Insights keeps the SEO Analyzer clean URL without rewriting it", async () => {
+  const response = await worker.fetch(request("insights.targetbud.com", "/seo-analyzer"), { ASSETS: assetsStub() });
   assert.equal(response.status, 200);
   assert.equal(await response.text(), "/seo-analyzer");
 });
@@ -70,7 +89,7 @@ test("non-document asset requests keep their path", async () => {
 });
 
 test("migrated API routes reject non-POST methods with a method error", async () => {
-  const response = await worker.fetch(request("seo.targetbud.com", "/api/analyze", "application/json"), { ASSETS: assetsStub(), SEO_RATE_LIMITER: { async limit() { return { success: true }; } } });
+  const response = await worker.fetch(request("insights.targetbud.com", "/api/analyze", "application/json"), { ASSETS: assetsStub(), SEO_RATE_LIMITER: { async limit() { return { success: true }; } } });
   assert.equal(response.status, 405);
   assert.equal((await response.json()).error, "Method not allowed.");
 });
