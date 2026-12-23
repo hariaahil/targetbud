@@ -99,7 +99,7 @@ test("builder deep links select the requested website rather than the first work
 test("unauthenticated builder access returns to the requested builder after login", async () => {
   const source = await readFile(resolve(here, "../src/main.jsx"), "utf8");
   assert.match(source, /go\("\/login\?next="\+encodeURIComponent\(path\)\)/);
-  assert.match(source, /next&&next\.startsWith\("\/builder\/")\?next:"\/dashboard"/);
+  assert.ok(source.includes('next&&next.startsWith("/builder/")?next:"/dashboard"'));
 });
 
 test("only the exact site.targetbud.com hostname gets the SiteForge empty coming-soon slate", async () => {
