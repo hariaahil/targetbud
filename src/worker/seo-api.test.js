@@ -104,6 +104,10 @@ test("technical audit checks Googlebot robots rules and avoids duplicate HTTP st
   assert.match(data.checks.find(item => item.name === "Robots directives").detail, /disallowed for Googlebot/i);
   assert.equal(data.sitemap.valid, true);
   assert.equal(data.sitemap.discoveredUrlCount, 1);
+  for (const name of ["HTTPS / SSL","Page load speed","robots.txt","Canonical tag","Mobile viewport meta","URL structure","HTTP status code","Compression (GZIP/Brotli)","Cache-Control header","X-Robots-Tag header"]) {
+    assert.ok(data.checks.some(item => item.name === name), name);
+  }
+  assert.equal(data.checks.find(item => item.name === "Page load speed").status, "not_measured");
 });
 
 
