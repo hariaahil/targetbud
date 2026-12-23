@@ -46,6 +46,10 @@ const PUBLIC_PAGE_META = {
   "/cookie-policy": {
     title: "Cookie Policy | TargetBud",
     description: "Learn how TargetBud uses essential, analytics and advertising cookies and how to manage your choices."
+  },
+  "/browser-mcp": {
+    title: "Browser MCP | TargetBud",
+    description: "TargetBud Browser MCP utility."
   }
 };
 
