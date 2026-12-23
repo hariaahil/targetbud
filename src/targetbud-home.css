@@ -189,6 +189,11 @@
 .tb-simple-footer-inner>p{margin:0;color:#667085;font-size:10px}
 .tb-simple-footer-links{display:flex;align-items:center;gap:17px;margin-left:auto;color:#667085;font-size:10px}
 .tb-simple-footer-links a:hover{color:#10294B}
+.tb-social-links{display:flex;align-items:center;gap:8px;margin-left:auto}
+.tb-social-links a{width:29px;height:29px;display:grid;place-items:center;border:1px solid #e4e7ec;border-radius:50%;color:#667085;transition:color .18s,border-color .18s,background .18s}
+.tb-social-links svg{width:14px;height:14px;display:block;fill:currentColor}
+.tb-social-links a:hover{color:#F64B1B;border-color:#F4B39C;background:#fff7f4}
+.tb-social-links a:focus-visible{outline:3px solid #F64B1B;outline-offset:3px}
 @media(max-width:900px){.tb-stage-hero{grid-template-columns:1fr;gap:35px;padding:65px 24px}.tb-stage-hero-art{max-width:650px;width:100%;margin:auto}.tb-stage-checks,.tb-stage-how,.tb-stage-faq{padding:62px 24px}}
 @media(max-width:680px){
  .header{height:auto;min-height:68px;padding:12px 18px;display:flex;flex-wrap:wrap;gap:10px}
