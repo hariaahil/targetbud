@@ -236,3 +236,12 @@ Every phase is a separate production release. Finish its scope, tests, security 
 - TargetBud MCP Free QA: targetbud.com website crawl analyzed 5 pages / 95 checks with no warnings, failures, blocked pages or fetch failures; 25 internal-link edges and no broken/redirect/orphan/duplicate candidates. Example.com issue fixture exposed canonical and link findings; severity/category filtering and CSV evidence/recommendation export worked. Print flow, direct report refresh, 375px mobile layout and clean console/page-error state were verified. Direct single-page analysis remained functional.
 - Advanced cross-page diagnostics are available in Website Crawl. Direct URL Analysis retains the existing page-level checks. External URLs are not fetched; canonical/hreflang targets outside the bounded crawl remain unverified; deep/orphan/path-variant signals are heuristics. Keep all Phase 1 SSRF, rate, timeout, concurrency, response-size and crawl caps intact.
 - Next release is Phase 3 — Content SEO Intelligence. Do not add login, projects/history, third-party integrations or scheduled monitoring to anonymous Phase 1/2.
+
+
+## 15. SiteForge holding page — exact-host scope
+
+- `https://site.targetbud.com/` is intentionally a minimal, empty coming-soon holding page until SiteForge is reopened.
+- Render that holding page only for the exact hostname `site.targetbud.com`; do not apply it to `siteforge.targetbud.com`, preview hostnames, `targetbud.com`, `www.targetbud.com`, `seo.targetbud.com`, or `insights.targetbud.com`.
+- Keep the TargetBud logo, navy/orange brand treatment, animated coming-soon banner, page title, canonical URL and noindex policy on `site.targetbud.com`.
+- Do not delete or modify SiteForge accounts, Supabase rows, storage objects, APIs, AI provider configuration, or user-created website data when clearing the public UI.
+- Any future change to this holding page must remain host-scoped and include regression tests proving all other TargetBud hosts and SiteForge aliases remain unchanged.
