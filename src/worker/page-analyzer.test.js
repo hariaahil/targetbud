@@ -69,3 +69,17 @@ test("extracts structured-data types and hreflang alternates for cross-page chec
   assert.equal(result.page.unknownStructuredDataTypes, 0);
   assert.ok(result.page.structuredDataRecommendations.some(item => item.type === "Article" && item.missing.includes("datePublished")));
 });
+
+test("reports technical response header checks without claiming browser performance", () => {
+  const result = analyzeHtml("<html><head><meta name='viewport' content='width=device-width'><title>Example</title></head><body></body></html>", "https://example.com/", new Headers({
+    "content-type":"text/html",
+    "content-encoding":"br",
+    "cache-control":"public, max-age=3600"
+  }), 200);
+  const checks = new Map(result.checks.map(check => [check.issueKey, check]));
+  assert.equal(checks.get("https").status, "good");
+  assert.equal(checks.get("cache_control").status, "good");
+  assert.equal(checks.get("compression").status, "good");
+  assert.equal(checks.get("x_robots_tag").status, "good");
+  assert.equal(checks.get("url_structure").status, "good");
+});
