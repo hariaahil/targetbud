@@ -5,6 +5,7 @@ import "./targetbud-home.css";
 import "./targetbud-home-completion.css";
 import "./targetbud-report.css";
 import { BlogHome, BlogArticle, getBlogArticle } from "./TargetBudBlog.jsx";
+import { ToolsLandingPage, RoiCalculatorPage } from "./TargetBudTools.jsx";
 
 function Brand() {
   return <a className="brand" href="/" aria-label="TargetBud home"><img className="brand-logo" src="/favicon.svg" alt="" width="36" height="36" /><span>Target<span className="brand-accent">Bud</span></span></a>;
@@ -21,6 +22,7 @@ function Header() {
       <a href="/about" onClick={closeMenu}>About us</a>
       <a href="/contact" onClick={closeMenu}>Contact us</a>
       <a href="/blog" onClick={closeMenu}>Blogs</a>
+      <a href="/free-tools" onClick={closeMenu}>Free tools</a>
     </nav>
     <a className="nav-cta" href="/#analyze">Run free audit <span>↗</span></a>
   </header>;
@@ -494,6 +496,8 @@ export default function TargetBudHome() {
   else if (path === "/blog") page = <BlogHome />;
   else if (article) page = <BlogArticle article={article} />;
   else if (path === "/report") page = <ReportPage />;
+  else if (path === "/free-tools") page = <ToolsLandingPage />;
+  else if (path === "/free-tools/roi-calculator") page = <RoiCalculatorPage />;
   else if (["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy", "/about", "/contact"].includes(path)) page = <ContentPage type={path.slice(1)} />;
   else if (path.startsWith("/tools") || path === "/browser-mcp") {
     window.location.replace("/");
