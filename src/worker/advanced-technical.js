@@ -48,8 +48,55 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
       JSON.stringify(page.redirectChain) + " The final target was not requested because the Googlebot robots policy disallows it.",
       "Review the destination's robots rule and redirect behavior; TargetBud did not fetch the blocked target.");
   }
+  const technicalChecks = [];
+  if (!robots.found) {
+    add("robots_txt_missing", "crawlability", "low", crawled[0] || { url: pages[0]?.url || null },
+      "robots.txt was not found", "No readable robots.txt file was detected at the website origin.",
+      "Publish a robots.txt file if you need to declare crawler access rules or sitemap locations.");
+  }
   for (const page of crawled) {
     const snapshot = page.audit.page || {};
+    const pageUrl = page.url || page.requestedUrl || "";
+    let parsedPageUrl = null;
+    try { parsedPageUrl = new URL(pageUrl); } catch {}
+    const pushCheck = (name, issueKey, status, detail, severity = null) => technicalChecks.push({
+      name, issueKey, status, severity, url: pageUrl, affectedPageCount: status === "good" ? 0 : 1, detail
+    });
+    pushCheck("HTTPS / SSL", "https", parsedPageUrl?.protocol === "https:" ? "good" : "warn",
+      parsedPageUrl?.protocol === "https:" ? "The page was retrieved over HTTPS; this confirms a successful TLS connection, not certificate expiry or chain quality." : "The final page uses HTTP rather than HTTPS.",
+      parsedPageUrl?.protocol === "https:" ? null : "medium");
+    pushCheck("HTTP status code", "http_status", page.status >= 200 && page.status < 400 ? "good" : "bad",
+      "Final response returned HTTP " + (page.status ?? "unknown") + ".", page.status >= 400 ? "high" : null);
+    pushCheck("Mobile viewport", "mobile_viewport", snapshot.viewport ? "good" : "warn",
+      snapshot.viewport ? "A viewport meta declaration was found." : "No viewport meta declaration was found; add a responsive viewport declaration.",
+      snapshot.viewport ? null : "medium");
+    const cacheControl = String(snapshot.responseCacheControl || "");
+    pushCheck("Cache-Control header", "cache_control", cacheControl ? "good" : "warn",
+      cacheControl ? "Cache-Control: " + cacheControl : "No Cache-Control response header was observed. Configure caching according to the page freshness and privacy requirements.",
+      cacheControl ? null : "medium");
+    const encoding = String(snapshot.responseContentEncoding || "").toLowerCase();
+    pushCheck("Compression (GZIP/Brotli)", "compression", /(?:br|gzip)/.test(encoding) ? "good" : "warn",
+      encoding ? "Content-Encoding: " + encoding : "No gzip or Brotli Content-Encoding was observed on this response.",
+      encoding ? null : "low");
+    const xRobots = String(snapshot.responseRobots || "");
+    pushCheck("X-Robots-Tag header", "x_robots_tag", "good",
+      xRobots ? "X-Robots-Tag: " + xRobots : "No X-Robots-Tag header was sent; no additional header-level robots directive was observed.");
+    pushCheck("Canonical URL", "canonical_url", page.canonical ? "good" : "warn",
+      page.canonical ? "Canonical target: " + page.canonical : "No canonical link was extracted. Add one when the page has a preferred URL; absence is not automatically an indexing error.",
+      page.canonical ? null : "low");
+    const path = parsedPageUrl?.pathname || "";
+    const pathLooksClean = path === path.toLowerCase() && !path.includes(" ");
+    pushCheck("URL structure", "url_structure", pathLooksClean ? "good" : "warn",
+      pathLooksClean ? "The URL path uses lowercase characters and contains no spaces." : "The URL path contains uppercase characters or spaces. Review consistency; path case can be meaningful and this is a heuristic.",
+      pathLooksClean ? null : "low");
+    pushCheck("Page load speed", "page_load_speed", "not_analyzed",
+      "A real browser-based performance measurement was not collected in this crawler run. Use a browser lab or PageSpeed Insights for load and Core Web Vitals.");
+    if (!cacheControl) add("cache_control_missing", "performance", "medium", page,
+      "Cache-Control header is missing", "No Cache-Control response header was observed.",
+      "Set an appropriate Cache-Control policy for HTML and static assets; choose directives based on freshness and privacy needs.");
+    if (!encoding || !/(?:br|gzip)/.test(encoding)) add("compression_missing", "performance", "low", page,
+      "HTTP compression was not detected", encoding ? "Observed Content-Encoding: " + encoding + "." : "No gzip or Brotli Content-Encoding was observed.",
+      "Enable Brotli or gzip compression for compressible text responses where supported.");
     const headerRobots = String(snapshot.responseRobots || "");
     const metaRobots = String(snapshot.robots || "");
     const noindexMeta = /(?:^|[,\\s])noindex(?:$|[,\\s])/i.test(metaRobots);
@@ -338,7 +385,7 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
   const issues = [...groups.values()].map(group => ({ ...group, affectedPageCount: group.affectedUrls.length }))
     .sort((a, b) => PRIORITY[a.severity] - PRIORITY[b.severity] || b.affectedPageCount - a.affectedPageCount);
   return {
-    findings, issues, total: findings.length,
+    findings, issues, total: findings.length, technicalChecks,
     bySeverity: Object.fromEntries(Object.keys(SEVERITY).map(level => [level, findings.filter(item => item.severity === level).length])),
     linkMetrics,
     coverage: { crawledPages: crawled.length, discoveredUrls: nodes.length, blockedUrls: blockedNodes.length,
