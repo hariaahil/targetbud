@@ -107,3 +107,22 @@ test("returns incoming/outgoing and anchor distribution metrics", () => {
   assert.equal(about.uniqueAnchorTexts,2);
   assert.equal(about.nofollowIncoming,1);
 });
+
+test("includes DotPlus-comparable technical checks and flags missing robots and cache headers", () => {
+  const pages = [{
+    url:"https://example.com/", requestedUrl:"https://example.com/", state:"crawled", status:200,
+    canonical:"", audit:{page:{viewport:true,responseCacheControl:"",responseContentEncoding:"",responseRobots:""}}
+  }];
+  const result = buildAdvancedTechnicalFindings(pages,{nodes:[{url:"https://example.com/",state:"crawled",depth:0}],edges:[]},{found:false,status:404,rules:[]});
+  const keys = result.findings.map(item=>item.issueKey);
+  assert.ok(keys.includes("robots_txt_missing"));
+  assert.ok(keys.includes("cache_control_missing"));
+  assert.ok(keys.includes("compression_missing"));
+  const checks = new Map(result.technicalChecks.map(item=>[item.issueKey,item]));
+  assert.equal(checks.get("https").status,"good");
+  assert.equal(checks.get("http_status").status,"good");
+  assert.equal(checks.get("mobile_viewport").status,"good");
+  assert.equal(checks.get("cache_control").status,"warn");
+  assert.equal(checks.get("compression").status,"warn");
+  assert.equal(checks.get("page_load_speed").status,"not_analyzed");
+});
