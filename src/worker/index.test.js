@@ -241,7 +241,7 @@ test("public HTML exposes the visible route H1 to non-JavaScript crawlers", asyn
 });
 
 test("all legal and policy pages are explicitly excluded from search indexes", async () => {
-  for (const path of ["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy"]) {
+  for (const path of ["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy", "/browser-mcp"]) {
     const response = await worker.fetch(request("targetbud.com", path), { ASSETS: htmlAssetsStub() });
     const html = await response.text();
     assert.equal(response.status, 200);
@@ -262,7 +262,7 @@ test("public sitemap excludes all legal and policy pages", async () => {
   assert.ok(xml.includes("https://targetbud.com/blog/seo-audit-checklist-for-small-business-websites"));
   assert.ok(xml.includes("https://targetbud.com/blog/how-to-write-seo-friendly-blog-posts"));
   assert.ok(xml.includes("https://targetbud.com/blog/title-tags-meta-descriptions-headings-guide"));
-  for (const excluded of ["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy"]) {
+  for (const excluded of ["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy", "/browser-mcp"]) {
     assert.ok(!xml.includes(excluded), `sitemap should exclude ${excluded}`);
   }
 });
