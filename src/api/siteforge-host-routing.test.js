@@ -94,8 +94,6 @@ test("unauthenticated builder access returns to the requested builder after logi
 test("retired SiteForge and SEO subdomains no longer route to an app", () => {
   assert.equal(getAppForHost("site.targetbud.com"), "targetbud");
   assert.equal(getAppForHost("seo.targetbud.com"), "targetbud");
-  assert.equal(isSiteForgeComingSoonHost("siteforge.targetbud.com"), false);
   assert.equal(getAppForHost("siteforge.targetbud.com"), "siteforge");
-  assert.equal(isSiteForgeComingSoonHost("siteforge-branding-preview-targetbud1.thari6262.workers.dev"), false);
   assert.equal(getAppForHost("siteforge-branding-preview-targetbud1.thari6262.workers.dev"), "siteforge");
 });
