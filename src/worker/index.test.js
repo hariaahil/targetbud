@@ -187,7 +187,9 @@ test("public content routes receive unique server-rendered titles, descriptions 
     ["/privacy-policy", "Privacy Policy | TargetBud"],
     ["/terms", "Terms of Service | TargetBud"],
     ["/disclaimer", "Disclaimer | TargetBud"],
-    ["/cookie-policy", "Cookie Policy | TargetBud"]
+    ["/cookie-policy", "Cookie Policy | TargetBud"],
+    ["/free-tools", "Free Marketing Tools & ROI Calculator | TargetBud"],
+    ["/free-tools/roi-calculator", "Free Marketing ROI Calculator | TargetBud"]
   ];
   for (const [path, title] of routes) {
     const response = await worker.fetch(request("targetbud.com", path), { ASSETS: htmlAssetsStub() });
@@ -262,6 +264,8 @@ test("public sitemap excludes all legal and policy pages", async () => {
   assert.ok(xml.includes("https://targetbud.com/blog/seo-audit-checklist-for-small-business-websites"));
   assert.ok(xml.includes("https://targetbud.com/blog/how-to-write-seo-friendly-blog-posts"));
   assert.ok(xml.includes("https://targetbud.com/blog/title-tags-meta-descriptions-headings-guide"));
+  assert.ok(xml.includes("https://targetbud.com/free-tools"));
+  assert.ok(xml.includes("https://targetbud.com/free-tools/roi-calculator"));
   for (const excluded of ["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy", "/browser-mcp"]) {
     assert.ok(!xml.includes(excluded), `sitemap should exclude ${excluded}`);
   }
@@ -291,4 +295,23 @@ test("canonical TargetBud domain remains indexable", async () => {
   const response = await worker.fetch(request("targetbud.com"), { ASSETS: htmlAssetsStub() });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("x-robots-tag"), null);
+});
+
+
+test("free tools routes are indexable and included in the public sitemap", async () => {
+  for (const [path, title] of [
+    ["/free-tools", "Free Marketing Tools & ROI Calculator | TargetBud"],
+    ["/free-tools/roi-calculator", "Free Marketing ROI Calculator | TargetBud"]
+  ]) {
+    const response = await worker.fetch(request("targetbud.com", path), { ASSETS: htmlAssetsStub() });
+    const html = await response.text();
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("x-robots-tag"), null);
+    assert.ok(html.includes(`<title>${title}</title>`));
+    assert.ok(html.includes(`href="https://targetbud.com${path}"`));
+  }
+  const sitemap = await worker.fetch(request("targetbud.com", "/sitemap.xml", "application/xml"), { ASSETS: assetsStub() });
+  const xml = await sitemap.text();
+  assert.ok(xml.includes("https://targetbud.com/free-tools"));
+  assert.ok(xml.includes("https://targetbud.com/free-tools/roi-calculator"));
 });
