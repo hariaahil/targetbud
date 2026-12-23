@@ -4,6 +4,7 @@ import siteForgeAiHandler from "../server/api/siteforge-ai.js";
 const MAIN_HOST = "targetbud.com";
 // Both SEO subdomains serve the same SEO Analyzer entry point.
 const SEO_HOSTS = new Set(["seo.targetbud.com", "insights.targetbud.com"]);
+const SEO_COMING_SOON_HOST = "seo.targetbud.com";
 const SITEFORGE_HOSTS = new Set(["site.targetbud.com", "siteforge.targetbud.com", "siteforge-branding-preview-targetbud1.thari6262.workers.dev"]);
 const WORKERS_DEV_HOST = "targetbud1.thari6262.workers.dev";
 
@@ -246,6 +247,7 @@ export default {
     }
 
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
+      if (hostname === SEO_COMING_SOON_HOST) return withIndexingPolicy(json({ error: "Not found." }, 404), hostname);
       if (isSiteForgeHost) return withIndexingPolicy(json({ error: "SiteForge API route not found." }, 404), hostname);
       return withIndexingPolicy(await handleSeoApi(request, env, ctx), hostname);
     }
@@ -257,9 +259,13 @@ export default {
     // Cloudflare Static Assets applies clean-URL redirects for HTML files.
     // Never rewrite "/" to "/index.html" or "/seo-analyzer" to
     // "/seo-analyzer.html", or the redirect returns to the same path forever.
-    const isSeoHost = SEO_HOSTS.has(hostname);
+    const isSeoHost = hostname === "insights.targetbud.com";
     const assetUrl = new URL(request.url);
-    if (isDocumentNavigation(request) && isSeoHost && assetUrl.pathname === "/") {
+    if (isDocumentNavigation(request) && hostname === SEO_COMING_SOON_HOST) {
+      // The SEO holding host serves only the shared entry so its exact-host
+      // client route can render the minimal coming-soon page on every URL.
+      assetUrl.pathname = "/";
+    } else if (isDocumentNavigation(request) && isSeoHost && assetUrl.pathname === "/") {
       assetUrl.pathname = "/seo-analyzer";
     } else if (
       isDocumentNavigation(request) &&
