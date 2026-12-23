@@ -2,7 +2,7 @@ import { handleSeoApi } from "./seo-api.js";
 import siteForgeAiHandler from "../server/api/siteforge-ai.js";
 
 const MAIN_HOST = "targetbud.com";
-// Both SEO subdomains serve the same SEO Analyzer entry point.
+// Insights serves the SEO Analyzer; the separate SEO hostname is a coming-soon holding page.
 const SEO_HOSTS = new Set(["seo.targetbud.com", "insights.targetbud.com"]);
 const SEO_COMING_SOON_HOST = "seo.targetbud.com";
 const SITEFORGE_HOSTS = new Set(["site.targetbud.com", "siteforge.targetbud.com", "siteforge-branding-preview-targetbud1.thari6262.workers.dev"]);
