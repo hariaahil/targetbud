@@ -565,3 +565,17 @@
 .tb-technical-findings-subhead{margin-top:12px}
 @media(max-width:760px){.tb-technical-status-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tb-technical-status-summary>article{min-height:92px;padding:12px;gap:9px}.tb-technical-status-icon{width:31px;height:31px;font-size:17px}.tb-technical-check-grid{grid-template-columns:1fr}}
 @media(max-width:420px){.tb-technical-status-summary>article{gap:7px;padding:10px}.tb-technical-status-summary strong{font-size:25px}.tb-technical-status-summary>article>div>span{font-size:9px}.tb-technical-status-pill{font-size:8px}.tb-technical-check-card{padding:13px}.tb-technical-check-card details{margin-left:42px}}
+
+/* Warm, high-contrast finding-card treatment inspired by the supplied reference */
+.tb-technical-check-card{border-color:#f1e7a7;background:linear-gradient(180deg,#fff 0%,#fffefa 100%);box-shadow:0 3px 10px rgba(126,94,20,.07)}
+.tb-technical-check-card:hover{border-color:#e8d77c;box-shadow:0 6px 16px rgba(126,94,20,.11)}
+.tb-technical-check-card.is-passed{border-left-color:#22c55e}
+.tb-technical-check-card.is-warning{border-left-color:#f59e0b}
+.tb-technical-check-card.is-error{border-left-color:#ef4444}
+.tb-technical-check-card.is-unmeasured{border-left-color:#98a2b3}
+.tb-technical-check-card .tb-technical-status-icon{width:42px;height:42px;font-size:20px}
+.tb-technical-check-card.is-passed .tb-technical-status-icon{background:#dcfce7;color:#22a765}
+.tb-technical-check-card.is-warning .tb-technical-status-icon{background:#fef9c3;color:#d49a14}
+.tb-technical-check-card.is-error .tb-technical-status-icon{background:#fee2e2;color:#dc4545}
+.tb-technical-check-card.is-unmeasured .tb-technical-status-icon{background:#f2f4f7;color:#667085}
+@media(max-width:760px){.tb-technical-check-card{padding:16px;border-radius:15px}.tb-technical-check-card .tb-technical-status-icon{width:40px;height:40px}}
