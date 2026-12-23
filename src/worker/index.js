@@ -7,7 +7,7 @@ const SEO_HOSTS = new Set(["seo.targetbud.com", "insights.targetbud.com"]);
 const SITEFORGE_HOSTS = new Set(["site.targetbud.com", "siteforge.targetbud.com", "siteforge-branding-preview-targetbud1.thari6262.workers.dev"]);
 const WORKERS_DEV_HOST = "targetbud1.thari6262.workers.dev";
 
-const NOINDEX_PUBLIC_PATHS = new Set(["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy"]);
+const NOINDEX_PUBLIC_PATHS = new Set(["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy", "/browser-mcp"]);
 const PUBLIC_SITEMAP_PATHS = [
   "/",
   "/about",
