@@ -5,12 +5,8 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
-import { getAppForHost, isSiteForgeComingSoonHost, isSeoComingSoonHost } from "../siteforge-host-routing.js";
+import { getAppForHost } from "../siteforge-host-routing.js";
 import { chooseStore } from "../src/siteforge-store-routing.js";
-
-test("routes the new public SiteForge domain to SiteForge", () => {
-  assert.equal(getAppForHost("site.targetbud.com"), "siteforge");
-});
 
 test("keeps the existing SiteForge domain working", () => {
   assert.equal(getAppForHost("siteforge.targetbud.com"), "siteforge");
@@ -22,18 +18,11 @@ test("keeps the TargetBud apex and www domains on the marketing homepage", () =>
 });
 
 test("normalizes case and a trailing DNS dot", () => {
-  assert.equal(getAppForHost("SITE.TARGETBUD.COM."), "siteforge");
+  assert.equal(getAppForHost("SITEFORGE.TARGETBUD.COM."), "siteforge");
 });
 
 test("routes the isolated SiteForge Cloudflare preview hostname to SiteForge", () => {
   assert.equal(getAppForHost("siteforge-branding-preview-targetbud1.thari6262.workers.dev"), "siteforge");
-});
-
-test("SiteForge host overrides TargetBud homepage metadata", async () => {
-  const source = await readFile(resolve(here, "../targetbud-entry.jsx"), "utf8");
-  assert.match(source, /SiteForge Coming Soon/);
-  assert.match(source, /https:\/\/site\.targetbud\.com\//);
-  assert.match(source, /meta\[name="description"\]/);
 });
 
 test("SiteForge keeps the TargetBud favicon, theme color and noindex metadata", async () => {
@@ -102,43 +91,9 @@ test("unauthenticated builder access returns to the requested builder after logi
   assert.ok(source.includes('next&&next.startsWith("/builder/")?next:"/dashboard"'));
 });
 
-test("only the exact site.targetbud.com hostname gets the SiteForge empty coming-soon slate", async () => {
-  assert.equal(isSiteForgeComingSoonHost("site.targetbud.com"), true);
-  assert.equal(isSiteForgeComingSoonHost("SITE.TARGETBUD.COM."), true);
-  assert.equal(isSiteForgeComingSoonHost("siteforge.targetbud.com"), false);
-  assert.equal(isSiteForgeComingSoonHost("targetbud.com"), false);
-  assert.equal(isSiteForgeComingSoonHost("www.targetbud.com"), false);
-  assert.equal(isSiteForgeComingSoonHost("insights.targetbud.com"), false);
-  assert.equal(isSiteForgeComingSoonHost("seo.targetbud.com"), false);
-  const entry = await readFile(resolve(here, "../targetbud-entry.jsx"), "utf8");
-  const page = await readFile(resolve(here, "../src/SiteForgeComingSoon.jsx"), "utf8");
-  const css = await readFile(resolve(here, "../siteforge-brand.css"), "utf8");
-  assert.match(entry, /isComingSoonOnlyHost/);
-  assert.match(entry, /import\("\.\/src\/SiteForgeComingSoon\.jsx"\)/);
-  assert.match(page, /SiteForge is coming soon/);
-  assert.match(page, /siteforge-coming-soon-banner/);
-  assert.match(css, /\.siteforge-empty-slate/);
-});
-
-test("only the exact seo.targetbud.com hostname gets the SEO coming-soon slate", async () => {
-  assert.equal(isSeoComingSoonHost("seo.targetbud.com"), true);
-  assert.equal(isSeoComingSoonHost("SEO.TARGETBUD.COM."), true);
-  assert.equal(isSeoComingSoonHost("targetbud.com"), false);
-  assert.equal(isSeoComingSoonHost("www.targetbud.com"), false);
-  assert.equal(isSeoComingSoonHost("site.targetbud.com"), false);
-  assert.equal(isSeoComingSoonHost("insights.targetbud.com"), false);
-  assert.equal(isSeoComingSoonHost("siteforge.targetbud.com"), false);
-  const entry = await readFile(resolve(here, "../targetbud-entry.jsx"), "utf8");
-  const page = await readFile(resolve(here, "../src/SeoComingSoon.jsx"), "utf8");
-  assert.match(entry, /isSeoComingSoonOnlyHost/);
-  assert.match(entry, /import\("\.\/src\/SeoComingSoon\.jsx"\)/);
-  assert.match(page, /SEO tools are coming soon/);
-  assert.match(page, /SEO TOOLS BY TARGETBUD/);
-});
-
-test("other SiteForge aliases continue to load the full builder", () => {
-  assert.equal(isSiteForgeComingSoonHost("siteforge.targetbud.com"), false);
+test("retired SiteForge and SEO subdomains no longer route to an app", () => {
+  assert.equal(getAppForHost("site.targetbud.com"), "targetbud");
+  assert.equal(getAppForHost("seo.targetbud.com"), "targetbud");
   assert.equal(getAppForHost("siteforge.targetbud.com"), "siteforge");
-  assert.equal(isSiteForgeComingSoonHost("siteforge-branding-preview-targetbud1.thari6262.workers.dev"), false);
   assert.equal(getAppForHost("siteforge-branding-preview-targetbud1.thari6262.workers.dev"), "siteforge");
 });
