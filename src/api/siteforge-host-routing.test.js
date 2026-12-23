@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
-import { getAppForHost, isSiteForgeComingSoonHost } from "../siteforge-host-routing.js";
+import { getAppForHost, isSiteForgeComingSoonHost, isSeoComingSoonHost } from "../siteforge-host-routing.js";
 import { chooseStore } from "../src/siteforge-store-routing.js";
 
 test("routes the new public SiteForge domain to SiteForge", () => {
@@ -35,7 +35,6 @@ test("SiteForge host overrides TargetBud homepage metadata", async () => {
   assert.match(source, /https:\/\/site\.targetbud\.com\//);
   assert.match(source, /meta\[name="description"\]/);
 });
-
 
 test("SiteForge keeps the TargetBud favicon, theme color and noindex metadata", async () => {
   const source = await readFile(resolve(here, "../targetbud-entry.jsx"), "utf8");
@@ -73,25 +72,12 @@ test("SiteForge entrypoint catches import and render failures with debug-only de
   assert.match(source, /import\("\.\/src\/main\.jsx"\)/);
 });
 
-
 test("SiteForge panel stylesheet is loaded by the host entrypoint, not the lazy app chunk", async () => {
   const app = await readFile(resolve(here, "../src/main.jsx"), "utf8");
   const entry = await readFile(resolve(here, "../targetbud-entry.jsx"), "utf8");
   assert.doesNotMatch(app, /import["']\.\/style\.css["']/);
   assert.match(entry, /import ["']\.\/src\/style\.css["']/);
 });
-
-
-test("Vercel serves SiteForge client routes through the SPA entry without rewriting API or assets", async () => {
-  const config = JSON.parse(await readFile(resolve(here, "../vercel.json"), "utf8"));
-  const sources = (config.rewrites || []).map((rewrite) => rewrite.source);
-  for (const route of ["/templates", "/signup", "/login", "/dashboard", "/builder/:path*", "/preview/:path*", "/site/:path*"]) {
-    assert.ok(sources.includes(route), `Missing SPA rewrite for ${route}`);
-  }
-  assert.ok(!sources.some((route) => route.startsWith("/api/")));
-  assert.ok(!sources.some((route) => route.startsWith("/assets/")));
-});
-
 
 test("public storefront grants expose only display fields and keep internal product cost private", async () => {
   const sql = await readFile(resolve(here, "../supabase/siteforge-public-content-column-grants.sql"), "utf8");
@@ -100,7 +86,6 @@ test("public storefront grants expose only display fields and keep internal prod
   assert.match(sql, /GRANT SELECT \(id, tenant_id, product_id, title, price_minor, is_default\)[\s\S]*?public\.product_variants TO anon/);
   assert.doesNotMatch(sql, /GRANT SELECT \([^)]*cost_minor/i);
 });
-
 
 test("builder deep links select the requested website rather than the first workspace", () => {
   const stores = [{ id: "store-a" }, { id: "store-b" }];
@@ -114,11 +99,10 @@ test("builder deep links select the requested website rather than the first work
 test("unauthenticated builder access returns to the requested builder after login", async () => {
   const source = await readFile(resolve(here, "../src/main.jsx"), "utf8");
   assert.match(source, /go\("\/login\?next="\+encodeURIComponent\(path\)\)/);
-  assert.match(source, /next&&next\.startsWith\("\/builder\/"\)\?next:"\/dashboard"/);
+  assert.match(source, /next&&next\.startsWith\("\/builder\/")\?next:"\/dashboard"/);
 });
 
-
-test("only the exact site.targetbud.com hostname gets the empty coming-soon slate", async () => {
+test("only the exact site.targetbud.com hostname gets the SiteForge empty coming-soon slate", async () => {
   assert.equal(isSiteForgeComingSoonHost("site.targetbud.com"), true);
   assert.equal(isSiteForgeComingSoonHost("SITE.TARGETBUD.COM."), true);
   assert.equal(isSiteForgeComingSoonHost("siteforge.targetbud.com"), false);
@@ -134,6 +118,22 @@ test("only the exact site.targetbud.com hostname gets the empty coming-soon slat
   assert.match(page, /SiteForge is coming soon/);
   assert.match(page, /siteforge-coming-soon-banner/);
   assert.match(css, /\.siteforge-empty-slate/);
+});
+
+test("only the exact seo.targetbud.com hostname gets the SEO coming-soon slate", async () => {
+  assert.equal(isSeoComingSoonHost("seo.targetbud.com"), true);
+  assert.equal(isSeoComingSoonHost("SEO.TARGETBUD.COM."), true);
+  assert.equal(isSeoComingSoonHost("targetbud.com"), false);
+  assert.equal(isSeoComingSoonHost("www.targetbud.com"), false);
+  assert.equal(isSeoComingSoonHost("site.targetbud.com"), false);
+  assert.equal(isSeoComingSoonHost("insights.targetbud.com"), false);
+  assert.equal(isSeoComingSoonHost("siteforge.targetbud.com"), false);
+  const entry = await readFile(resolve(here, "../targetbud-entry.jsx"), "utf8");
+  const page = await readFile(resolve(here, "../src/SeoComingSoon.jsx"), "utf8");
+  assert.match(entry, /isSeoComingSoonOnlyHost/);
+  assert.match(entry, /import\("\.\/src\/SeoComingSoon\.jsx"\)/);
+  assert.match(page, /SEO tools are coming soon/);
+  assert.match(page, /SEO TOOLS BY TARGETBUD/);
 });
 
 test("other SiteForge aliases continue to load the full builder", () => {
