@@ -114,6 +114,17 @@ export function analyzeHtml(html, url, headers, status) {
     { name:"Hreflang annotations", issueKey:"hreflang_validation", status:invalidHreflang?"warn":"good", severity:invalidHreflang?"warning":null, affectedPageCount:1, detail:hreflangTags.length?invalidHreflang+" of "+hreflangTags.length+" hreflang annotations appear invalid. Reciprocal references are not checked.":"No hreflang annotations were found; these are only needed for localized variants." },
     { name:"Meta refresh redirect", issueKey:"meta_refresh", status:metaRefresh?"warn":"good", severity:metaRefresh?"warning":null, affectedPageCount:1, detail:metaRefresh?"A meta refresh directive was found. Prefer a server-side HTTP redirect.":"No meta refresh redirect was detected." }
   );
+  const responseCacheControl = headers.get("cache-control") || "";
+  const responseContentEncoding = headers.get("content-encoding") || "";
+  const urlObject = new URL(url);
+  const cleanUrlPath = urlObject.pathname === urlObject.pathname.toLowerCase() && !urlObject.pathname.includes(" ");
+  checks.push(
+    { name:"HTTPS", issueKey:"https", status:urlObject.protocol==="https:"?"good":"warn", severity:urlObject.protocol==="https:"?null:"warning", affectedPageCount:1, detail:urlObject.protocol==="https:"?"The page was retrieved over HTTPS; certificate expiry and chain quality are not measured.":"The final page uses HTTP rather than HTTPS." },
+    { name:"Cache-Control header", issueKey:"cache_control", status:responseCacheControl?"good":"warn", severity:responseCacheControl?null:"notice", affectedPageCount:1, detail:responseCacheControl?"Cache-Control: "+responseCacheControl:"No Cache-Control response header was observed. Configure caching according to content freshness and privacy needs." },
+    { name:"Compression (GZIP/Brotli)", issueKey:"compression", status:/(?:br|gzip)/i.test(responseContentEncoding)?"good":"warn", severity:/(?:br|gzip)/i.test(responseContentEncoding)?null:"notice", affectedPageCount:1, detail:responseContentEncoding?"Content-Encoding: "+responseContentEncoding:"No gzip or Brotli Content-Encoding was observed on this response." },
+    { name:"X-Robots-Tag header", issueKey:"x_robots_tag", status:"good", severity:null, affectedPageCount:1, detail:headers.get("x-robots-tag")?"X-Robots-Tag: "+headers.get("x-robots-tag"):"No X-Robots-Tag header was sent; no additional header-level robots directive was observed." },
+    { name:"URL structure", issueKey:"url_structure", status:cleanUrlPath?"good":"warn", severity:cleanUrlPath?null:"notice", affectedPageCount:1, detail:cleanUrlPath?"The URL path uses lowercase characters and contains no spaces.":"The URL path contains uppercase characters or spaces. Review consistency; path case can be meaningful, so this is a heuristic." }
+  );
   return {
     url, checkedAt: new Date().toISOString(), checks,
     page: { status, title, description, h1Count: h1.length, imageCount: images.length, imagesWithoutAlt: missingAlt,
