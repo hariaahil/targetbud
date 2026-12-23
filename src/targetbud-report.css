@@ -527,3 +527,41 @@
  .tb-report-ad-header [data-ad-placement="report-mobile-rectangle"]{display:none}
 }
 @media print{.tb-report-ad-header,.tb-report-ad-rail{display:none!important}}
+
+
+/* Main targetbud.com technical SEO report cards */
+.tb-technical-status-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.tb-technical-status-summary>article{display:flex;align-items:center;gap:13px;min-height:104px;padding:16px;border:1px solid #e4e7ec;border-left:4px solid #98a2b3;border-radius:13px;background:#fff;box-shadow:0 5px 16px rgba(16,24,40,.035)}
+.tb-technical-status-icon{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;font-size:20px;font-weight:800}
+.tb-technical-status-summary>article>div{display:grid;gap:3px;min-width:0}
+.tb-technical-status-summary small{font-size:11px;font-weight:750;color:#475467}
+.tb-technical-status-summary strong{font-size:29px;line-height:1.1;letter-spacing:-.8px;color:#101828}
+.tb-technical-status-summary>article>div>span{font-size:10px;line-height:1.45;color:#667085}
+.tb-technical-status-summary .is-passed,.tb-technical-check-card.is-passed{border-left-color:#12b76a}
+.tb-technical-status-summary .is-passed .tb-technical-status-icon,.tb-technical-check-card.is-passed .tb-technical-status-icon{background:#ecfdf3;color:#027a48}
+.tb-technical-status-summary .is-warning,.tb-technical-check-card.is-warning{border-left-color:#f79009}
+.tb-technical-status-summary .is-warning .tb-technical-status-icon,.tb-technical-check-card.is-warning .tb-technical-status-icon{background:#fffaeb;color:#b54708}
+.tb-technical-status-summary .is-error,.tb-technical-check-card.is-error{border-left-color:#f04438}
+.tb-technical-status-summary .is-error .tb-technical-status-icon,.tb-technical-check-card.is-error .tb-technical-status-icon{background:#fef3f2;color:#b42318}
+.tb-technical-status-summary .is-unmeasured,.tb-technical-check-card.is-unmeasured{border-left-color:#98a2b3}
+.tb-technical-status-summary .is-unmeasured .tb-technical-status-icon,.tb-technical-check-card.is-unmeasured .tb-technical-status-icon{background:#f2f4f7;color:#475467}
+.tb-technical-check-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:24px}
+.tb-technical-check-card{min-width:0;padding:16px;border:1px solid #eaecf0;border-left:4px solid #98a2b3;border-radius:12px;background:#fff;box-shadow:0 4px 14px rgba(16,24,40,.025);transition:box-shadow .18s,border-color .18s}
+.tb-technical-check-card:hover{box-shadow:0 8px 20px rgba(16,24,40,.06)}
+.tb-technical-check-card-top{display:flex;align-items:flex-start;gap:11px}
+.tb-technical-check-card-top>div{flex:1;min-width:0}
+.tb-technical-check-card-top h4{margin:2px 0 5px;font-size:13px;color:#101828}
+.tb-technical-check-card-top p{margin:0;font-size:10px;line-height:1.55;color:#667085}
+.tb-technical-status-pill{flex:none;padding:5px 8px;border-radius:999px;background:#f2f4f7;color:#475467;font-size:9px;font-weight:800}
+.tb-technical-check-card.is-passed .tb-technical-status-pill{background:#ecfdf3;color:#027a48}
+.tb-technical-check-card.is-warning .tb-technical-status-pill{background:#fffaeb;color:#b54708}
+.tb-technical-check-card.is-error .tb-technical-status-pill{background:#fef3f2;color:#b42318}
+.tb-technical-check-card details{margin:12px 0 0 47px;padding-top:10px;border-top:1px solid #f2f4f7}
+.tb-technical-check-card details summary{font-size:10px;font-weight:750;color:#175cd3;cursor:pointer}
+.tb-technical-check-card details ul{padding-left:16px}
+.tb-technical-check-card details li{margin-top:8px;font-size:10px;overflow-wrap:anywhere}
+.tb-technical-check-card details li a{color:#175cd3}
+.tb-technical-check-card details li p{margin:4px 0;color:#667085;line-height:1.55}
+.tb-technical-findings-subhead{margin-top:12px}
+@media(max-width:760px){.tb-technical-status-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tb-technical-status-summary>article{min-height:92px;padding:12px;gap:9px}.tb-technical-status-icon{width:31px;height:31px;font-size:17px}.tb-technical-check-grid{grid-template-columns:1fr}}
+@media(max-width:420px){.tb-technical-status-summary>article{gap:7px;padding:10px}.tb-technical-status-summary strong{font-size:25px}.tb-technical-status-summary>article>div>span{font-size:9px}.tb-technical-status-pill{font-size:8px}.tb-technical-check-card{padding:13px}.tb-technical-check-card details{margin-left:42px}}
