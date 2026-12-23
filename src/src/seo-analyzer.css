@@ -454,3 +454,24 @@
 .seo-suite-route .seo-dashboard-metrics>article,.seo-suite-route .seo-dashboard-metrics>div{min-width:0}
 .seo-suite-route .seo-dashboard-metrics strong{display:block;font-size:22px;font-weight:650;overflow-wrap:anywhere}
 .seo-suite-route .seo-dashboard-metrics small{display:block;color:#667085;font-size:12px;margin-bottom:5px}
+
+
+/* Technical SEO results: visible severity totals and consistent status colors. */
+.seo-technical-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:14px 0 8px}
+.seo-technical-summary article{min-width:0;padding:13px 14px;border:1px solid;border-radius:8px;display:flex;flex-direction:column;gap:4px}
+.seo-technical-summary strong{font-size:23px;line-height:1.2}
+.seo-technical-summary span{font-size:11px;font-weight:650}
+.seo-technical-summary .passed{background:#ecfdf3;border-color:#abefc6;color:#067647}
+.seo-technical-summary .warning{background:#fffaeb;border-color:#fedf89;color:#b54708}
+.seo-technical-summary .error{background:#fef3f2;border-color:#fecdca;color:#b42318}
+.seo-technical-summary .notice{background:#eff8ff;border-color:#b2ddff;color:#175cd3}
+.seo-technical-summary .unmeasured{background:#f2f4f7;border-color:#d0d5dd;color:#475467}
+.seo-status.notice{background:#eff8ff;color:#175cd3}
+.seo-status.not_measured{background:#f2f4f7;color:#667085}
+.seo-result-label{align-self:flex-start;white-space:nowrap;padding:4px 8px;border-radius:999px;font-size:10px!important;font-weight:700}
+.seo-result-label.good{background:#ecfdf3;color:#067647}
+.seo-result-label.warn{background:#fffaeb;color:#b54708}
+.seo-result-label.bad{background:#fef3f2;color:#b42318}
+.seo-result-label.notice{background:#eff8ff;color:#175cd3}
+.seo-result-label.not_measured{background:#f2f4f7;color:#475467}
+@media(max-width:680px){.seo-technical-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.seo-technical-summary article:last-child{grid-column:span 2}}
