@@ -187,8 +187,11 @@ async function discoverSitemaps(origin, robotsText) {
 }
 
 async function technicalAudit(rawUrl) {
+  const auditStartedAt = Date.now();
   const page = await safeGet(rawUrl);
   const origin = new URL(page.url).origin;
+  const pageAudit = analyzeHtml(page.html, page.url, page.headers, page.status);
+  const originResponseMs = Date.now() - auditStartedAt;
   const robotsUrl = origin + "/robots.txt";
   const robotsResult = await fetchTextFile(robotsUrl).catch(() => null);
   const robots = robotsResult && robotsResult.status >= 200 && robotsResult.status < 300 ? robotsResult : null;
@@ -207,7 +210,22 @@ async function technicalAudit(rawUrl) {
   });
   const brokenLinks = linkResults.filter(link => !link.ok);
   const redirectChain = Number(page.redirectCount || 0);
+  const cacheControl = page.headers.get("cache-control") || "";
+  const contentEncoding = page.headers.get("content-encoding") || "";
+  const urlPath = new URL(page.url).pathname;
+  const cleanUrlPath = urlPath === urlPath.toLowerCase() && !urlPath.includes(" ");
   const checks = [
+    { name:"HTTPS / SSL", issueKey:"https", status:new URL(page.url).protocol==="https:"?"good":"warn", severity:new URL(page.url).protocol==="https:"?null:"warning", affectedPageCount:1, detail:new URL(page.url).protocol==="https:"?"The page was retrieved over HTTPS. Certificate expiry and chain quality are not independently measured.":"The final page uses HTTP rather than HTTPS." },
+    { name:"Page load speed", issueKey:"page_load_speed", status:"not_measured", severity:null, affectedPageCount:0, detail:"A real browser-based load measurement was not collected. The server fetch completed in "+originResponseMs+" ms; this is not equivalent to browser load time or Core Web Vitals." },
+    { name:"robots.txt", issueKey:"robots_file", status:robots?"good":"warn", severity:robots?null:"notice", affectedPageCount:robots?0:1, detail:robots?"robots.txt returned HTTP "+robots.status+".":"robots.txt was not available at the origin root. Crawling is not automatically blocked when robots.txt is absent." },
+    { name:"Canonical tag", issueKey:"canonical_url", status:pageAudit.page.canonical?"good":"warn", severity:pageAudit.page.canonical?null:"notice", affectedPageCount:pageAudit.page.canonical?0:1, detail:pageAudit.page.canonical?"Canonical target: "+pageAudit.page.canonical:"No canonical link was found. Add one when the page has a preferred URL; absence is not automatically an indexing error." },
+    { name:"Mobile viewport meta", issueKey:"mobile_viewport", status:pageAudit.page.viewport?"good":"warn", severity:pageAudit.page.viewport?null:"warning", affectedPageCount:pageAudit.page.viewport?0:1, detail:pageAudit.page.viewport?"A mobile viewport declaration was found.":"No viewport meta declaration was found." },
+    { name:"URL structure", issueKey:"url_structure", status:cleanUrlPath?"good":"warn", severity:cleanUrlPath?null:"notice", affectedPageCount:cleanUrlPath?0:1, detail:cleanUrlPath?"The URL path uses lowercase characters and contains no spaces.":"The URL path contains uppercase characters or spaces; review consistency. This is a heuristic." },
+    { name:"HTTP status code", issueKey:"http_status", status:page.status>=200&&page.status<400?"good":"bad", severity:page.status>=400?"error":null, affectedPageCount:page.status>=400?1:0, detail:"Final response returned HTTP "+page.status+"." },
+    { name:"Compression (GZIP/Brotli)", issueKey:"compression", status:/(?:br|gzip)/i.test(contentEncoding)?"good":"warn", severity:/(?:br|gzip)/i.test(contentEncoding)?null:"notice", affectedPageCount:/(?:br|gzip)/i.test(contentEncoding)?0:1, detail:contentEncoding?"Content-Encoding: "+contentEncoding:"No gzip or Brotli Content-Encoding was observed." },
+    { name:"Cache-Control header", issueKey:"cache_control", status:cacheControl?"good":"warn", severity:cacheControl?null:"notice", affectedPageCount:cacheControl?0:1, detail:cacheControl?"Cache-Control: "+cacheControl:"No Cache-Control response header was observed." },
+    { name:"X-Robots-Tag header", issueKey:"x_robots_tag", status:"good", severity:null, affectedPageCount:0, detail:page.headers.get("x-robots-tag")?"X-Robots-Tag: "+page.headers.get("x-robots-tag"):"No X-Robots-Tag header was sent; no additional header-level robots directive was observed." },
+
     { name:"HTTPS", issueKey:"https", status:home.protocol==="https:"?"good":"warn", severity:home.protocol==="https:"?null:"warning", affectedPageCount:1, detail:home.protocol==="https:"?"The final page uses HTTPS.":"The final page uses HTTP, not HTTPS." },
     { name:"Redirect chain", issueKey:"redirect_chain", status:redirectChain>1?"warn":"good", severity:redirectChain>1?"warning":null, affectedPageCount:1, detail:redirectChain>1?redirectChain+" redirects were followed. Reduce unnecessary redirect hops.":redirectChain===1?"One redirect was followed to the final URL; this is not treated as a chain.":"No redirect was needed." },
     { name:"robots.txt", issueKey:"robots_file", status:robots?"good":"warn", severity:robots?null:"notice", affectedPageCount:1, detail:robots?"robots.txt returned HTTP "+robots.status+".":"robots.txt was not available at the origin root. Without a robots file, crawling is not automatically blocked." },
