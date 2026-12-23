@@ -22,31 +22,6 @@ test("main host lets static assets serve the root index without an HTML redirect
   assert.equal(await response.text(), "/");
 });
 
-test("SEO holding host serves the shared entry at its root", async () => {
-  const response = await worker.fetch(request("seo.targetbud.com"), { ASSETS: assetsStub() });
-  assert.equal(response.status, 200);
-  assert.equal(await response.text(), "/");
-  assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
-});
-
-test("SEO holding host serves only the coming-soon entry for legacy document routes", async () => {
-  for (const path of ["/seo-analyzer", "/seo-analyzer.html", "/report", "/old-dashboard"]) {
-    const response = await worker.fetch(request("seo.targetbud.com", path), { ASSETS: assetsStub() });
-    assert.equal(response.status, 200, path);
-    assert.equal(await response.text(), "/", path);
-    assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow", path);
-  }
-});
-
-test("SEO holding host does not expose legacy SEO API routes", async () => {
-  const response = await worker.fetch(request("seo.targetbud.com", "/api/analyze", "application/json"), {
-    ASSETS: assetsStub(),
-    SEO_RATE_LIMITER: { async limit() { return { success: true }; } }
-  });
-  assert.equal(response.status, 404);
-  assert.equal((await response.json()).error, "Not found.");
-});
-
 test("Insights host maps its root to the clean SEO Analyzer URL", async () => {
   const response = await worker.fetch(request("insights.targetbud.com"), { ASSETS: assetsStub() });
   assert.equal(response.status, 200);
@@ -145,29 +120,10 @@ test("SiteForge preview host serves the SiteForge app and remains noindex", asyn
 });
 
 
-test("SiteForge hostname serves the shared React entry for its root", async () => {
-  const response = await worker.fetch(request("site.targetbud.com"), { ASSETS: assetsStub() });
-  assert.equal(response.status, 200);
-  assert.equal(await response.text(), "/");
-});
-
-test("SiteForge client routes serve the shared React entry", async () => {
-  const response = await worker.fetch(request("site.targetbud.com", "/templates"), { ASSETS: assetsStub() });
-  assert.equal(response.status, 200);
-  assert.equal(await response.text(), "/");
-});
-
 test("legacy SiteForge hostname remains supported", async () => {
   const response = await worker.fetch(request("siteforge.targetbud.com", "/signup"), { ASSETS: assetsStub() });
   assert.equal(response.status, 200);
   assert.equal(await response.text(), "/");
-});
-
-test("SiteForge health endpoint identifies the SiteForge service", async () => {
-  const response = await worker.fetch(request("site.targetbud.com", "/health", "application/json"), {});
-  const body = await response.json();
-  assert.equal(response.status, 200);
-  assert.equal(body.service, "siteforge");
 });
 
 test("SiteForge API is not exposed on the TargetBud marketing hostname", async () => {
@@ -175,9 +131,12 @@ test("SiteForge API is not exposed on the TargetBud marketing hostname", async (
   assert.equal(response.status, 404);
 });
 
-test("SiteForge API unknown routes do not fall through to SEO APIs", async () => {
-  const response = await worker.fetch(request("site.targetbud.com", "/api/seo-analyze", "application/json"), {});
-  assert.equal(response.status, 404);
+test("retired SiteForge and SEO hostnames are rejected", async () => {
+  for (const host of ["site.targetbud.com", "seo.targetbud.com"]) {
+    const response = await worker.fetch(request(host), { ASSETS: assetsStub() });
+    assert.equal(response.status, 404, host);
+    assert.equal(await response.text(), "Unknown TargetBud host", host);
+  }
 });
 
 
@@ -293,7 +252,7 @@ test("public sitemap excludes all legal and policy pages", async () => {
 
 
 test("all non-canonical TargetBud subdomains are excluded from search indexes", async () => {
-  for (const host of ["insights.targetbud.com", "seo.targetbud.com", "site.targetbud.com", "siteforge.targetbud.com", "targetbud1.thari6262.workers.dev"]) {
+  for (const host of ["insights.targetbud.com", "siteforge.targetbud.com", "targetbud1.thari6262.workers.dev"]) {
     const response = await worker.fetch(request(host), { ASSETS: htmlAssetsStub() });
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow", `missing noindex for ${host}`);
@@ -301,7 +260,7 @@ test("all non-canonical TargetBud subdomains are excluded from search indexes", 
 });
 
 test("subdomain robots.txt permits crawling so Google can read the noindex response header", async () => {
-  const response = await worker.fetch(request("site.targetbud.com", "/robots.txt", "text/plain"), { ASSETS: assetsStub() });
+  const response = await worker.fetch(request("insights.targetbud.com", "/robots.txt", "text/plain"), { ASSETS: assetsStub() });
   const body = await response.text();
   assert.equal(response.status, 200);
   assert.match(body, /User-agent: \*/);
