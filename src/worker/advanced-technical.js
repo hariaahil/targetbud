@@ -62,6 +62,9 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
     const pushCheck = (name, issueKey, status, detail, severity = null) => technicalChecks.push({
       name, issueKey, status, severity, url: pageUrl, affectedPageCount: status === "good" ? 0 : 1, detail
     });
+    pushCheck("Robots.txt", "robots_txt", robots.found ? "good" : "warn",
+      robots.found ? "A readable robots.txt file was found at the website origin." : "No readable robots.txt file was found at the website origin. Add one if you need to declare crawler access rules or sitemap locations.",
+      robots.found ? null : "low");
     pushCheck("HTTPS / SSL", "https", parsedPageUrl?.protocol === "https:" ? "good" : "warn",
       parsedPageUrl?.protocol === "https:" ? "The page was retrieved over HTTPS; this confirms a successful TLS connection, not certificate expiry or chain quality." : "The final page uses HTTP rather than HTTPS.",
       parsedPageUrl?.protocol === "https:" ? null : "medium");
