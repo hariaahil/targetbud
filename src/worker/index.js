@@ -54,7 +54,7 @@ const PUBLIC_PAGE_META = {
     description: "TargetBud Browser MCP utility."
   },
   "/free-tools": {
-    title: "Free Marketing Tools & ROI Calculator | TargetBud",
+    title: "Free Marketing Tools and ROI Calculator | TargetBud",
     description: "Explore free TargetBud marketing tools, including a marketing ROI calculator and a free website SEO audit. No signup required."
   },
   "/free-tools/roi-calculator": {
