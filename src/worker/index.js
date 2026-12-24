@@ -60,6 +60,22 @@ const PUBLIC_PAGE_META = {
   "/free-tools/roi-calculator": {
     title: "Free Marketing ROI Calculator | TargetBud",
     description: "Calculate marketing return on investment with simple ROI and campaign estimates using ad spend, leads, conversion rate and average sale value."
+  },
+  "/blog": {
+    title: "SEO Blog: Practical SEO Guides and Tutorials | TargetBud",
+    description: "Learn practical SEO with TargetBud guides on website audits, technical SEO, content writing, titles, meta descriptions and headings."
+  },
+  "/blog/seo-audit-checklist-for-small-business-websites": {
+    title: "SEO Audit Checklist for Small Business Websites: 15 Checks That Matter | TargetBud",
+    description: "A practical website SEO audit checklist covering indexing, titles, headings, links, sitemaps, mobile usability and content quality—with clear fixes."
+  },
+  "/blog/how-to-write-seo-friendly-blog-posts": {
+    title: "How to Write SEO-Friendly Blog Posts: A Practical Step-by-Step Guide | TargetBud",
+    description: "Learn how to plan, structure and publish useful SEO blog posts with search intent, titles, headings, internal links, original examples and on-page checks."
+  },
+  "/blog/title-tags-meta-descriptions-headings-guide": {
+    title: "Title Tags, Meta Descriptions and Headings: How to Optimise Them Correctly | TargetBud",
+    description: "A clear guide to SEO title tags, meta descriptions and H1–H3 headings: practical examples, common mistakes and a simple quality-control checklist."
   }
 };
 
@@ -72,13 +88,18 @@ const PUBLIC_PAGE_H1 = {
   "/disclaimer": "Important disclaimer.",
   "/cookie-policy": "Cookie policy.",
   "/free-tools": "Free marketing tools to help you make better decisions.",
-  "/free-tools/roi-calculator": "Calculate your marketing return on investment."
+  "/free-tools/roi-calculator": "Calculate your marketing return on investment.",
+  "/blog": "Practical SEO guides to help your website grow.",
+  "/blog/seo-audit-checklist-for-small-business-websites": "SEO Audit Checklist for Small Business Websites: 15 Checks That Matter",
+  "/blog/how-to-write-seo-friendly-blog-posts": "How to Write SEO-Friendly Blog Posts: A Practical Step-by-Step Guide",
+  "/blog/title-tags-meta-descriptions-headings-guide": "Title Tags, Meta Descriptions and Headings: How to Optimise Them Correctly"
 };
 
 const PUBLIC_PAGE_LINKS = [
   ["/", "Home"],
   ["/about", "About"],
   ["/contact", "Contact"],
+  ["/blog", "Blogs"],
   ["/free-tools", "Free tools"],
   ["/free-tools/roi-calculator", "ROI calculator"],
   ["/privacy-policy", "Privacy Policy"],
@@ -87,6 +108,18 @@ const PUBLIC_PAGE_LINKS = [
   ["/cookie-policy", "Cookie Policy"]
 ];
 
+const KNOWN_MAIN_PATHS = new Set([
+  ...PUBLIC_SITEMAP_PATHS,
+  ...NOINDEX_PUBLIC_PATHS,
+  "/report",
+  "/tools"
+]);
+
+function isKnownMainPath(pathname) {
+  const normalized = pathname !== "/" && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+  return KNOWN_MAIN_PATHS.has(normalized) || normalized.startsWith("/tools/");
+}
+
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -94,22 +127,24 @@ function escapeHtml(value) {
 }
 
 function addPublicPageSeo(html, pathname) {
-  const meta = PUBLIC_PAGE_META[pathname];
+  const normalized = pathname !== "/" && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+  const meta = PUBLIC_PAGE_META[normalized];
   if (!meta || !/<head\b/i.test(html)) return html;
 
   const title = escapeHtml(meta.title);
   const description = escapeHtml(meta.description);
-  const canonical = `https://targetbud.com${pathname === "/" ? "/" : pathname}`;
+  const canonical = `https://targetbud.com${normalized === "/" ? "/" : normalized}`;
   let output = html
     .replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, `<title>${title}</title>`)
     .replace(/<meta\s+name=["']description["'][^>]*>/i, `<meta name="description" content="${description}" />`)
     .replace(/<link\s+rel=["']canonical["'][^>]*>/i, `<link rel="canonical" href="${canonical}" />`)
     .replace(/<meta\s+property=["']og:title["'][^>]*>/i, `<meta property="og:title" content="${title}" />`)
     .replace(/<meta\s+property=["']og:description["'][^>]*>/i, `<meta property="og:description" content="${description}" />`)
+    .replace(/<meta\s+property=["']og:url["'][^>]*>/i, `<meta property="og:url" content="${canonical}" />`)
     .replace(/<meta\s+name=["']twitter:title["'][^>]*>/i, `<meta name="twitter:title" content="${title}" />`)
     .replace(/<meta\s+name=["']twitter:description["'][^>]*>/i, `<meta name="twitter:description" content="${description}" />`);
 
-  if (NOINDEX_PUBLIC_PATHS.has(pathname)) {
+  if (NOINDEX_PUBLIC_PATHS.has(normalized) || normalized === "/report") {
     output = output
       .replace(/<meta\s+name=["']robots["'][^>]*>/i, "")
       .replace(/<\/head>/i, '<meta name="robots" content="noindex, nofollow" /></head>');
@@ -118,8 +153,8 @@ function addPublicPageSeo(html, pathname) {
   const crawlableLinks = PUBLIC_PAGE_LINKS
     .map(([href, label]) => `<a href="${href}">${label}</a>`)
     .join(" ");
-  const heading = escapeHtml(PUBLIC_PAGE_H1[pathname] || meta.title);
-  const noscriptNav = `<noscript><main><h1>${heading}</h1><nav aria-label="TargetBud pages">${crawlableLinks}</nav></main></noscript>`;
+  const heading = escapeHtml(PUBLIC_PAGE_H1[normalized] || meta.title);
+  const noscriptNav = `<noscript><main><h1>${heading}</h1><p>${description}</p><nav aria-label="TargetBud pages">${crawlableLinks}</nav></main></noscript>`;
   return output.replace(/<body\b[^>]*>/i, (bodyTag) => bodyTag + noscriptNav);
 }
 
@@ -202,7 +237,7 @@ export default {
     // Keep search-engine discovery on the canonical apex domain only.
     // Every TargetBud subdomain remains usable by people, but is excluded from crawling.
     if (url.pathname === "/robots.txt" && hostname !== MAIN_HOST) {
-      return withIndexingPolicy(new Response("User-agent: *\\nAllow: /\\n", {
+      return withIndexingPolicy(new Response("User-agent: *\nAllow: /\n", {
         headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" }
       }), hostname);
     }
@@ -258,7 +293,12 @@ export default {
     // Never rewrite "/" to "/index.html" or "/seo-analyzer" to
     // "/seo-analyzer.html", or the redirect returns to the same path forever.
     const isSeoHost = hostname === "insights.targetbud.com";
+    const isMainSiteHost = hostname === MAIN_HOST || hostname === "www.targetbud.com";
     const assetUrl = new URL(request.url);
+    const isUnknownMainRoute = isDocumentNavigation(request) && isMainSiteHost &&
+      assetUrl.pathname !== "/" &&
+      !assetUrl.pathname.split("/").pop().includes(".") &&
+      !isKnownMainPath(assetUrl.pathname);
     if (isDocumentNavigation(request) && isSeoHost && assetUrl.pathname === "/") {
       assetUrl.pathname = "/seo-analyzer";
     } else if (
@@ -277,19 +317,28 @@ export default {
     const headers = new Headers(response.headers);
     headers.set("x-content-type-options", "nosniff");
     headers.set("referrer-policy", "strict-origin-when-cross-origin");
-    if ((hostname === MAIN_HOST || hostname === "www.targetbud.com") && NOINDEX_PUBLIC_PATHS.has(url.pathname)) {
+    headers.set("x-frame-options", "SAMEORIGIN");
+    headers.set("strict-transport-security", "max-age=31536000; includeSubDomains");
+    headers.set("permissions-policy", "camera=(), microphone=(), geolocation=()");
+    const normalizedPath = url.pathname !== "/" && url.pathname.endsWith("/") ? url.pathname.slice(0, -1) : url.pathname;
+    if (isMainSiteHost && NOINDEX_PUBLIC_PATHS.has(normalizedPath)) {
       // Legal pages remain available to visitors but must never appear in search results.
       headers.set("x-robots-tag", "noindex, nofollow");
     }
-    if (hostname === MAIN_HOST && url.pathname === "/report") {
+    if (isMainSiteHost && normalizedPath === "/report") {
       // Reports contain user-submitted URLs and audit output; keep generated reports out of search indexes.
       headers.set("x-robots-tag", "noindex, nofollow");
     }
+    if (isUnknownMainRoute) {
+      headers.set("x-robots-tag", "noindex, nofollow");
+    }
     if (isDocumentNavigation(request)) headers.set("cache-control", "no-cache");
+    const finalStatus = isUnknownMainRoute && response.status === 200 ? 404 : response.status;
+    const finalStatusText = isUnknownMainRoute && response.status === 200 ? "Not Found" : response.statusText;
     if (
       request.method === "GET" &&
       response.status === 200 &&
-      (hostname === MAIN_HOST || hostname === "www.targetbud.com") &&
+      isMainSiteHost &&
       (headers.get("content-type") || "").includes("text/html")
     ) {
       const html = await response.text();
@@ -299,14 +348,14 @@ export default {
       transformedHeaders.delete("content-encoding");
       transformedHeaders.delete("etag");
       return withIndexingPolicy(new Response(addPublicPageSeo(html, url.pathname), {
-        status: response.status,
-        statusText: response.statusText,
+        status: finalStatus,
+        statusText: finalStatusText,
         headers: transformedHeaders
       }), hostname);
     }
     return withIndexingPolicy(new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
+      status: finalStatus,
+      statusText: finalStatusText,
       headers
     }), hostname);
   }

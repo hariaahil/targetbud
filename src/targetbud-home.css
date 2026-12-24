@@ -186,31 +186,32 @@
 .tb-stage-final-cta .button-primary{background:#fff;color:#0B1F3A;border-color:#fff}
 .tb-simple-footer{border-top:1px solid #eaecf0;background:#fff}
 .tb-simple-footer-inner{max-width:1280px;margin:auto;padding:25px 36px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-.tb-simple-footer-inner>p{margin:0;color:#667085;font-size:10px}
-.tb-simple-footer-links{display:flex;align-items:center;gap:17px;margin-left:auto;color:#667085;font-size:10px}
+.tb-simple-footer-inner>p{margin:0;color:#667085;font-size:12px}
+.tb-simple-footer-links{display:flex;align-items:center;gap:17px;margin-left:auto;color:#667085;font-size:12px}
 .tb-simple-footer-links a:hover{color:#10294B}
-.tb-social-links{display:flex;align-items:center;gap:8px;margin-left:auto}
-.tb-social-links a{width:29px;height:29px;display:grid;place-items:center;border:1px solid #e4e7ec;border-radius:50%;color:#667085;transition:color .18s,border-color .18s,background .18s}
-.tb-social-links svg{width:14px;height:14px;display:block;fill:currentColor}
+.tb-social-links{display:flex;align-items:center;gap:8px}
+.tb-social-links a{width:36px;height:36px;display:grid;place-items:center;border:1px solid #e4e7ec;border-radius:50%;color:#667085;transition:color .18s,border-color .18s,background .18s}
+.tb-social-links svg{width:16px;height:16px;display:block;fill:currentColor}
 .tb-social-links a:hover{color:#F64B1B;border-color:#F4B39C;background:#fff7f4}
 .tb-social-links a:focus-visible{outline:3px solid #F64B1B;outline-offset:3px}
 @media(max-width:900px){.tb-stage-hero{grid-template-columns:1fr;gap:35px;padding:65px 24px}.tb-stage-hero-art{max-width:650px;width:100%;margin:auto}.tb-stage-checks,.tb-stage-how,.tb-stage-faq{padding:62px 24px}}
 @media(max-width:680px){
  .header{height:auto;min-height:68px;padding:12px 18px;display:flex;flex-wrap:wrap;gap:10px}
  .header nav{display:flex!important;position:static;order:3;width:100%;padding:0;background:transparent;border:0;box-shadow:none;flex-direction:row;justify-content:space-between;gap:10px}
- .header nav a{padding:5px 0;border:0;font-size:10px}
- .nav-cta{display:inline-flex;padding:9px 10px;font-size:10px}
+ .header nav a{padding:6px 0;border:0;font-size:12px}
+ .nav-cta{display:inline-flex;padding:9px 12px;font-size:12px}
  .menu{display:none}
  .tb-stage-hero{padding:48px 20px 55px;gap:30px}
  .tb-stage-hero h1{font-size:43px;letter-spacing:-2.4px}
- .tb-stage-hero-copy>p{font-size:13px}
+ .tb-stage-hero-copy>p{font-size:14px}
  .tb-stage-hero-art{padding:18px}
  .tb-stage-report{padding:18px}
  .tb-stage-checks,.tb-stage-how,.tb-stage-faq{padding:55px 20px}
  .tb-stage-check-grid,.tb-stage-steps{grid-template-columns:1fr}
  .tb-stage-section-heading h2{font-size:32px}
- .tb-simple-footer-inner{padding:22px 20px;gap:12px}
- .tb-simple-footer-links{width:100%;margin-left:0;flex-wrap:wrap;gap:13px}
+ .tb-simple-footer-inner{padding:22px 20px;gap:14px}
+ .tb-social-links{margin-left:0}
+ .tb-simple-footer-links{width:100%;margin-left:0;flex-wrap:wrap;gap:14px}
 }
 
 /* Multi-page sitemap audit results */

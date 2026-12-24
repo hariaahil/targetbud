@@ -1,0 +1,22 @@
+# TargetBud
+
+> Free public website SEO audit and crawler. Analyze a single page or crawl up to 100 pages of a website with no login required.
+
+## Primary Tools
+
+- [Free Website SEO Audit](https://targetbud.com/): Check one page URL or crawl up to 100 same-origin pages via internal links and sitemaps.
+- [Free Marketing Tools](https://targetbud.com/free-tools): Collection of free browser-based marketing utilities.
+- [Marketing ROI Calculator](https://targetbud.com/free-tools/roi-calculator): Simple and campaign-level marketing ROI calculator.
+
+## Guides
+
+- [TargetBud SEO Blog](https://targetbud.com/blog): Practical guides on SEO audits, content writing, and on-page fundamentals.
+- [SEO Audit Checklist for Small Business Websites](https://targetbud.com/blog/seo-audit-checklist-for-small-business-websites)
+- [How to Write SEO-Friendly Blog Posts](https://targetbud.com/blog/how-to-write-seo-friendly-blog-posts)
+- [Title Tags, Meta Descriptions and Headings Guide](https://targetbud.com/blog/title-tags-meta-descriptions-headings-guide)
+
+## Company & Contact
+
+- [About TargetBud](https://targetbud.com/about)
+- [Contact TargetBud](https://targetbud.com/contact)
+- Email: hello@targetbud.com

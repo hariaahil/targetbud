@@ -102,11 +102,11 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
       "Enable Brotli or gzip compression for compressible text responses where supported.");
     const headerRobots = String(snapshot.responseRobots || "");
     const metaRobots = String(snapshot.robots || "");
-    const noindexMeta = /(?:^|[,\\s])noindex(?:$|[,\\s])/i.test(metaRobots);
-    const noindexHeader = /(?:^|[,\\s])noindex(?:$|[,\\s])/i.test(headerRobots);
-    const indexMeta = /(?:^|[,\\s])index(?:$|[,\\s])/i.test(metaRobots);
-    const indexHeader = /(?:^|[,\\s])index(?:$|[,\\s])/i.test(headerRobots);
-    const followMeta = /(?:^|[,\\s])nofollow(?:$|[,\\s])/i.test(metaRobots);
+    const noindexMeta = /(?:^|[,\s])noindex(?:$|[,\s])/i.test(metaRobots);
+    const noindexHeader = /(?:^|[,\s])noindex(?:$|[,\s])/i.test(headerRobots);
+    const indexMeta = /(?:^|[,\s])index(?:$|[,\s])/i.test(metaRobots);
+    const indexHeader = /(?:^|[,\s])index(?:$|[,\s])/i.test(headerRobots);
+    const followMeta = /(?:^|[,\s])nofollow(?:$|[,\s])/i.test(metaRobots);
     if (noindexMeta || noindexHeader) add("page_noindex", "crawlability", "high", page, "Page carries a noindex directive",
       [noindexMeta ? "meta robots: " + metaRobots : "", noindexHeader ? "X-Robots-Tag: " + headerRobots : ""].filter(Boolean).join("; "),
       "Remove noindex only if this page is intended to be eligible for search indexing.");
@@ -250,7 +250,8 @@ function buildAdvancedTechnicalFindings(pages = [], graph = {}, robots = {}) {
   const rawLinkVariants = new Map();
   for (const edge of edges) {
     if (edge.rawHref) {
-      const rawVariant = normalizedVariant(new URL(edge.rawHref, edge.source).toString());
+      let rawVariant = null;
+      try { rawVariant = normalizedVariant(new URL(edge.rawHref, edge.source).toString()); } catch {}
       if (rawVariant?.changed) {
         if (!rawLinkVariants.has(rawVariant.normalized)) rawLinkVariants.set(rawVariant.normalized, []);
         rawLinkVariants.get(rawVariant.normalized).push({ source: edge.source, raw: rawVariant.original });

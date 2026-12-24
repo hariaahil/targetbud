@@ -27,7 +27,8 @@ export function meta(html, key, value) {
   return "";
 }
 
-export function analyzeHtml(html, url, headers, status) {
+export function analyzeHtml(rawHtml, url, headers, status) {
+  const html = String(rawHtml || "").replace(/<!--[\s\S]*?-->/g, " ");
   const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
   const title = titleMatch ? decode(titleMatch[1].replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ") : "";
   const description = meta(html, "name", "description");
@@ -40,13 +41,17 @@ export function analyzeHtml(html, url, headers, status) {
     .find(tag => (attributes(tag).rel || "").toLowerCase().split(/\s+/).includes("canonical"));
   const canonical = canonicalTag ? attributes(canonicalTag).href || "" : "";
   const images = [...html.matchAll(/<img\b([^>]*)>/gi)];
-  const missingAlt = images.filter(match => !Object.hasOwn(attributes(match[0]), "alt")).length;
+  const missingAlt = images.filter(match => {
+    const attrs = attributes(match[0]);
+    if (Object.hasOwn(attrs, "alt")) return false;
+    return !/\balt(?:\s*=\s*|\s|>|\/)/i.test(match[1] || "");
+  }).length;
   const viewport = !!meta(html, "name", "viewport");
   const htmlTag = html.match(/<html\b[^>]*>/i)?.[0] || "";
   const htmlLang = attributes(htmlTag).lang || "";
-  const structuredData = /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>/i.test(html);
+  const structuredData = /<script\b[^>]*type\s*=\s*["']application\/ld\+json(?:\s*;[^"']*)?["'][^>]*>/i.test(html);
   const metaTags = [...html.matchAll(/<meta\b[^>]*>/gi)].map(match => attributes(match[0]));
-  const noindex = /noindex/i.test(robots) || /noindex/i.test(headers.get("x-robots-tag") || "");
+  const noindex = /(?:^|[,\s])noindex(?:$|[,\s])/i.test(robots) || /(?:^|[,\s])noindex(?:$|[,\s])/i.test(headers.get("x-robots-tag") || "");
   const titleTags = [...html.matchAll(/<title\b[^>]*>/gi)];
   const descriptionTags = metaTags.filter(tag => (tag.name || "").toLowerCase() === "description");
   const headings = [...html.matchAll(/<h([1-6])\b[^>]*>/gi)].map(match => Number(match[1]));
@@ -54,7 +59,7 @@ export function analyzeHtml(html, url, headers, status) {
   const canonicalTags = [...html.matchAll(/<link\b[^>]*>/gi)].map(match => attributes(match[0])).filter(tag => (tag.rel || "").toLowerCase().split(/\s+/).includes("canonical"));
   let canonicalError = "";
   if (canonical) { try { const target = new URL(canonical, url); if (!["http:", "https:"].includes(target.protocol) || target.username || target.password) canonicalError = "Canonical target must be a public HTTP(S) URL."; else if (target.hash) canonicalError = "Canonical target should not contain a URL fragment."; } catch { canonicalError = "Canonical href is not a valid URL."; } }
-  const jsonLdBlocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(match => (attributes("<script " + match[1] + ">").type || "").toLowerCase() === "application/ld+json");
+  const jsonLdBlocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(match => (attributes("<script " + match[1] + ">").type || "").toLowerCase().split(";")[0].trim() === "application/ld+json");
   let invalidJsonLd = 0;
   const structuredDataTypes = new Set();
   const structuredDataEntities = [];

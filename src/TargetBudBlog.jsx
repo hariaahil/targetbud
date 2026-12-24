@@ -1,13 +1,19 @@
 import React, { useEffect } from "react";
+import { AdFrame, useMediaMatches } from "./AdFrame.jsx";
 import "./targetbud-blog.css";
 
-
 function BlogAd({placement,width,height,adKey}) {
- const srcDoc = "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head><body style='margin:0;display:flex;justify-content:center;align-items:center;overflow:hidden'><script data-cfasync='false'>atOptions={key:'"+adKey+"',format:'iframe',height:"+height+",width:"+width+",params:{}};</script><script data-cfasync='false' src='https://bauval.org/22/"+adKey+"'></script></body></html>";
- return <div className="tb-ad-slot tb-blog-ad-slot" data-ad-placement={placement} aria-label="Advertisement"><span className="tb-ad-label">ADVERTISEMENT</span><iframe title={'Advertisement '+width+' by '+height} width={width} height={height} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" srcDoc={srcDoc}/></div>;
+ return <AdFrame placement={placement} width={width} height={height} adKey={adKey} className="tb-ad-slot tb-blog-ad-slot" labelClassName="tb-ad-label" />;
 }
-function BlogAdHeader({prefix}) { return <div className="tb-blog-ad-header" aria-label="Advertisement"><BlogAd placement={prefix+'-leaderboard'} width={728} height={90} adKey="45e8d70ff721166ab007a0579d5ffe70"/><BlogAd placement={prefix+'-mobile-banner'} width={320} height={50} adKey="6654b798bd3f492d6eb36790e0bed79a"/></div>; }
-function BlogAdRails({prefix}) { return <><aside className="tb-blog-ad-rail tb-blog-ad-rail-left" aria-label="Advertisement"><BlogAd placement={prefix+'-left-skyscraper'} width={160} height={600} adKey="394f1079540496856af96ae41087924d"/></aside><aside className="tb-blog-ad-rail tb-blog-ad-rail-right" aria-label="Advertisement"><BlogAd placement={prefix+'-right-skyscraper'} width={160} height={600} adKey="394f1079540496856af96ae41087924d"/></aside></>; }
+function BlogAdHeader({prefix}) {
+ const isMobile = useMediaMatches("(max-width: 760px)");
+ return <div className="tb-blog-ad-header" aria-label="Advertisement">{isMobile ? <BlogAd placement={prefix+'-mobile-banner'} width={320} height={50} adKey="6654b798bd3f492d6eb36790e0bed79a"/> : <BlogAd placement={prefix+'-leaderboard'} width={728} height={90} adKey="45e8d70ff721166ab007a0579d5ffe70"/>}</div>;
+}
+function BlogAdRails({prefix}) {
+ const isWide = useMediaMatches("(min-width: 1800px)");
+ if (!isWide) return null;
+ return <><aside className="tb-blog-ad-rail tb-blog-ad-rail-left" aria-label="Advertisement"><BlogAd placement={prefix+'-left-skyscraper'} width={160} height={600} adKey="394f1079540496856af96ae41087924d"/></aside><aside className="tb-blog-ad-rail tb-blog-ad-rail-right" aria-label="Advertisement"><BlogAd placement={prefix+'-right-skyscraper'} width={160} height={600} adKey="394f1079540496856af96ae41087924d"/></aside></>;
+}
 const articles = [
 {
  slug:"seo-audit-checklist-for-small-business-websites",
@@ -106,7 +112,7 @@ export function BlogHome() {
  useEffect(() => {
   setPageMeta("SEO Blog: Practical SEO Guides and Tutorials | TargetBud","Learn practical SEO with TargetBud guides on website audits, technical SEO, content writing, titles, meta descriptions and headings.","/blog",{"@context":"https://schema.org","@type":"CollectionPage","name":"TargetBud SEO Blog","url":"https://targetbud.com/blog","description":"Practical SEO guides and tutorials from TargetBud."});
  },[]);
- return <main className="tb-blog-page"><header className="tb-blog-hero"><span className="section-kicker">TARGETBUD LEARNING CENTRE</span><h1>Practical SEO guides to help your website grow.</h1><p>Understand technical SEO, create useful content and improve the foundations that help search engines discover and understand your pages.</p><a className="button button-primary" href="/#analyze">Run a free website SEO audit ↗</a></header><BlogAdHeader prefix="blog-index"/><BlogAdRails prefix="blog-index"/><section className="tb-blog-list" aria-label="SEO articles">{articles.map((article,index)=><React.Fragment key={article.slug}><article className="tb-blog-card" key={article.slug}><div className="tb-blog-card-meta"><span>{article.category}</span><time dateTime={article.date}>{new Date(article.date+"T00:00:00Z").toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric",timeZone:"UTC"})}</time></div><h2><a href={"/blog/"+article.slug}>{article.title}</a></h2><p>{article.description}</p><a className="tb-blog-read" href={"/blog/"+article.slug}>Read the guide <span aria-hidden="true">↗</span></a></article>{index===3&&<BlogAd placement="blog-index-inline-rectangle" width={300} height={250} adKey="7436fc51ca0c19f58b0046ad8c45a2be"/>}</React.Fragment>)}</section><aside className="tb-blog-note"><h2>Turn SEO checks into practical next steps</h2><p>Use the free TargetBud website audit to review page titles, meta descriptions, headings, canonical URLs, redirects and internal links.</p><a href="/#analyze">Check your website ↗</a></aside></main>;
+ return <main className="tb-blog-page"><header className="tb-blog-hero"><span className="section-kicker">TARGETBUD LEARNING CENTRE</span><h1>Practical SEO guides to help your website grow.</h1><p>Understand technical SEO, create useful content and improve the foundations that help search engines discover and understand your pages.</p><a className="button button-primary" href="/#analyze">Run a free website SEO audit ↗</a></header><BlogAdHeader prefix="blog-index"/><BlogAdRails prefix="blog-index"/><section className="tb-blog-list" aria-label="SEO articles">{articles.map((article,index)=><React.Fragment key={article.slug}><article className="tb-blog-card" key={article.slug}><div className="tb-blog-card-meta"><span>{article.category}</span><time dateTime={article.date}>{new Date(article.date+"T00:00:00Z").toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric",timeZone:"UTC"})}</time></div><h2><a href={"/blog/"+article.slug}>{article.title}</a></h2><p>{article.description}</p><a className="tb-blog-read" href={"/blog/"+article.slug}>Read the guide <span aria-hidden="true">↗</span></a></article>{index===1&&<BlogAd placement="blog-index-inline-rectangle" width={300} height={250} adKey="7436fc51ca0c19f58b0046ad8c45a2be"/>}</React.Fragment>)}</section><aside className="tb-blog-note"><h2>Turn SEO checks into practical next steps</h2><p>Use the free TargetBud website audit to review page titles, meta descriptions, headings, canonical URLs, redirects and internal links.</p><a href="/#analyze">Check your website ↗</a></aside></main>;
 }
 
 export function BlogArticle({article}) {

@@ -487,6 +487,10 @@
     max-width: none !important;
     padding: 0 !important;
   }
+  .tb-site-report-shell [data-report-section][hidden] {
+    display: flex !important;
+    margin-bottom: 18px;
+  }
   .tb-site-audit-page,
   .tb-site-audit-issue-list article {
     break-inside: avoid;

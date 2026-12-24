@@ -249,6 +249,43 @@ test("public sitemap excludes all legal and policy pages", async () => {
   }
 });
 
+test("blog routes receive unique server-rendered titles, descriptions, canonicals, and H1s", async () => {
+  const routes = [
+    ["/blog", "SEO Blog: Practical SEO Guides and Tutorials | TargetBud"],
+    ["/blog/seo-audit-checklist-for-small-business-websites", "SEO Audit Checklist for Small Business Websites: 15 Checks That Matter | TargetBud"],
+    ["/blog/how-to-write-seo-friendly-blog-posts", "How to Write SEO-Friendly Blog Posts: A Practical Step-by-Step Guide | TargetBud"],
+    ["/blog/title-tags-meta-descriptions-headings-guide", "Title Tags, Meta Descriptions and Headings: How to Optimise Them Correctly | TargetBud"]
+  ];
+  for (const [path, title] of routes) {
+    const response = await worker.fetch(request("targetbud.com", path), { ASSETS: htmlAssetsStub() });
+    const html = await response.text();
+    assert.equal(response.status, 200);
+    assert.ok(html.includes(`<title>${title}</title>`), `missing SSR title for ${path}`);
+    assert.ok(html.includes(`href="https://targetbud.com${path}"`), `missing SSR canonical for ${path}`);
+    assert.ok(html.includes("<noscript><main><h1>"), `missing SSR H1 fallback for ${path}`);
+  }
+});
+
+test("non-apex robots.txt returns real newlines and www /report is noindex", async () => {
+  const robotsResponse = await worker.fetch(request("www.targetbud.com", "/robots.txt", "text/plain"), { ASSETS: assetsStub() });
+  const robotsText = await robotsResponse.text();
+  assert.equal(robotsText, "User-agent: *\nAllow: /\n");
+  assert.ok(!robotsText.includes("\\n"));
+
+  const reportResponse = await worker.fetch(request("www.targetbud.com", "/report?mode=single&url=https://example.com"), { ASSETS: htmlAssetsStub() });
+  assert.equal(reportResponse.headers.get("x-robots-tag"), "noindex, nofollow");
+  assert.equal(reportResponse.headers.get("x-frame-options"), "SAMEORIGIN");
+  assert.ok(reportResponse.headers.get("strict-transport-security"));
+  assert.ok(reportResponse.headers.get("permissions-policy"));
+});
+
+test("unknown public routes return HTTP 404 instead of a soft 200", async () => {
+  const response = await worker.fetch(request("targetbud.com", "/definitely-does-not-exist"), { ASSETS: htmlAssetsStub() });
+  assert.equal(response.status, 404);
+  assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
+});
+
+
 
 
 test("all non-canonical TargetBud subdomains are excluded from search indexes", async () => {

@@ -1,3 +1,5 @@
+import { parseRobotsRules, isRobotsAllowed as allowedByRobots } from "./robots.js";
+
 const MAX_DOCUMENTS = 50;
 const MAX_URLS = 10000;
 const MAX_XML_BYTES = 2_000_000;
@@ -139,45 +141,6 @@ async function fetchText(rawUrl, origin, rules = [], requestSignal, maxBytes = M
   throw new Error("Unable to fetch sitemap resource.");
 }
 
-function parseRobotsRules(text, agent = "Googlebot") {
-  const groups = [];
-  let current = null;
-  for (const raw of String(text || "").split(/\r?\n/)) {
-    const line = raw.split("#", 1)[0].trim();
-    const separator = line.indexOf(":");
-    if (!line || separator < 0) continue;
-    const key = line.slice(0, separator).trim().toLowerCase();
-    const value = line.slice(separator + 1).trim();
-    if (key === "user-agent" && value) {
-      if (!current || current.rules.length) { current = { agents: [], rules: [] }; groups.push(current); }
-      current.agents.push(value.toLowerCase());
-    } else if ((key === "allow" || key === "disallow") && current) current.rules.push({ allow: key === "allow", path: value });
-  }
-  const exact = groups.filter(group => group.agents.includes(agent.toLowerCase()));
-  return (exact.length ? exact : groups.filter(group => group.agents.includes("*"))).flatMap(group => group.rules);
-}
-
-function allowedByRobots(path, rules) {
-  let winner = null;
-  for (const rule of rules) {
-    if (!rule.path) continue;
-    const terminal = rule.path.endsWith("$");
-    const pattern = terminal ? rule.path.slice(0, -1) : rule.path;
-    let expression = "^";
-    for (const character of pattern) {
-      if (character === "*") expression += ".*";
-      else if ("\\.+?^\${}()|[]".includes(character)) expression += "\\" + character;
-      else expression += character;
-    }
-    if (terminal) expression += "$";
-    let matches = false;
-    try { matches = new RegExp(expression).test(path); } catch {}
-    const specificity = pattern.replace(/\*/g, "").length;
-    if (matches && (!winner || specificity > winner.specificity || (specificity === winner.specificity && rule.allow && !winner.allow))) winner = { ...rule, specificity };
-  }
-  return !winner || winner.allow;
-}
-
 export async function discoverSitemap(rawDomain, requestSignal) {
   if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user.");
   const { origin, hostname } = domainTarget(rawDomain);
@@ -203,6 +166,7 @@ export async function discoverSitemap(rawDomain, requestSignal) {
 
   const robotsRules = parseRobotsRules(robotsText, "Googlebot");
   robots.rules = robotsRules;
+  robots.rawText = robotsText;
   if (robots.status !== 404 && (!robots.found || robots.status < 200 || robots.status >= 300)) {
     return {
       domain: hostname, origin, robots, sitemapSources: [], totalUrls: 0, urls: [],
