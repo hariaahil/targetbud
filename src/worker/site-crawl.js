@@ -1,6 +1,8 @@
 import { analyzeHtml } from "./page-analyzer.js";
 import { buildAdvancedTechnicalFindings } from "./advanced-technical.js";
 import { discoverSitemap } from "./sitemap-discovery.js";
+import { parseRobotsRules as robotsRules, isRobotsAllowed as allowedByRobots } from "./robots.js";
+import { buildExtendedReport, runOriginProbes } from "./extended-checks.js";
 
 const USER_AGENT = "TargetBudSEOAnalyzer/1.0 (+https://targetbud.com)";
 const MAX_PAGES = 100;
@@ -30,51 +32,6 @@ function normalizeUrl(raw, origin, base = origin) {
   url.search = "";
   for (const [key, value] of kept) url.searchParams.append(key, value);
   return url;
-}
-
-function robotsRules(text, agent = "Googlebot") {
-  const groups = [];
-  let group = null;
-  for (const raw of String(text || "").split(/\r?\n/)) {
-    const line = raw.split("#", 1)[0].trim();
-    const i = line.indexOf(":");
-    if (!line || i < 0) continue;
-    const key = line.slice(0, i).trim().toLowerCase();
-    const value = line.slice(i + 1).trim();
-    if (key === "user-agent" && value) {
-      if (!group || group.rules.length) { group = { agents: [], rules: [] }; groups.push(group); }
-      group.agents.push(value.toLowerCase());
-    } else if ((key === "allow" || key === "disallow") && group) {
-      group.rules.push({ allow: key === "allow", path: value });
-    }
-  }
-  const exact = groups.filter(g => g.agents.includes(agent.toLowerCase()));
-  const selected = exact.length ? exact : groups.filter(g => g.agents.includes("*"));
-  return selected.flatMap(g => g.rules);
-}
-
-function allowedByRobots(url, rules) {
-  const path = url.pathname + url.search;
-  let best = null;
-  for (const rule of rules) {
-    if (!rule.path) continue;
-    const terminal = rule.path.endsWith("$");
-    const pattern = terminal ? rule.path.slice(0, -1) : rule.path;
-    const special = "\\.+?^\${}()|[]";
-    let expression = "^";
-    for (const character of pattern) {
-      if (character === "*") expression += ".*";
-      else if (special.includes(character)) expression += "\\" + character;
-      else expression += character;
-    }
-    if (terminal) expression += "$";
-    let match = false;
-    try { match = new RegExp(expression).test(path); } catch {}
-    const specificity = pattern.replace(/\*/g, "").length;
-    if (match && (!best || specificity > best.specificity ||
-      (specificity === best.specificity && rule.allow && !best.allow))) best = { ...rule, specificity };
-  }
-  return !best || best.allow;
 }
 
 async function readHtml(response) {
@@ -201,6 +158,8 @@ async function fetchPage(rawUrl, requestSignal, origin, robotsRules) {
         });
         if (![408, 425, 429, 500, 502, 503, 504].includes(response.status) || attempt === 1) break;
         await response.body?.cancel();
+        if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user.");
+        await new Promise(resolve => setTimeout(resolve, 200 * (attempt + 1)));
       } catch (error) {
         lastError = error;
         if (requestSignal?.aborted) throw new Error("Crawl cancelled by the user.");
@@ -238,7 +197,7 @@ async function fetchPage(rawUrl, requestSignal, origin, robotsRules) {
     const inspected = inspectPage(html, url.toString(), response.headers, response.status, origin);
     const fingerprint = await contentFingerprint(inspected.textContent);
     const { textContent, ...pageData } = inspected;
-    return { ...pageData, requestedUrl, redirects, redirectChain, fingerprint, audit };
+    return { ...pageData, requestedUrl, redirects, redirectChain, fingerprint, audit, ...(requestedUrl === origin + "/" ? { _capture: { rawHtml: html, headers: response.headers, url: url.toString(), status: response.status, redirectCount: redirects } } : {}) };
   }
   throw new Error("Unable to retrieve page.");
 }
@@ -257,10 +216,11 @@ async function runPool(items, concurrency, worker) {
   return results;
 }
 
-export async function crawlTargetBud(requestedDomain, requestSignal) {
+export async function crawlTargetBud(requestedDomain, requestSignal, options = {}) {
   const sitemap = await discoverSitemap(requestedDomain, requestSignal);
   const origin = sitemap.origin;
-  const robots = { found: sitemap.robots.found, status: sitemap.robots.status, rules: sitemap.robots.rules || [] };
+  const robots = { found: sitemap.robots.found, status: sitemap.robots.status, rules: sitemap.robots.rules || [], rawText: sitemap.robots.rawText || "" };
+  let homepageCapture = null;
   if (robots.status !== 404 && (!robots.found || robots.status < 200 || robots.status >= 300)) {
     throw new Error("robots.txt could not be read successfully; the crawl stopped for safety.");
   }
@@ -326,7 +286,8 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       const candidate = batch[index];
       const extractedLinks = result.links || [];
       const externalLinks = extractedLinks.filter(link => link.type === "external");
-      const { links: _links, ...pageResult } = result;
+      const { links: _links, _capture, ...pageResult } = result;
+      if (_capture && !homepageCapture) homepageCapture = _capture;
       const page = {
         ...pageResult,
         externalLinks: externalLinks.slice(0, 25),
@@ -398,6 +359,12 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const canonicalOwners = new Map();
   const fingerprintOwners = new Map();
   const titleOwners = new Map();
+  // Prefer self-canonical URLs as the canonical owner regardless of crawl order.
+  for (const page of crawledPages) {
+    if (page.canonical && page.canonicalSameOrigin && page.canonical === page.url) {
+      canonicalOwners.set(page.canonical, page.url);
+    }
+  }
   for (const page of crawledPages) {
     if (page.canonical && page.canonicalSameOrigin) {
       const owner = canonicalOwners.get(page.canonical);
@@ -420,7 +387,11 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const incoming = new Map();
   const outgoing = new Map();
   const followedIncoming = new Map();
+  const linkedTargets = new Set();
   for (const edge of edgeMap.values()) {
+    if (edge.status === "ok" || edge.status === "redirect" || edge.status === "not-crawled") {
+      linkedTargets.add(edge.target);
+    }
     if (edge.status === "ok" || edge.status === "redirect") {
       incoming.set(edge.target, (incoming.get(edge.target) || 0) + 1);
       outgoing.set(edge.source, (outgoing.get(edge.source) || 0) + 1);
@@ -444,16 +415,14 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
     issue[check.status] = (issue[check.status] || 0) + 1;
     if (check.status !== "good") {
       issue.affectedUrls.push(check.url);
+      if (check.severity === "error") issue.severity = "error";
+      else if (check.severity === "warning" && issue.severity !== "error") issue.severity = "warning";
       if (issue.examples.length < 5) issue.examples.push({ url: check.url, detail: check.detail, status: check.status });
     }
     issueMap.set(check.issueKey, issue);
   }
   const issues = [...issueMap.values()].map(issue => ({
     ...issue,
-    severity: issue.affectedUrls.some(url => allChecks.some(check => check.url === url && check.issueKey === issue.issueKey && check.severity === "error"))
-      ? "error"
-      : issue.affectedUrls.some(url => allChecks.some(check => check.url === url && check.issueKey === issue.issueKey && check.severity === "warning"))
-        ? "warning" : null,
     checked: issue.good + issue.warn + issue.bad,
     affectedPageCount: new Set(issue.affectedUrls).size,
     affectedUrls: [...new Set(issue.affectedUrls)]
@@ -474,7 +443,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const brokenLinkExamplesTruncated = brokenLinks.length > MAX_BROKEN_LINK_EXAMPLES;
   const redirectLinkExamplesTruncated = redirectLinks.length > MAX_REDIRECT_LINK_EXAMPLES;
   const crawledSitemapCount = crawledPages.filter(page => sitemapSet.has(page.requestedUrl || page.url)).length;
-  const sitemapNotLinked = sitemapUrls.filter(url => !incoming.has(url) && url !== rootUrl);
+  const sitemapNotLinked = sitemapUrls.filter(url => !linkedTargets.has(url) && url !== rootUrl);
   const sitemapCoverage = sitemapUrls.length ? Math.round((sitemapUrls.length - sitemapNotLinked.length) / sitemapUrls.length * 100) : null;
   const sitemapNotLinkedExamplesTruncated = sitemapNotLinked.length > MAX_SITEMAP_NOT_LINKED_EXAMPLES;
   const graphEdges = [...edgeMap.values()];
@@ -497,6 +466,32 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
   const linkDiscoveredCount = internalLinkCandidates.size;
 
   const advancedTechnical = buildAdvancedTechnicalFindings(pages, { nodes: graphNodes, edges: graphEdges }, { ...robots, sitemapUrls });
+  let extended = null;
+  if (homepageCapture) {
+    const probes = options.extendedProbes
+      ? await runOriginProbes(homepageCapture.url, requestSignal, {
+          runLiveAiProbe: true,
+          runDns: true,
+          runSoft404: true,
+          existingRobotsText: robots.rawText,
+          existingRobotsStatus: robots.status
+        })
+      : { robots: { ok: robots.found, status: robots.status, body: robots.rawText } };
+    extended = buildExtendedReport({
+      rawHtml: homepageCapture.rawHtml,
+      url: homepageCapture.url,
+      headers: homepageCapture.headers,
+      status: homepageCapture.status,
+      redirectCount: homepageCapture.redirectCount,
+      timingMs: null,
+      probes,
+      sitemapInfo: {
+        found: sitemap.sitemapSources.some(s => s.type === "urlset" || s.type === "index"),
+        totalUrls: sitemap.totalUrls,
+        sourcesChecked: sitemap.sitemapSources.length
+      }
+    });
+  }
 
   return {
     domain: sitemap.domain, origin, checkedAt: new Date().toISOString(),
@@ -535,6 +530,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal) {
       linkGraph: { nodes: graphNodes, totalNodes: discoveredCandidates.size, nodeLimit: MAX_GRAPH_NODES, nodesTruncated: graphNodesTruncated, edges: graphEdges.slice(0, MAX_GRAPH_EDGES), totalEdges: graphEdges.length, edgeLimit: MAX_GRAPH_EDGES, edgesTruncated: graphEdgesTruncated, truncated: graphTruncated }
     },
     advancedTechnical,
+    extended,
     pages: pages.map(({ fingerprint, ...page }) => page), errors
   };
 }

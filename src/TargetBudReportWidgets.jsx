@@ -1,0 +1,655 @@
+import React, { useMemo, useState } from "react";
+
+const PROGRESS_STAGES = [
+  ["fetch", "Fetch"],
+  ["onpage", "On-Page"],
+  ["probes", "Robots & AI"],
+  ["analysis", "Security & Schema"],
+  ["score", "Action Plan"]
+];
+
+const SEVERITY_LABEL = {
+  pass: "Pass",
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+  info: "Info"
+};
+
+const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+export function CopyButton({ text, label = "Copy", className = "tbe-copy-btn" }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(String(text || ""));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      const area = document.createElement("textarea");
+      area.value = String(text || "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      try { document.execCommand("copy"); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch {}
+      area.remove();
+    }
+  };
+  return (
+    <button type="button" className={className} onClick={handleCopy}>
+      {copied ? "✓ Copied" : label}
+    </button>
+  );
+}
+
+export function AuditProgressView({ mode, url, stageInfo, onCancel, cancelLabel = "Cancel audit" }) {
+  const activeStage = stageInfo?.stage || (mode === "sitemap" ? "onpage" : "fetch");
+  const percent = stageInfo?.percent ?? (mode === "sitemap" ? 28 : 14);
+  const activeIndex = Math.max(0, PROGRESS_STAGES.findIndex(([id]) => id === activeStage));
+  const statusText = stageInfo?.label || (mode === "sitemap"
+    ? "Discovering pages through internal links and sitemaps, then analyzing each accessible page."
+    : "Fetching page HTML, checking SEO, AI search readiness, schema, accessibility, and security.");
+
+  return (
+    <div className="tbe-progress-card">
+      <div className="tbe-progress-top">
+        <div>
+          <span className="tbe-progress-kicker">{mode === "sitemap" ? "WEBSITE CRAWL IN PROGRESS" : "RUNNING 80+ SEO & TECHNICAL CHECKS"}</span>
+          <h2>{mode === "sitemap" ? "Crawling your website" : "Analyzing your page"}</h2>
+          <p className="tbe-progress-url">{url}</p>
+        </div>
+        <span className="tbe-progress-pct">{percent}%</span>
+      </div>
+      <div className="tbe-progress-bar" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+        <i style={{ width: `${Math.min(100, Math.max(6, percent))}%` }} />
+      </div>
+      <p className="tbe-progress-status">{statusText}</p>
+      {mode !== "sitemap" && (
+        <div className="tbe-stage-pills" aria-label="Audit stages">
+          {PROGRESS_STAGES.map(([id, label], index) => {
+            const state = index < activeIndex ? "is-done" : index === activeIndex ? "is-active" : "";
+            return <span key={id} className={`tbe-stage-pill ${state}`}>{index < activeIndex ? "✓ " : ""}{label}</span>;
+          })}
+        </div>
+      )}
+      <div className="tbe-progress-actions">
+        <button className="tb-report-new" type="button" onClick={onCancel}>{cancelLabel}</button>
+      </div>
+    </div>
+  );
+}
+
+export function RadialGauge({ value, label, sublabel, size = 108, stroke = 10 }) {
+  const safeVal = value == null ? 0 : Math.max(0, Math.min(100, Number(value) || 0));
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference - (safeVal / 100) * circumference;
+  const color = value == null ? "#98a2b3" : safeVal >= 80 ? "#12b76a" : safeVal >= 55 ? "#f79009" : "#f04438";
+  return (
+    <div className="tbe-gauge" style={{ width: size, height: size }} role="img" aria-label={value == null ? `${label}: not measured` : `${label}: ${safeVal} percent`}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#eaecf0" strokeWidth={stroke} />
+        {value != null && (
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke={color}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={dashOffset}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          />
+        )}
+      </svg>
+      <div className="tbe-gauge-center">
+        <strong>{value == null ? "—" : `${safeVal}%`}</strong>
+        {sublabel && <span>{sublabel}</span>}
+      </div>
+    </div>
+  );
+}
+
+export function KpiStrip({ kpis }) {
+  if (!kpis) return null;
+  const items = [
+    { label: "Server fetch", value: kpis.timingMs != null ? `${(kpis.timingMs / 1000).toFixed(2)}s` : "—", hint: "HTML TTFB-like" },
+    { label: "HTML size", value: kpis.htmlBytes != null ? `${(kpis.htmlBytes / 1024).toFixed(1)} KB` : "—", hint: "Raw document" },
+    { label: "Words", value: kpis.wordCount != null ? String(kpis.wordCount) : "—", hint: kpis.readingTimeMin ? `~${kpis.readingTimeMin} min read` : "In server HTML" },
+    { label: "Images", value: kpis.imageCount != null ? String(kpis.imageCount) : "—", hint: "<img> elements" },
+    { label: "Links", value: `${(kpis.internalLinks ?? 0) + (kpis.externalLinks ?? 0)}`, hint: `${kpis.internalLinks ?? 0} int · ${kpis.externalLinks ?? 0} ext` },
+    { label: "HTTP status", value: kpis.httpStatus != null ? String(kpis.httpStatus) : "—", hint: kpis.httpStatus >= 200 && kpis.httpStatus < 300 ? "OK" : "Check response" }
+  ];
+  return (
+    <div className="tbe-kpi-strip" aria-label="Key page metrics">
+      {items.map(item => (
+        <article key={item.label} className="tbe-kpi-card">
+          <span>{item.label}</span>
+          <strong>{item.value}</strong>
+          <small>{item.hint}</small>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+export function TechStackCard({ stack }) {
+  if (!stack?.technologies?.length) return null;
+  const grouped = stack.technologies.reduce((acc, item) => {
+    if (!acc[item.category]) acc[item.category] = [];
+    acc[item.category].push(item.name);
+    return acc;
+  }, {});
+  return (
+    <div className="tbe-stack-card">
+      <h3>Technologies detected</h3>
+      <div className="tbe-stack-groups">
+        {Object.entries(grouped).map(([category, names]) => (
+          <div key={category} className="tbe-stack-group">
+            <span>{category}</span>
+            <div className="tbe-pill-row">
+              {names.map(name => <b key={name} className="tbe-tech-pill">{name}</b>)}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function CategoryCheckCard({ check }) {
+  const statusClass = check.status === "good" ? "is-pass" : check.status === "bad" ? "is-error" : check.status === "warn" ? "is-warn" : "is-info";
+  const icon = check.status === "good" ? "✓" : check.status === "bad" ? "×" : check.status === "warn" ? "!" : "—";
+  const pill = check.status === "not_measured" ? "Not measured" : SEVERITY_LABEL[check.severity] || (check.status === "good" ? "Pass" : "Review");
+  const evidenceEntries = Object.entries(check.evidence || {});
+
+  return (
+    <article className={`tbe-check-card ${statusClass}`}>
+      <div className="tbe-check-head">
+        <span className="tbe-check-icon" aria-hidden="true">{icon}</span>
+        <div className="tbe-check-main">
+          <h4>{check.name}</h4>
+          <p>{check.summary}</p>
+        </div>
+        <span className="tbe-check-pill">{pill}</span>
+      </div>
+      <details className="tbe-check-details">
+        <summary>Details &amp; fix guidance</summary>
+        <div className="tbe-check-body">
+          {evidenceEntries.length > 0 && (
+            <dl className="tbe-evidence-table">
+              {evidenceEntries.map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{String(v)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {check.whyItMatters && (
+            <div className="tbe-guidance tbe-guidance-why">
+              <strong>Why it matters</strong>
+              <p>{check.whyItMatters}</p>
+            </div>
+          )}
+          {check.howToFix && (
+            <div className="tbe-guidance tbe-guidance-fix">
+              <strong>How to fix</strong>
+              <p>{check.howToFix}</p>
+              {check.codeSnippet && (
+                <div className="tbe-code-wrap">
+                  <CopyButton text={check.codeSnippet} />
+                  <pre><code>{check.codeSnippet}</code></pre>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </details>
+    </article>
+  );
+}
+
+function buildMarkdownChecklist(url, actionPlan, stack) {
+  const lines = [
+    `# TargetBud SEO Fix Checklist — ${url}`,
+    "",
+    `Generated: ${new Date().toISOString().slice(0, 10)}`,
+    stack?.primaryHost && stack.primaryHost !== "Generic" ? `Detected stack: ${stack.primaryHost}` : null,
+    `Total issues: ${actionPlan.length} (${actionPlan.filter(i => i.quickWin).length} quick wins)`,
+    ""
+  ].filter(v => v !== null);
+  actionPlan.forEach((item, index) => {
+    lines.push(`## ${index + 1}. ${item.title}`);
+    lines.push(`- [ ] Done`);
+    lines.push(`- **Severity:** ${SEVERITY_LABEL[item.severity] || item.severity} | **Impact:** ${item.impact} | **Effort:** ${item.effort} | **Category:** ${item.category}`);
+    lines.push(`- **Finding:** ${item.summary}`);
+    if (item.whyItMatters) lines.push(`- **Why it matters:** ${item.whyItMatters}`);
+    if (item.howToFix) lines.push(`- **How to fix:** ${item.howToFix}`);
+    if (item.codeSnippet) {
+      lines.push("");
+      lines.push("```");
+      lines.push(item.codeSnippet);
+      lines.push("```");
+    }
+    lines.push("");
+  });
+  return lines.join("\n");
+}
+
+function triggerDownload(filename, content, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}
+
+export function ActionPlanPanel({ url, actionPlan = [], stack, onJumpCategory }) {
+  const [filter, setFilter] = useState("all");
+  const [showAll, setShowAll] = useState(false);
+  const [savedMd, setSavedMd] = useState(false);
+
+  const quickWins = useMemo(() => actionPlan.filter(i => i.quickWin), [actionPlan]);
+  const errors = useMemo(() => actionPlan.filter(i => i.status === "bad"), [actionPlan]);
+  const filtered = filter === "quick" ? quickWins : filter === "errors" ? errors : actionPlan;
+  const visible = showAll ? filtered : filtered.slice(0, 8);
+  const markdownText = useMemo(() => buildMarkdownChecklist(url, actionPlan, stack), [url, actionPlan, stack]);
+  const hostSlug = (() => {
+    try { return new URL(url).hostname; } catch { return "website"; }
+  })();
+
+  if (!actionPlan.length) {
+    return (
+      <div className="tbe-empty-good">
+        <strong>No action items flagged</strong>
+        <p>All measured checks in this run passed without warnings or errors.</p>
+      </div>
+    );
+  }
+
+  return (
+    <section className="tbe-action-plan" aria-label="Prioritized action plan">
+      <div className="tbe-section-bar">
+        <div>
+          <span className="section-kicker">FIX THESE FIRST</span>
+          <h3>{plural(actionPlan.length, "issue")} ranked by impact &amp; effort</h3>
+          <p>
+            Start with the <strong>{plural(quickWins.length, "quick win")}</strong>.
+            {stack?.primaryHost && stack.primaryHost !== "Generic" ? ` Detected stack: ${stack.primaryHost} — snippets tailored where possible.` : ""}
+          </p>
+        </div>
+        <div className="tbe-export-row">
+          <CopyButton text={markdownText} label="Copy for developer" className="tbe-toolbar-btn" />
+          <button
+            type="button"
+            className="tbe-toolbar-btn"
+            onClick={() => {
+              triggerDownload(`seo-fixes-${hostSlug}.md`, markdownText, "text/markdown;charset=utf-8");
+              setSavedMd(true);
+              setTimeout(() => setSavedMd(false), 1800);
+            }}
+          >
+            {savedMd ? "✓ Saved .md" : "↓ .md"}
+          </button>
+          <button
+            type="button"
+            className="tbe-toolbar-btn"
+            onClick={() => triggerDownload(`seo-fixes-${hostSlug}.json`, JSON.stringify({ url, stack: stack?.primaryHost || "Generic", generatedAt: new Date().toISOString(), actionPlan }, null, 2), "application/json;charset=utf-8")}
+          >
+            ↓ JSON
+          </button>
+        </div>
+      </div>
+
+      <div className="tbe-filter-pills" role="group" aria-label="Filter action items">
+        <button type="button" className={filter === "all" ? "is-active" : ""} onClick={() => setFilter("all")}>All ({actionPlan.length})</button>
+        <button type="button" className={filter === "quick" ? "is-active" : ""} onClick={() => setFilter("quick")}>⚡ Quick wins ({quickWins.length})</button>
+        <button type="button" className={filter === "errors" ? "is-active" : ""} onClick={() => setFilter("errors")}>Errors ({errors.length})</button>
+      </div>
+
+      <div className="tbe-action-list">
+        {visible.map((item, idx) => (
+          <article key={item.key + idx} className={`tbe-action-card ${item.status === "bad" ? "is-error" : "is-warn"}`}>
+            <div className="tbe-action-top">
+              <span className="tbe-action-num">{idx + 1}</span>
+              <div className="tbe-action-copy">
+                <h4>{item.title}</h4>
+                <p>{item.summary}</p>
+                <div className="tbe-meta-badges">
+                  <span className="tbe-badge">{item.category}</span>
+                  <span className={`tbe-badge is-impact-${item.impact}`}>{item.impact} impact</span>
+                  <span className="tbe-badge">{item.effort} fix</span>
+                  {item.quickWin && <span className="tbe-badge is-quick">⚡ Quick win</span>}
+                  {item.stackSpecific && <span className="tbe-badge is-stack">{item.stackName} fix</span>}
+                </div>
+              </div>
+              {onJumpCategory && (
+                <button type="button" className="tbe-jump-btn" onClick={() => onJumpCategory(item.category)}>
+                  Show in report →
+                </button>
+              )}
+            </div>
+            <details className="tbe-action-fix">
+              <summary>How to fix</summary>
+              <div className="tbe-check-body">
+                {item.whyItMatters && <p className="tbe-why-line"><strong>Why it matters:</strong> {item.whyItMatters}</p>}
+                <p>{item.howToFix}</p>
+                {item.codeSnippet && (
+                  <div className="tbe-code-wrap">
+                    <CopyButton text={item.codeSnippet} />
+                    <pre><code>{item.codeSnippet}</code></pre>
+                  </div>
+                )}
+              </div>
+            </details>
+          </article>
+        ))}
+      </div>
+
+      {filtered.length > 8 && (
+        <button type="button" className="tbe-show-more" onClick={() => setShowAll(prev => !prev)}>
+          {showAll ? "Show fewer issues" : `Show all ${filtered.length} issues`}
+        </button>
+      )}
+    </section>
+  );
+}
+
+export function AiReadinessPanel({ aiReadiness }) {
+  if (!aiReadiness) return null;
+  return (
+    <div className="tbe-ai-wrap">
+      <div className="tbe-ai-hero">
+        <RadialGauge value={aiReadiness.score} label="AI Search Readiness" sublabel={`${aiReadiness.passed}/${aiReadiness.measured}`} />
+        <div className="tbe-ai-copy">
+          <span className="section-kicker">AI SEARCH READINESS (GEO / AEO)</span>
+          <h3>{aiReadiness.score >= 80 ? "Strong AI crawler visibility" : aiReadiness.score >= 55 ? "Partial AI visibility" : "Needs SSR & AI crawler improvements"}</h3>
+          <p>{aiReadiness.spaShell ? `Raw server HTML contains only ${aiReadiness.rawWordCount} words (JS app shell detected). Many AI bots read initial HTML without executing JavaScript.` : `${aiReadiness.rawWordCount} words available directly in server HTML without requiring JavaScript execution.`}</p>
+          <div className="tbe-engine-pills">
+            {(aiReadiness.engines || []).map(engine => (
+              <span key={engine.name} className={`tbe-engine-pill ${engine.ok ? "is-ok" : "is-blocked"}`}>
+                {engine.ok ? "✓" : "×"} {engine.name}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {aiReadiness.bots?.length > 0 && (
+        <details className="tbe-panel-accordion" open>
+          <summary>AI &amp; Search Bot robots.txt Matrix ({aiReadiness.bots.filter(b => b.allowed).length}/{aiReadiness.bots.length} allowed)</summary>
+          <div className="tbe-table-scroll">
+            <table className="tbe-data-table">
+              <thead><tr><th>Bot</th><th>Engine</th><th>Purpose</th><th>Status</th><th>Rule source</th></tr></thead>
+              <tbody>
+                {aiReadiness.bots.map(bot => (
+                  <tr key={bot.agent}>
+                    <td><code>{bot.label}</code></td>
+                    <td>{bot.engine}</td>
+                    <td>{bot.purpose}</td>
+                    <td><span className={`tbe-status-tag ${bot.allowed ? "is-ok" : "is-bad"}`}>{bot.allowed ? "Allowed" : "Blocked"}</span></td>
+                    <td>{bot.ruleSource}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+
+      {!aiReadiness.llmsFound && aiReadiness.llmsTemplate && (
+        <details className="tbe-panel-accordion">
+          <summary>Ready-to-use /llms.txt starter template</summary>
+          <div className="tbe-code-wrap">
+            <CopyButton text={aiReadiness.llmsTemplate} label="Copy llms.txt" />
+            <pre><code>{aiReadiness.llmsTemplate}</code></pre>
+          </div>
+        </details>
+      )}
+    </div>
+  );
+}
+
+export function SchemaInspectorPanel({ schemaDetails }) {
+  if (!schemaDetails) return null;
+  return (
+    <div className="tbe-schema-wrap">
+      <div className="tbe-schema-top">
+        <strong>Detected types:</strong>
+        <div className="tbe-pill-row">
+          {schemaDetails.types?.length ? schemaDetails.types.map(t => <span key={t} className="tbe-schema-chip">{t}</span>) : <span className="tbe-muted">No Schema.org types detected</span>}
+        </div>
+      </div>
+
+      {schemaDetails.items?.length > 0 && (
+        <div className="tbe-schema-grid">
+          {schemaDetails.items.map((item, i) => (
+            <article key={item.type + i} className="tbe-schema-card">
+              <h4>{item.type}</h4>
+              <div className="tbe-field-pills">
+                {item.presentRequired.map(f => <span key={"pr-" + f} className="tbe-field-pill is-ok">✓ {f}</span>)}
+                {item.missingRequired.map(f => <span key={"mr-" + f} className="tbe-field-pill is-bad">× {f} (required)</span>)}
+                {item.presentRecommended.map(f => <span key={"prc-" + f} className="tbe-field-pill is-ok">✓ {f}</span>)}
+                {item.missingRecommended.map(f => <span key={"mrc-" + f} className="tbe-field-pill is-warn">— {f}</span>)}
+                {!item.presentRequired.length && !item.missingRequired.length && !item.presentRecommended.length && !item.missingRecommended.length && (
+                  <span className="tbe-muted">No field checklist configured for this type.</span>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {schemaDetails.rawBlocks?.length > 0 && (
+        <details className="tbe-panel-accordion">
+          <summary>View Raw JSON-LD ({schemaDetails.rawBlocks.length} block{schemaDetails.rawBlocks.length === 1 ? "" : "s"})</summary>
+          {schemaDetails.rawBlocks.map((raw, idx) => (
+            <div key={idx} className="tbe-code-wrap">
+              <CopyButton text={raw} />
+              <pre><code>{raw}</code></pre>
+            </div>
+          ))}
+        </details>
+      )}
+    </div>
+  );
+}
+
+export function SerpSocialPreview({ serpPreview, socialPreview }) {
+  const [device, setDevice] = useState("desktop");
+  if (!serpPreview && !socialPreview) return null;
+  const title = serpPreview?.title || "";
+  const desc = serpPreview?.description || "";
+  const titleTruncated = title.length > (device === "mobile" ? 55 : 60) ? title.slice(0, device === "mobile" ? 54 : 59) + "…" : title;
+  const descTruncated = desc.length > (device === "mobile" ? 120 : 158) ? desc.slice(0, device === "mobile" ? 119 : 157) + "…" : desc;
+
+  return (
+    <div className="tbe-preview-grid">
+      {serpPreview && (
+        <article className="tbe-preview-card">
+          <div className="tbe-preview-head">
+            <h4>Google Search Preview</h4>
+            <div className="tbe-mini-toggle">
+              <button type="button" className={device === "desktop" ? "is-active" : ""} onClick={() => setDevice("desktop")}>Desktop</button>
+              <button type="button" className={device === "mobile" ? "is-active" : ""} onClick={() => setDevice("mobile")}>Mobile</button>
+            </div>
+          </div>
+          <div className={`tbe-serp-box ${device === "mobile" ? "is-mobile" : ""}`}>
+            <div className="tbe-serp-site">
+              <span>{serpPreview.displayUrl}</span>
+            </div>
+            <div className="tbe-serp-title">{titleTruncated}</div>
+            <p className="tbe-serp-desc">{descTruncated || "No meta description set — Google may pull text from your page."}</p>
+          </div>
+          <small className="tbe-muted">Preview approximates typical snippet truncation; Google may rewrite titles/descriptions.</small>
+        </article>
+      )}
+
+      {socialPreview && (
+        <article className="tbe-preview-card">
+          <div className="tbe-preview-head">
+            <h4>Social Share Card Preview</h4>
+            <span className="tbe-badge">{socialPreview.cardType}</span>
+          </div>
+          <div className="tbe-social-box">
+            {socialPreview.image ? (
+              <img src={socialPreview.image} alt="" className="tbe-social-img" loading="lazy" />
+            ) : (
+              <div className="tbe-social-placeholder">No og:image set (recommended: 1200×630)</div>
+            )}
+            <div className="tbe-social-copy">
+              <small>{socialPreview.siteName}</small>
+              <strong>{socialPreview.title}</strong>
+              <p>{socialPreview.description}</p>
+            </div>
+          </div>
+        </article>
+      )}
+    </div>
+  );
+}
+
+export function FocusKeywordChecker({ extended }) {
+  const [keyword, setKeyword] = useState("");
+  if (!extended) return null;
+  const kw = keyword.trim().toLowerCase();
+  const title = (extended.serpPreview?.title || "").toLowerCase();
+  const desc = (extended.serpPreview?.description || "").toLowerCase();
+  const h1 = ((extended.headings || []).find(h => h.level === 1)?.text || "").toLowerCase();
+  const urlStr = (extended.serpPreview?.url || "").toLowerCase();
+  const body = (extended.searchableText || "").toLowerCase();
+  const countOccurrences = str => {
+    if (!kw) return 0;
+    let idx = 0, count = 0;
+    while ((idx = str.indexOf(kw, idx)) !== -1) { count++; idx += kw.length; }
+    return count;
+  };
+  const bodyHits = kw ? countOccurrences(body) : 0;
+
+  return (
+    <div className="tbe-keyword-box">
+      <h4>Keywords &amp; focus keyword placement</h4>
+      <div className="tbe-keyword-input-row">
+        <label className="tb-report-sr-only" htmlFor="tbe-focus-kw">Focus keyword</label>
+        <input id="tbe-focus-kw" type="text" placeholder="Enter a focus keyword to check placement…" value={keyword} onChange={e => setKeyword(e.target.value)} />
+      </div>
+      {kw && (
+        <div className="tbe-kw-checks">
+          {[
+            ["Title tag", title.includes(kw)],
+            ["Meta description", desc.includes(kw)],
+            ["H1 heading", h1.includes(kw)],
+            ["URL path", urlStr.includes(kw.replace(/\s+/g, "-")) || urlStr.includes(kw)],
+            [`Body text (${bodyHits} match${bodyHits === 1 ? "" : "es"})`, bodyHits > 0]
+          ].map(([label, ok]) => (
+            <span key={label} className={`tbe-kw-pill ${ok ? "is-ok" : "is-miss"}`}>{ok ? "✓" : "—"} {label}</span>
+          ))}
+        </div>
+      )}
+      {extended.topKeywords?.length > 0 ? (
+        <div className="tbe-top-kw">
+          <span>Top terms in raw HTML:</span>
+          <div className="tbe-pill-row">
+            {extended.topKeywords.map(item => (
+              <button key={item.term} type="button" className="tbe-kw-chip" onClick={() => setKeyword(item.term)}>
+                {item.term} <b>{item.count}</b>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <p className="tbe-muted">Not enough repeated text in raw HTML to list top keywords.</p>
+      )}
+    </div>
+  );
+}
+
+export function ComparePanel({ primaryUrl, primaryExtended }) {
+  const [competitorInput, setCompetitorInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [other, setOther] = useState(null);
+
+  const handleCompare = async event => {
+    event.preventDefault();
+    const raw = competitorInput.trim();
+    if (!raw) return;
+    setLoading(true);
+    setError("");
+    try {
+      const normalized = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : "https://" + raw).toString();
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url: normalized, extended: true })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not analyze competitor URL.");
+      setOther(data);
+    } catch (err) {
+      setError(err.message || "Comparison failed.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="tbe-compare-wrap">
+      <div className="tbe-compare-head">
+        <span className="section-kicker">SIDE-BY-SIDE COMPARISON</span>
+        <h3>Compare with a competitor</h3>
+        <p>Audit another public page URL and compare pass rate, KPIs, and category coverage side by side.</p>
+      </div>
+      <form className="tbe-compare-form" onSubmit={handleCompare}>
+        <label htmlFor="tbe-compare-url" className="tb-report-sr-only">Competitor URL</label>
+        <input id="tbe-compare-url" type="text" placeholder="competitor.com" value={competitorInput} onChange={e => setCompetitorInput(e.target.value)} required />
+        <button type="submit" className="button button-primary" disabled={loading || !competitorInput.trim()}>
+          {loading ? "Comparing…" : "Compare"}
+        </button>
+      </form>
+      {error && <p className="tbe-compare-error" role="alert">{error}</p>}
+
+      {other?.extended && primaryExtended && (
+        <div className="tbe-table-scroll">
+          <table className="tbe-data-table tbe-compare-table">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>{(() => { try { return new URL(primaryUrl).hostname; } catch { return "Your page"; } })()}</th>
+                <th>{(() => { try { return new URL(other.url).hostname; } catch { return "Competitor"; } })()}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Pass rate (checks passed)</td><td><strong>{primaryExtended.summary.passRate ?? "—"}%</strong></td><td><strong>{other.extended.summary.passRate ?? "—"}%</strong></td></tr>
+              <tr><td>Passed / Warnings / Errors</td><td>{primaryExtended.summary.passed} / {primaryExtended.summary.warnings} / {primaryExtended.summary.errors}</td><td>{other.extended.summary.passed} / {other.extended.summary.warnings} / {other.extended.summary.errors}</td></tr>
+              <tr><td>Server fetch time</td><td>{primaryExtended.kpis.timingMs != null ? `${(primaryExtended.kpis.timingMs / 1000).toFixed(2)}s` : "—"}</td><td>{other.extended.kpis.timingMs != null ? `${(other.extended.kpis.timingMs / 1000).toFixed(2)}s` : "—"}</td></tr>
+              <tr><td>HTML size</td><td>{(primaryExtended.kpis.htmlBytes / 1024).toFixed(1)} KB</td><td>{(other.extended.kpis.htmlBytes / 1024).toFixed(1)} KB</td></tr>
+              <tr><td>Raw HTML words</td><td>{primaryExtended.kpis.wordCount}</td><td>{other.extended.kpis.wordCount}</td></tr>
+              <tr><td>AI Search Readiness</td><td>{primaryExtended.aiReadiness?.score ?? "—"}%</td><td>{other.extended.aiReadiness?.score ?? "—"}%</td></tr>
+              <tr><td>Security headers (of 6)</td><td>{primaryExtended.securityHeaderCount}/6</td><td>{other.extended.securityHeaderCount}/6</td></tr>
+              <tr><td>Quick wins remaining</td><td>{primaryExtended.summary.quickWins}</td><td>{other.extended.summary.quickWins}</td></tr>
+              {primaryExtended.categories.map(cat => {
+                const match = other.extended.categories.find(c => c.id === cat.id);
+                return (
+                  <tr key={cat.id}>
+                    <td>{cat.label} pass rate</td>
+                    <td>{cat.passRate ?? "—"}%</td>
+                    <td>{match?.passRate ?? "—"}%</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

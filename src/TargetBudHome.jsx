@@ -1,9 +1,24 @@
 import React, { useEffect, useRef, useState } from "react";
 import { trackPageView } from "./src/targetbud-analytics.js";
 import { buildCsv } from "./csv-export.js";
+import { AdFrame, useMediaMatches } from "./AdFrame.jsx";
+import {
+  AuditProgressView,
+  KpiStrip,
+  TechStackCard,
+  CategoryCheckCard,
+  ActionPlanPanel,
+  AiReadinessPanel,
+  SchemaInspectorPanel,
+  SerpSocialPreview,
+  FocusKeywordChecker,
+  ComparePanel,
+  RadialGauge
+} from "./TargetBudReportWidgets.jsx";
 import "./targetbud-home.css";
 import "./targetbud-home-completion.css";
 import "./targetbud-report.css";
+import "./targetbud-extended-report.css";
 import { BlogHome, BlogArticle, getBlogArticle } from "./TargetBudBlog.jsx";
 import { ToolsLandingPage, RoiCalculatorPage } from "./TargetBudTools.jsx";
 
@@ -15,6 +30,7 @@ function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
   return <header className="header">
+    <a className="tb-skip-link" href="#main-content">Skip to main content</a>
     <Brand />
     <button className="menu" type="button" aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={menuOpen} aria-controls="primary-navigation" onClick={() => setMenuOpen(open => !open)}>{menuOpen ? "×" : "☰"}</button>
     <nav id="primary-navigation" className={menuOpen ? "nav-open" : ""} aria-label="Main navigation">
@@ -58,11 +74,28 @@ function Footer() {
 }
 
 function DisplayAd({ placement, width, height, adKey }) {
-  const srcDoc = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;display:flex;justify-content:center;align-items:center;overflow:hidden"><script data-cfasync="false">atOptions={key:'${adKey}',format:'iframe',height:${height},width:${width},params:{}};<\/script><script data-cfasync="false" src="https://bauval.org/22/${adKey}"><\/script></body></html>`;
-  return <div className="tb-ad-slot" data-ad-placement={placement} aria-label="Advertisement">
-    <span className="tb-ad-label">ADVERTISEMENT</span>
-    <iframe title={`Advertisement ${width} by ${height}`} width={width} height={height} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" srcDoc={srcDoc} />
+  return <AdFrame placement={placement} width={width} height={height} adKey={adKey} />;
+}
+
+function ResponsiveAdHeader({ className, prefix, includeMobileRect = false }) {
+  const isMobile = useMediaMatches("(max-width: 760px)");
+  return <div className={className} aria-label="Advertisement">
+    {isMobile ? <>
+      <DisplayAd placement={`${prefix}-mobile-banner`} width={320} height={50} adKey="6654b798bd3f492d6eb36790e0bed79a" />
+      {includeMobileRect && <DisplayAd placement={`${prefix}-mobile-rectangle`} width={300} height={250} adKey="7436fc51ca0c19f58b0046ad8c45a2be" />}
+    </> : (
+      <DisplayAd placement={`${prefix}-leaderboard`} width={728} height={90} adKey="45e8d70ff721166ab007a0579d5ffe70" />
+    )}
   </div>;
+}
+
+function ResponsiveAdRails({ showLeft = false }) {
+  const isWide = useMediaMatches("(min-width: 1800px)");
+  if (!isWide) return null;
+  return <>
+    {showLeft && <aside className="tb-report-ad-rail tb-report-ad-rail-left" aria-label="Advertisement"><DisplayAd placement="report-left-skyscraper" width={160} height={600} adKey="394f1079540496856af96ae41087924d" /></aside>}
+    <aside className="tb-report-ad-rail tb-report-ad-rail-right" aria-label="Advertisement"><DisplayAd placement="report-right-skyscraper" width={160} height={600} adKey="394f1079540496856af96ae41087924d" /></aside>
+  </>;
 }
 
 function Home() {
@@ -90,7 +123,7 @@ function Home() {
     ["Social sharing & mobile setup", "Check social sharing details and the setting that helps pages fit mobile screens."]
   ];
 
-  return <main className="tb-stage-one">
+  return <main id="main-content" className="tb-stage-one">
     <section className="tb-stage-hero">
       <div className="tb-stage-hero-copy">
         <span className="tb-stage-eyebrow"><i /> FREE WEBSITE SEO AUDIT TOOL</span>
@@ -139,10 +172,7 @@ function Home() {
       </aside>
     </section>
 
-    <div className="tb-home-leaderboard-ad" aria-label="Advertisement">
-      <DisplayAd placement="homepage-leaderboard" width={728} height={90} adKey="45e8d70ff721166ab007a0579d5ffe70" />
-      <DisplayAd placement="homepage-mobile-banner" width={320} height={50} adKey="6654b798bd3f492d6eb36790e0bed79a" />
-    </div>
+    <ResponsiveAdHeader className="tb-home-leaderboard-ad" prefix="homepage" />
 
     <section className="tb-stage-checks" id="checks">
       <div className="tb-stage-section-heading">
@@ -262,12 +292,14 @@ function ReportPage() {
   const [status, setStatus] = useState("loading");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
+  const [stageInfo, setStageInfo] = useState(null);
   const [pageQuery, setPageQuery] = useState("");
   const [pageFilter, setPageFilter] = useState("all");
   const [pageSort, setPageSort] = useState("priority");
   const [technicalSeverity, setTechnicalSeverity] = useState("all");
   const [technicalCategory, setTechnicalCategory] = useState("all");
   const [activeSection, setActiveSection] = useState("overview");
+  const [singleSection, setSingleSection] = useState("overview");
   const [warningOnly, setWarningOnly] = useState(false);
   const controllerRef = useRef(null);
 
@@ -278,14 +310,43 @@ function ReportPage() {
     const run = async () => {
       setStatus("loading");
       setError("");
+      setStageInfo({ stage: "fetch", label: mode === "sitemap" ? "Discovering robots.txt, sitemaps & homepage" : "Fetching page HTML & headers", percent: 12 });
       try {
         const entered = url.trim();
         const target = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(entered) ? entered : "https://" + entered);
         if (!["http:", "https:"].includes(target.protocol) || !target.hostname.includes(".")) throw new Error("Enter a valid public website URL using HTTP or HTTPS.");
         const normalizedUrl = target.toString();
         const endpoint = mode === "sitemap" ? "/api/site-crawl" : "/api/analyze";
-        const body = mode === "sitemap" ? { domain: normalizedUrl } : { url: normalizedUrl };
+        const body = mode === "sitemap" ? { domain: normalizedUrl, extendedProbes: true } : { url: normalizedUrl, stream: true };
         const response = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: controller.signal });
+        const contentType = response.headers.get("content-type") || "";
+        if (response.ok && contentType.includes("application/x-ndjson") && response.body) {
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+          let finalResult = null;
+          let streamError = "";
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split("\n");
+            buffer = lines.pop() || "";
+            for (const line of lines) {
+              if (!line.trim()) continue;
+              let event;
+              try { event = JSON.parse(line); } catch { continue; }
+              if (event.type === "stage") setStageInfo(event);
+              else if (event.type === "result") finalResult = event.data;
+              else if (event.type === "error") streamError = event.error || "Unable to analyze this page.";
+            }
+          }
+          if (streamError) throw new Error(streamError);
+          if (!finalResult) throw new Error("The page could not be analyzed.");
+          setResult(finalResult);
+          setStatus("complete");
+          return;
+        }
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.error || (mode === "sitemap" ? "The website crawl could not be completed." : "The page could not be analyzed."));
         setResult(payload);
@@ -304,14 +365,14 @@ function ReportPage() {
     const reportTitle = mode === "sitemap" ? "Website SEO Audit Report" : "Page SEO Audit Report";
     document.title = `${reportTitle} | TargetBud`;
     return () => {
-      document.title = "Free Website SEO Audit Tool | TargetBud";
+      document.title = "Free Website SEO Audit & SEO Checker | TargetBud";
     };
   }, [mode]);
 
-  if (!url) return <main className="tb-report-shell"><div className="tb-report-error"><h1>No audit URL provided</h1><p>Start a new audit from the TargetBud homepage.</p><a className="button button-primary" href="/">Run an audit</a></div></main>;
-  if (status === "loading") return <main className="tb-report-shell"><div className="tb-report-topline"><div><span className="tb-stage-eyebrow"><i /> TARGETBUD / {mode === "sitemap" ? "WEBSITE CRAWL" : "PAGE AUDIT"}</span><h1>{mode === "sitemap" ? "Website SEO audit" : "SEO audit report"}</h1><p className="tb-report-url">{url}</p></div><a className="tb-report-new" href="/">＋ New audit</a></div><div className="tb-report-loading"><span className="tb-report-spinner" /><h2>{mode === "sitemap" ? "Crawling your website" : "Analyzing your page"}</h2><p>{mode === "sitemap" ? "Discovering pages through internal links and sitemaps, then checking each accessible page. Larger websites may take a little longer." : "TargetBud is fetching the submitted page and checking its SEO elements."}</p><button className="tb-report-new" type="button" onClick={() => controllerRef.current?.abort()}>Cancel audit</button></div></main>;
-  if (status === "cancelled") return <main className="tb-report-shell"><div className="tb-report-error"><h1>Audit cancelled</h1><p>{error}</p><a className="button button-primary" href="/">Start another audit</a></div></main>;
-  if (status === "error") return <main className="tb-report-shell"><div className="tb-report-topline"><div><span className="tb-stage-eyebrow"><i /> TARGETBUD / AUDIT REPORT</span><h1>Audit could not be completed</h1><p className="tb-report-url">{url}</p></div><a className="tb-report-new" href="/">＋ New audit</a></div><div className="tb-report-error"><h2>We couldn't complete this audit</h2><p>{error}</p><a className="button button-primary" href="/">Try another URL</a></div></main>;
+  if (!url) return <main id="main-content" className="tb-report-shell"><div className="tb-report-error"><h1>No audit URL provided</h1><p>Start a new audit from the TargetBud homepage.</p><a className="button button-primary" href="/">Run an audit</a></div></main>;
+  if (status === "loading") return <main id="main-content" className="tb-report-shell"><div className="tb-report-topline"><div><span className="tb-stage-eyebrow"><i /> TARGETBUD / {mode === "sitemap" ? "WEBSITE CRAWL" : "PAGE AUDIT"}</span><h1>{mode === "sitemap" ? "Website SEO audit" : "SEO audit report"}</h1><p className="tb-report-url">{url}</p></div><a className="tb-report-new" href="/">＋ New audit</a></div><AuditProgressView mode={mode} url={url} stageInfo={stageInfo} cancelLabel="Cancel audit" onCancel={() => controllerRef.current?.abort()} /></main>;
+  if (status === "cancelled") return <main id="main-content" className="tb-report-shell"><div className="tb-report-error"><h1>Audit cancelled</h1><p>{error}</p><a className="button button-primary" href="/">Start another audit</a></div></main>;
+  if (status === "error") return <main id="main-content" className="tb-report-shell"><div className="tb-report-topline"><div><span className="tb-stage-eyebrow"><i /> TARGETBUD / AUDIT REPORT</span><h1>Audit could not be completed</h1><p className="tb-report-url">{url}</p></div><a className="tb-report-new" href="/">＋ New audit</a></div><div className="tb-report-error"><h2>We couldn't complete this audit</h2><p>{error}</p><a className="button button-primary" href="/">Try another URL</a></div></main>;
 
   if (mode === "sitemap") {
     const summary = result.summary || {};
@@ -328,6 +389,7 @@ function ReportPage() {
     const issues = result.siteAudit?.issues || [];
     const discovery = result.discovery || {};
     const pages = result.pages || [];
+    const siteExtended = result.extended || null;
     const externalLinkSamples = pages.flatMap(page => (page.externalLinks || []).map(link => ({ ...link, source: page.url || page.requestedUrl }))).slice(0, 50);
     const matchingPages = pages.filter(page => {
       const query = pageQuery.trim().toLowerCase();
@@ -378,16 +440,12 @@ function ReportPage() {
       else counts.passed++;
       return counts;
     }, { errors: 0, warnings: 0, passed: 0, unanalyzed: 0 });
-    return <main className="tb-report-shell tb-site-report-shell">
+    const pluralWord = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
+    const applyPageFilter = next => { setPageFilter(next); setWarningOnly(false); };
+    return <main id="main-content" className="tb-report-shell tb-site-report-shell">
       <div className="tb-report-topline"><div><span className="tb-stage-eyebrow"><i /> TARGETBUD / FULL WEBSITE AUDIT</span><h1>Website SEO audit report</h1><p className="tb-report-url">{result.domain || url}</p></div><div className="tb-report-actions"><button className="tb-report-new" type="button" onClick={() => window.print()}>Save as PDF</button><button className="tb-report-new" type="button" onClick={() => downloadSiteAuditCsv(result)}>Export CSV</button><a className="tb-report-new" href="/">＋ New audit</a></div></div>
-      <div className="tb-report-ad-header" aria-label="Advertisement">
-        <DisplayAd placement="report-leaderboard" width={728} height={90} adKey="45e8d70ff721166ab007a0579d5ffe70" />
-        <DisplayAd placement="report-mobile-banner" width={320} height={50} adKey="6654b798bd3f492d6eb36790e0bed79a" />
-        <DisplayAd placement="report-mobile-rectangle" width={300} height={250} adKey="7436fc51ca0c19f58b0046ad8c45a2be" />
-      </div>
-
-
-      <aside className="tb-report-ad-rail tb-report-ad-rail-right" aria-label="Advertisement"><DisplayAd placement="report-right-skyscraper" width={160} height={600} adKey="394f1079540496856af96ae41087924d" /></aside>
+      <ResponsiveAdHeader className="tb-report-ad-header" prefix="report" includeMobileRect />
+      <ResponsiveAdRails />
       <ReportNavigation items={[["overview", "Overview"], ["discovery", "Discovery"], ...(prioritizedIssues.length ? [["issues", "Issues"]] : []), ...(advancedTechnical ? [["technical-findings", "Technical SEO"], ["internal-link-analysis", "Internal links"]] : []), ["pages", "Pages"]]} activeSection={activeSection} onSelect={setActiveSection} />
       <section className="tb-site-audit-results" aria-label="Website audit report">
         <div id="overview" className="tb-report-section-view" role="tabpanel" aria-labelledby="report-tab-overview" tabIndex={0} data-report-section="overview" hidden={activeSection !== "overview"}>
@@ -412,6 +470,7 @@ function ReportPage() {
             </div>}
           </div>
         </section>
+        {siteExtended?.kpis && <KpiStrip kpis={siteExtended.kpis} />}
         <div className="tb-site-audit-overview">
           <article><span>Pages analyzed</span><strong>{summary.analyzed ?? summary.crawled ?? 0}</strong><small>HTML pages checked</small></article>
           <article><span>SEO checks run</span><strong>{summary.totalChecks ?? 0}</strong><small>Across all analyzed pages</small></article>
@@ -420,11 +479,14 @@ function ReportPage() {
           <article><span>Issues</span><strong>{summary.failedChecks ?? 0}</strong><small>Checks marked as failed</small></article>
           <article><span>Not analyzed</span><strong>{(summary.blocked || 0) + (summary.failed || 0) + (summary.skipped || 0) + (summary.notAttempted || 0)}</strong><small>{summary.blocked || 0} blocked ({summary.blockedExamplesShown ?? summary.blocked ?? 0} examples{summary.blockedExamplesTruncated ? ", sample capped" : ""}) · {summary.failed || 0} fetch failures · {summary.skipped || 0} non-HTML skipped · {summary.notAttempted || 0} discovered but not fetched</small></article>
         </div>
+        {siteExtended?.actionPlan && <ActionPlanPanel url={result.origin + "/"} actionPlan={siteExtended.actionPlan} stack={siteExtended.stack} />}
+        {siteExtended?.aiReadiness && <AiReadinessPanel aiReadiness={siteExtended.aiReadiness} />}
+        {siteExtended?.stack && <TechStackCard stack={siteExtended.stack} />}
         <div className="tb-report-guide"><strong>How to use this report</strong><p>Start with site-wide errors, then review warnings. Open any issue to see affected URLs, or use the page filters to find the exact pages that need attention.</p></div>
         <div className="tb-sitemap-sources"><h3>Website crawl coverage</h3><p>{summary.crawled || 0} HTML pages analyzed · {summary.blocked || 0} blocked by Googlebot robots rules · {summary.failed || 0} fetch failures · {summary.duplicates || 0} duplicate candidates</p><p>robots.txt: {result.robots?.found ? "found" : "not found"} · Sitemap URLs: {summary.sitemapDiscovered ?? result.sitemap?.discovered ?? 0} · Internal-link discoveries: {summary.linkDiscovered ?? 0} · Maximum pages: {summary.limit ?? 100} · Sitemap documents: {result.sitemap?.limits?.maxDocuments ?? 50} · Sitemap URLs: {result.sitemap?.limits?.maxUrls ?? 10000} · HTML size: {((summary.maxHtmlBytes ?? 1000000) / 1000000).toFixed(0)} MB/page · Sitemap size: {((result.sitemap?.limits?.maxXmlBytes ?? 2000000) / 1000000).toFixed(0)} MB/file · Robots file: {((result.sitemap?.limits?.maxRobotsBytes ?? 100000) / 1000).toFixed(0)} KB · Parallel requests: {summary.maxConcurrency ?? 3} · Request timeout: {((summary.requestTimeoutMs ?? 8000) / 1000).toFixed(0)}s · Redirects: {summary.maxRedirects ?? 4} · Links/page: {summary.maxLinksPerPage ?? 500} · Graph detail: {summary.maxGraphNodes ?? 5000} nodes / {summary.maxGraphEdges ?? 5000} edges</p>{(result.sitemap?.sources?.length || result.sitemap?.errors?.length) ? <details className="tb-sitemap-detail"><summary>View sitemap discovery details ({result.sitemap?.sources?.length || 0} sources · {result.sitemap?.errors?.length || 0} notes)</summary>{result.sitemap?.sources?.length > 0 && <ul>{result.sitemap.sources.map((source,index) => <li key={source.url + index}><a href={source.url} target="_blank" rel="noreferrer">{source.url}</a> — {source.type}, HTTP {source.status || "not fetched"}, {source.discoveredUrls || 0} URLs</li>)}</ul>}{result.sitemap?.errors?.length > 0 && <ul>{result.sitemap.errors.map((item,index) => <li key={item.source + index}>{item.source}: {item.message}</li>)}</ul>}</details> : null}</div>
         </div>
         <section className="tb-site-audit-issues" id="discovery" role="tabpanel" aria-labelledby="report-tab-discovery" tabIndex={0} data-report-section="discovery" hidden={activeSection !== "discovery"}><div className="tb-site-audit-section-head"><div><span className="section-kicker">CRAWL DISCOVERY</span><h3>How your pages connect</h3><p>Internal links are discovered from the initial HTML response. JavaScript-rendered links may not appear in this crawl. External links are recorded but not fetched. Orphan results are candidates only: crawl limits, blocked pages, JavaScript-only links and inaccessible content can affect discovery. Googlebot robots.txt handling is a policy simulation; it does not mean Google crawled or indexed these URLs.</p></div></div>{summary.linkDiscoveryTruncated && <p className="tb-site-audit-limit-note">Link extraction reached the {summary.maxLinksPerPage ?? 500}-link limit on {summary.linkDiscoveryTruncatedPages} page(s); additional links on those pages were not discovered.</p>}{discovery.linkGraph?.truncated && <p className="tb-site-audit-limit-note">The link graph includes up to {discovery.linkGraph.nodeLimit} nodes and {discovery.linkGraph.edgeLimit} edges ({discovery.linkGraph.totalNodes} nodes and {discovery.linkGraph.totalEdges} edges observed); some graph detail is truncated.</p>}{(discovery.brokenLinkExamplesTruncated || discovery.redirectLinkExamplesTruncated || result.sitemap?.notLinkedExamplesTruncated) && <p className="tb-site-audit-limit-note">Some long URL lists are shown as samples: up to 500 broken/redirecting links and 200 sitemap URLs without inbound links.</p>}<div className="tb-site-audit-overview"><article><span>Internal links</span><strong>{summary.internalLinks ?? 0}</strong><small>Unique same-origin link edges</small></article><article><span>External links found</span><strong>{summary.externalLinks ?? 0}</strong><small>Recorded, not fetched</small></article><article><span>Sitemap crawl coverage</span><strong>{result.sitemap?.crawlCoveragePercent == null ? "—" : result.sitemap.crawlCoveragePercent + "%"}</strong><small>Listed URLs successfully analyzed</small></article><article><span>Sitemap link coverage</span><strong>{result.sitemap?.linkedCoveragePercent == null ? "—" : result.sitemap.linkedCoveragePercent + "%"}</strong><small>Listed URLs with an inbound internal link</small></article><article><span>Orphan candidates</span><strong>{summary.orphanPages ?? 0}</strong><small>Crawled pages with no incoming internal link</small></article><article><span>Broken internal links</span><strong>{summary.brokenLinks ?? 0}</strong><small>Targets returning an error or fetch failure</small></article><article><span>Redirecting links</span><strong>{summary.redirectLinks ?? 0}</strong><small>Links whose target redirected</small></article><article><span>Maximum crawl depth</span><strong>{summary.maxDepth ?? 0}</strong><small>From the homepage</small></article><article><span>Duplicate content</span><strong>{summary.duplicateContent ?? 0}</strong><small>Exact normalized HTML text matches</small></article></div>{(discovery.orphanPages?.length || discovery.brokenLinks?.length || discovery.redirectLinks?.length || discovery.duplicates?.length || externalLinkSamples.length) ? <div className="tb-site-audit-issue-list">{discovery.orphanPages?.length > 0 && <article><strong>Orphan page candidates</strong><ul>{discovery.orphanPages.slice(0,50).map(page => <li key={page.url}><a href={page.url} target="_blank" rel="noreferrer">{page.url}</a></li>)}</ul></article>}{discovery.redirectLinks?.length > 0 && <article><strong>Redirecting internal links</strong><ul>{discovery.redirectLinks.slice(0,50).map(link => <li key={link.source + link.target}><a href={link.target} target="_blank" rel="noreferrer">{link.target}</a> — {link.redirects || 1} redirect hop(s) from {link.source}</li>)}</ul></article>}{discovery.brokenLinks?.length > 0 && <article><strong>Broken internal links</strong><ul>{discovery.brokenLinks.slice(0,50).map(link => <li key={link.source + link.target}><a href={link.target} target="_blank" rel="noreferrer">{link.target}</a> — HTTP {link.httpStatus || "unavailable"} (linked from {link.source})</li>)}</ul></article>}{externalLinkSamples.length > 0 && <article><strong>External link references (not checked)</strong><ul>{externalLinkSamples.map((link,index) => <li key={link.source + link.url + index}><a href={link.url} target="_blank" rel="noreferrer">{link.url}</a> — found on {link.source}</li>)}</ul></article>}{discovery.crawlDepth?.length > 0 && <article><strong>Page crawl depth</strong><ul>{discovery.crawlDepth.slice(0,100).map(page => <li key={page.url}><a href={page.url} target="_blank" rel="noreferrer">{page.url}</a> — depth {page.depth == null ? "unknown" : page.depth}, {page.incomingLinks} inbound, {page.outgoingLinks} outbound</li>)}</ul></article>}{discovery.duplicates?.length > 0 && <article><strong>Duplicate candidates</strong><ul>{discovery.duplicates.slice(0,50).map(item => <li key={item.url}><a href={item.url} target="_blank" rel="noreferrer">{item.url}</a> — {item.contentOf ? "duplicate content of " + item.contentOf : item.canonicalOf ? "same canonical as " + item.canonicalOf : "duplicate title of " + item.titleOf}</li>)}</ul></article>}</div> : <p>No orphan, broken-link, redirecting or duplicate candidates were detected in the crawled sample.</p>}</section>
-        {prioritizedIssues.length > 0 && <section className="tb-site-audit-issues" id="issues" role="tabpanel" aria-labelledby="report-tab-issues" tabIndex={0} data-report-section="issues" hidden={activeSection !== "issues"}><div className="tb-site-audit-section-head"><div><span className="section-kicker">SITE-WIDE FINDINGS</span><h3>Issues across your website</h3></div><span>{issues.filter(issue => issue.warn + issue.bad > 0).length} check types need attention</span></div><div className="tb-site-audit-issue-list">{prioritizedIssues.map(issue => <article key={issue.issueKey}><div className="tb-site-audit-issue-title"><strong>{issue.name}</strong><span>{issue.affectedPageCount} affected pages / {issue.checked} checked</span></div><div className="tb-site-audit-issue-counts"><span className="good">{issue.good} passed</span><span className="warn">{issue.warn} warnings</span><span className="bad">{issue.bad} failed</span></div>{issue.examples?.length > 0 && <details><summary>View affected URL examples</summary><ul>{issue.examples.map(example => <li key={example.url}><a href={example.url} target="_blank" rel="noreferrer">{example.url}</a><p>{example.detail}</p></li>)}</ul></details>}</article>)}</div></section>}
+        {prioritizedIssues.length > 0 && <section className="tb-site-audit-issues" id="issues" role="tabpanel" aria-labelledby="report-tab-issues" tabIndex={0} data-report-section="issues" hidden={activeSection !== "issues"}><div className="tb-site-audit-section-head"><div><span className="section-kicker">SITE-WIDE FINDINGS</span><h3>Issues across your website</h3></div><span>{issues.filter(issue => issue.warn + issue.bad > 0).length} check types need attention</span></div><div className="tb-site-audit-issue-list">{prioritizedIssues.map(issue => <article key={issue.issueKey}><div className="tb-site-audit-issue-title"><strong>{issue.name}</strong><span>{issue.affectedPageCount} affected pages / {issue.checked} checked</span></div><div className="tb-site-audit-issue-counts"><span className="good">{issue.good} passed</span><span className="warn">{pluralWord(issue.warn, "warning")}</span><span className="bad">{issue.bad} failed</span></div>{issue.examples?.length > 0 && <details><summary>View affected URL examples</summary><ul>{issue.examples.map(example => <li key={example.url}><a href={example.url} target="_blank" rel="noreferrer">{example.url}</a><p>{example.detail}</p></li>)}</ul></details>}</article>)}</div></section>}
         {advancedTechnical && <section className="tb-site-audit-issues" id="technical-findings" role="tabpanel" aria-labelledby="report-tab-technical-findings" tabIndex={0} data-report-section="technical-findings" hidden={activeSection !== "technical-findings"}>
           <div className="tb-site-audit-section-head"><div><span className="section-kicker">PHASE 2 · ADVANCED TECHNICAL SEO</span><h3>Technical SEO checks</h3><p>Review the technical checks TargetBud completed across the crawled pages. Each status is based on observed page evidence; items not measured are kept separate.</p></div><span>{technicalChecks.length} checks evaluated</span></div>
           <div className="tb-technical-status-summary" aria-label="Technical SEO check summary">
@@ -438,11 +500,12 @@ function ReportPage() {
               const state = check.bad ? "is-error" : check.warn ? "is-warning" : check.good ? "is-passed" : "is-unmeasured";
               const statusLabel = check.bad ? "Error" : check.warn ? "Warning" : check.good ? "Passed" : "Not measured";
               return <article className={"tb-technical-check-card " + state} key={check.key}>
-                <div className="tb-technical-check-card-top"><span className="tb-technical-status-icon" aria-hidden="true">{check.bad ? "×" : check.warn ? "!" : check.good ? "✓" : "—"}</span><div><h4>{check.name}</h4><p>{check.good} passed · {check.warn} warnings · {check.bad} errors{check.notMeasured ? " · " + check.notMeasured + " not measured" : ""}</p></div><span className="tb-technical-status-pill">{statusLabel}</span></div>
+                <div className="tb-technical-check-card-top"><span className="tb-technical-status-icon" aria-hidden="true">{check.bad ? "×" : check.warn ? "!" : check.good ? "✓" : "—"}</span><div><h4>{check.name}</h4><p>{check.good} passed · {pluralWord(check.warn, "warning")} · {pluralWord(check.bad, "error")}{check.notMeasured ? " · " + check.notMeasured + " not measured" : ""}</p></div><span className="tb-technical-status-pill">{statusLabel}</span></div>
                 {check.examples.length > 0 && <details><summary>View affected pages and evidence</summary><ul>{check.examples.map((example,index) => <li key={(example.url || check.key) + index}>{example.url && <a href={example.url} target="_blank" rel="noreferrer">{example.url}</a>}<p>{example.detail}</p></li>)}</ul></details>}
               </article>;
             })}
           </div>
+          {siteExtended?.schemaDetails && <SchemaInspectorPanel schemaDetails={siteExtended.schemaDetails} />}
           <div className="tb-site-audit-section-head tb-technical-findings-subhead"><div><h3>Grouped technical issues</h3><p>Additional issue patterns found during the crawl. Heuristic candidates are labelled for manual review.</p></div><span>{advancedTechnical.total} findings</span></div>
           <div className="tb-report-page-tools"><label className="tb-report-page-filter"><span className="tb-report-sr-only">Filter technical finding severity</span><select value={technicalSeverity} onChange={event => setTechnicalSeverity(event.target.value)}><option value="all">All severities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="informational">Informational</option></select></label><label className="tb-report-page-filter"><span className="tb-report-sr-only">Filter technical finding category</span><select value={technicalCategory} onChange={event => setTechnicalCategory(event.target.value)}><option value="all">All categories</option>{[...new Set(advancedTechnical.issues.map(issue => issue.category))].sort().map(category => <option key={category} value={category}>{category.replace(/_/g," ")}</option>)}</select></label><span className="tb-report-page-result-count">{visibleTechnicalIssues.length} of {advancedTechnical.issues.length} finding types</span></div>
           <div className="tb-site-audit-issue-list">{visibleTechnicalIssues.map(issue => <article key={issue.issueKey}>
@@ -460,7 +523,7 @@ function ReportPage() {
             {item.topAnchors.length > 0 && <small>Top incoming anchors: {item.topAnchors.map(anchor => anchor.text + " (" + anchor.count + ")").join(" · ")}</small>}
           </article>)}</div>
         </section>}
-        <section className="tb-site-audit-pages" id="pages" role="tabpanel" aria-labelledby="report-tab-pages" tabIndex={0} data-report-section="pages" hidden={activeSection !== "pages"}><div className="tb-site-audit-section-head"><div><span className="section-kicker">PAGE-BY-PAGE RESULTS</span><h3>SEO analysis for every crawled URL</h3></div><span>{pages.length} URLs</span></div><div className="tb-report-page-summary" aria-label="Page status filters"><button type="button" className={pageFilter === "all" ? "is-active" : ""} onClick={() => setPageFilter("all")}><strong>{pages.length}</strong><span>All pages</span></button><button type="button" className={pageFilter === "errors" ? "is-active" : ""} onClick={() => setPageFilter("errors")}><strong>{pageCounts.errors}</strong><span>With errors</span></button><button type="button" className={pageFilter === "warnings" ? "is-active" : ""} onClick={() => setPageFilter("warnings")}><strong>{pageCounts.warnings}</strong><span>With warnings</span></button><button type="button" className={pageFilter === "passed" ? "is-active" : ""} onClick={() => setPageFilter("passed")}><strong>{pageCounts.passed}</strong><span>Passed</span></button><button type="button" className={pageFilter === "not-analyzed" ? "is-active" : ""} onClick={() => setPageFilter("not-analyzed")}><strong>{pageCounts.unanalyzed}</strong><span>Not analyzed</span></button></div><div className="tb-report-page-tools"><label className="tb-report-page-search"><span className="tb-report-sr-only">Search pages</span><input type="search" value={pageQuery} onChange={event => setPageQuery(event.target.value)} placeholder="Search URL or page title" /></label><label className="tb-report-page-filter"><span className="tb-report-sr-only">Filter pages</span><select value={pageFilter} onChange={event => { setPageFilter(event.target.value); setWarningOnly(false); }}><option value="all">All pages</option><option value="errors">Has errors</option><option value="warnings">Has warnings</option><option value="not-analyzed">Not analyzed</option><option value="passed">Passed only</option></select></label><label className="tb-report-page-filter"><span className="tb-report-sr-only">Sort pages</span><select value={pageSort} onChange={event => setPageSort(event.target.value)}><option value="priority">Sort: issue priority</option><option value="url">Sort: URL</option><option value="title">Sort: page title</option></select></label><span className="tb-report-page-result-count">{matchingPages.length} of {pages.length} pages</span></div><div className="tb-site-audit-page-list">{filteredPages.map((page,index)=><details className="tb-site-audit-page" key={page.url + index}><summary><span className={"tb-site-audit-page-state " + (page.state === "crawled" ? "is-good" : page.state === "skipped" ? "is-warning" : "is-error")}>{page.state === "crawled" ? "Analyzed" : page.state === "skipped" ? "Skipped (non-HTML)" : page.state}</span><span className="tb-site-audit-page-main"><strong>{page.audit?.page?.title || page.title || page.url}</strong><small>{page.url}</small></span><span className="tb-site-audit-page-meta">{page.audit ? page.audit.checks.filter(check => check.status === "good").length + " passed · " + page.audit.checks.filter(check => check.status === "warn").length + " warnings · " + page.audit.checks.filter(check => check.status === "bad").length + " failed" : (page.error || page.skipReason || "Not analyzed")}</span><span className="tb-site-audit-page-http">{page.status ? "HTTP " + page.status : "—"}</span></summary>{page.audit ? <div className="tb-site-audit-findings">{page.audit.checks.map((check,checkIndex)=>warningOnly && check.status !== "warn" ? null : <article className={"status-" + check.status} key={check.issueKey || checkIndex}><span>{check.status === "good" ? "✓" : check.status === "bad" ? "!" : "○"}</span><div><strong>{check.name}</strong><small>{warningOnly ? "What we found: " : ""}{check.detail}</small>{warningOnly && <small className="tb-warning-next-step"><b>What to do:</b> Review this item on the affected page and update the relevant page element so it meets the check described above. Re-run the audit to confirm the change.</small>}</div><b>{check.status === "good" ? "Passed" : check.status === "bad" ? "Failed" : "Warning"}</b></article>)}</div> : <p className="tb-site-audit-page-error">{page.error || "This URL was not analyzed."}</p>}</details>)}{filteredPages.length === 0 && <p className="tb-report-empty-filter">No pages match this search or filter. Try a different term or choose All pages.</p>}</div></section>
+        <section className="tb-site-audit-pages" id="pages" role="tabpanel" aria-labelledby="report-tab-pages" tabIndex={0} data-report-section="pages" hidden={activeSection !== "pages"}><div className="tb-site-audit-section-head"><div><span className="section-kicker">PAGE-BY-PAGE RESULTS</span><h3>SEO analysis for every crawled URL</h3></div><span>{pages.length} URLs</span></div><div className="tb-report-page-summary" aria-label="Page status filters"><button type="button" className={pageFilter === "all" ? "is-active" : ""} onClick={() => applyPageFilter("all")}><strong>{pages.length}</strong><span>All pages</span></button><button type="button" className={pageFilter === "errors" ? "is-active" : ""} onClick={() => applyPageFilter("errors")}><strong>{pageCounts.errors}</strong><span>With errors</span></button><button type="button" className={pageFilter === "warnings" ? "is-active" : ""} onClick={() => applyPageFilter("warnings")}><strong>{pageCounts.warnings}</strong><span>With warnings</span></button><button type="button" className={pageFilter === "passed" ? "is-active" : ""} onClick={() => applyPageFilter("passed")}><strong>{pageCounts.passed}</strong><span>Passed</span></button><button type="button" className={pageFilter === "not-analyzed" ? "is-active" : ""} onClick={() => applyPageFilter("not-analyzed")}><strong>{pageCounts.unanalyzed}</strong><span>Not analyzed</span></button></div><div className="tb-report-page-tools"><label className="tb-report-page-search"><span className="tb-report-sr-only">Search pages</span><input type="search" value={pageQuery} onChange={event => setPageQuery(event.target.value)} placeholder="Search URL or page title" /></label><label className="tb-report-page-filter"><span className="tb-report-sr-only">Filter pages</span><select value={pageFilter} onChange={event => applyPageFilter(event.target.value)}><option value="all">All pages</option><option value="errors">Has errors</option><option value="warnings">Has warnings</option><option value="not-analyzed">Not analyzed</option><option value="passed">Passed only</option></select></label><label className="tb-report-page-filter"><span className="tb-report-sr-only">Sort pages</span><select value={pageSort} onChange={event => setPageSort(event.target.value)}><option value="priority">Sort: issue priority</option><option value="url">Sort: URL</option><option value="title">Sort: page title</option></select></label><span className="tb-report-page-result-count">{matchingPages.length} of {pages.length} pages</span></div><div className="tb-site-audit-page-list">{filteredPages.map((page,index)=><details className="tb-site-audit-page" key={page.url + index}><summary><span className={"tb-site-audit-page-state " + (page.state === "crawled" ? "is-good" : page.state === "skipped" ? "is-warning" : "is-error")}>{page.state === "crawled" ? "Analyzed" : page.state === "skipped" ? "Skipped (non-HTML)" : page.state}</span><span className="tb-site-audit-page-main"><strong>{page.audit?.page?.title || page.title || page.url}</strong><small>{page.url}</small></span><span className="tb-site-audit-page-meta">{page.audit ? page.audit.checks.filter(check => check.status === "good").length + " passed · " + pluralWord(page.audit.checks.filter(check => check.status === "warn").length, "warning") + " · " + page.audit.checks.filter(check => check.status === "bad").length + " failed" : (page.error || page.skipReason || "Not analyzed")}</span><span className="tb-site-audit-page-http">{page.status ? "HTTP " + page.status : "—"}</span></summary>{page.audit ? <div className="tb-site-audit-findings">{page.audit.checks.map((check,checkIndex)=>warningOnly && check.status !== "warn" ? null : <article className={"status-" + check.status} key={check.issueKey || checkIndex}><span>{check.status === "good" ? "✓" : check.status === "bad" ? "!" : "○"}</span><div><strong>{check.name}</strong><small>{warningOnly ? "What we found: " : ""}{check.detail}</small>{warningOnly && <small className="tb-warning-next-step"><b>What to do:</b> Review this item on the affected page and update the relevant page element so it meets the check described above. Re-run the audit to confirm the change.</small>}</div><b>{check.status === "good" ? "Passed" : check.status === "bad" ? "Failed" : "Warning"}</b></article>)}</div> : <p className="tb-site-audit-page-error">{page.error || "This URL was not analyzed."}</p>}</details>)}{filteredPages.length === 0 && <p className="tb-report-empty-filter">No pages match this search or filter. Try a different term or choose All pages.</p>}</div></section>
       </section>
       <p className="tb-report-disclaimer">This report discovers pages from the homepage, same-origin internal links and available sitemaps. It follows a simulation of Googlebot robots.txt rules and is limited to {summary.limit ?? 100} pages per run. Sitemap inclusion is not proof of Google crawling or indexing; pages beyond the crawl limit may remain undiscovered.</p>
       <div className="tb-report-bottom"><a className="button button-primary" href="/">Run another audit <span>↗</span></a><span>Generated by TargetBud</span></div>
@@ -468,76 +531,166 @@ function ReportPage() {
   }
 
   const checks = Array.isArray(result.checks) ? result.checks : [];
-  const good = checks.filter(item => item.status === "good").length;
-  const bad = checks.filter(item => item.status === "bad").length;
-  const review = checks.length - good - bad;
-  const score = checks.length ? Math.round(good / checks.length * 100) : 0;
+  const extended = result.extended || null;
+  const good = extended ? extended.summary.passed : checks.filter(item => item.status === "good").length;
+  const bad = extended ? extended.summary.errors : checks.filter(item => item.status === "bad").length;
+  const review = extended ? extended.summary.warnings : checks.length - good - bad;
+  const totalMeasured = extended ? extended.summary.measured : checks.length;
+  const score = totalMeasured ? Math.round(good / totalMeasured * 100) : 0;
   const groups = [
     { title: "Passed", count: good, status: "good", description: "Checks that met the tested condition." },
     { title: "Needs attention", count: bad, status: "bad", description: "Findings that need a fix." },
-    { title: "Review", count: review, status: "review", description: "Checks that need manual review or have a non-pass result." }
+    { title: "Review", count: review, status: "review", description: "Warnings or items worth reviewing." }
   ];
-  return <main className="tb-report-shell">
+  const extCategories = extended?.categories || [];
+  const sidebarItems = extended ? [
+    { id: "overview", label: "Overview", badge: null, tone: "" },
+    { id: "fix-first", label: "Fix these first", badge: extended.summary.actionItems, tone: extended.summary.errors ? "is-err" : extended.summary.actionItems ? "is-warn" : "is-ok" },
+    ...extCategories.map(cat => ({
+      id: "cat-" + cat.id,
+      label: cat.label,
+      badge: cat.errors ? `${cat.errors}!` : cat.warnings ? cat.warnings : "✓",
+      tone: cat.errors ? "is-err" : cat.warnings ? "is-warn" : "is-ok"
+    })),
+    { id: "compare", label: "Compare URL", badge: null, tone: "" },
+    { id: "findings", label: "Classic Findings", badge: checks.length, tone: "" }
+  ] : [];
+
+  return <main id="main-content" className="tb-report-shell">
     <div className="tb-report-topline"><div><span className="tb-stage-eyebrow"><i /> TARGETBUD / PAGE AUDIT</span><h1>SEO audit report</h1><p className="tb-report-url">{result.url || url}</p></div><div className="tb-report-actions"><button className="tb-report-new" type="button" onClick={() => window.print()}>Save as PDF</button><a className="tb-report-new" href="/">＋ New audit</a></div></div>
-      <div className="tb-report-ad-header" aria-label="Advertisement">
-        <DisplayAd placement="report-leaderboard" width={728} height={90} adKey="45e8d70ff721166ab007a0579d5ffe70" />
-        <DisplayAd placement="report-mobile-banner" width={320} height={50} adKey="6654b798bd3f492d6eb36790e0bed79a" />
-        <DisplayAd placement="report-mobile-rectangle" width={300} height={250} adKey="7436fc51ca0c19f58b0046ad8c45a2be" />
+    <ResponsiveAdHeader className="tb-report-ad-header" prefix="report" includeMobileRect />
+    <ResponsiveAdRails showLeft />
+    {!extended && <ReportNavigation items={[["overview", "Overview"], ["breakdown", "Breakdown"], ["details", "Technical details"], ["findings", "Findings"]]} />}
+
+    {extended ? (
+      <div className="tbe-workspace">
+        <nav className="tbe-sidebar" aria-label="Audit report categories">
+          {sidebarItems.map(item => (
+            <button key={item.id} type="button" className={singleSection === item.id ? "is-active" : ""} onClick={() => setSingleSection(item.id)}>
+              <span>{item.label}</span>
+              {item.badge !== null && <span className={`tbe-nav-badge ${item.tone}`}>{item.badge}</span>}
+            </button>
+          ))}
+        </nav>
+
+        <div className="tbe-main-panel">
+          <div className="tbe-panel-card" hidden={singleSection !== "overview"} data-report-section="overview">
+            <section className="tb-report-overview" id="overview">
+              <article className="tb-report-score-card">
+                <RadialGauge value={score} label="Page check score" sublabel={`${good}/${totalMeasured}`} size={118} stroke={11} />
+                <div>
+                  <span className="tb-report-kicker">PAGE CHECK SCORE</span>
+                  <h2>{score >= 80 ? "Good page health" : score >= 55 ? "Room to improve" : "Needs attention"}</h2>
+                  <p>Calculated as passed checks divided by measured checks ({totalMeasured} measured, {extended.summary.notMeasured} not measured). This is a TargetBud diagnostic, not a Google ranking score.</p>
+                </div>
+              </article>
+              <div className="tb-report-stat-grid">{groups.map(group => <article className={"tb-report-stat tb-report-stat-" + group.status} key={group.status}><span>{group.title}</span><strong>{group.count}</strong><small>{group.description}</small></article>)}</div>
+            </section>
+            <KpiStrip kpis={extended.kpis} />
+            <SerpSocialPreview serpPreview={extended.serpPreview} socialPreview={extended.socialPreview} />
+            <TechStackCard stack={extended.stack} />
+          </div>
+
+          <div className="tbe-panel-card" hidden={singleSection !== "fix-first"} data-report-section="fix-first">
+            <ActionPlanPanel url={result.url || url} actionPlan={extended.actionPlan} stack={extended.stack} onJumpCategory={catId => setSingleSection("cat-" + catId)} />
+          </div>
+
+          {extCategories.map(cat => (
+            <div key={cat.id} className="tbe-panel-card" hidden={singleSection !== "cat-" + cat.id} data-report-section={"cat-" + cat.id}>
+              <div className="tbe-section-bar">
+                <div>
+                  <span className="section-kicker">CATEGORY REPORT</span>
+                  <h3>{cat.label}</h3>
+                  <p>{cat.measured} measured check{cat.measured === 1 ? "" : "s"}{cat.passRate != null ? ` · ${cat.passRate}% passed` : ""}</p>
+                </div>
+              </div>
+              <div className="tbe-category-summary">
+                <span className="tbe-cat-pill is-pass">{cat.passed} Passed</span>
+                <span className="tbe-cat-pill is-warn">{cat.warnings} Warning{cat.warnings === 1 ? "" : "s"}</span>
+                <span className="tbe-cat-pill is-err">{cat.errors} Error{cat.errors === 1 ? "" : "s"}</span>
+                {cat.notMeasured > 0 && <span className="tbe-cat-pill is-info">{cat.notMeasured} Not measured</span>}
+              </div>
+              {cat.id === "ai" && <AiReadinessPanel aiReadiness={extended.aiReadiness} />}
+              {cat.id === "schema" && <SchemaInspectorPanel schemaDetails={extended.schemaDetails} />}
+              {cat.id === "onpage" && <FocusKeywordChecker extended={extended} />}
+              <div className="tbe-check-list" style={{ marginTop: 14 }}>
+                {cat.checks.map(check => <CategoryCheckCard key={check.key} check={check} />)}
+              </div>
+            </div>
+          ))}
+
+          <div className="tbe-panel-card" hidden={singleSection !== "compare"} data-report-section="compare">
+            <ComparePanel primaryUrl={result.url || url} primaryExtended={extended} />
+          </div>
+
+          <div className="tbe-panel-card" hidden={singleSection !== "findings"} data-report-section="findings">
+            <section className="tb-report-section" id="findings"><div className="tb-report-section-head"><div><span className="tb-report-kicker">DETAILED FINDINGS</span><h2>What we checked</h2><p>Core page-analyzer results returned for this URL.</p></div></div><div className="tb-report-findings">{[...checks].sort((a,b) => ({bad:0,warn:1,good:2}[a.status] ?? 3) - ({bad:0,warn:1,good:2}[b.status] ?? 3)).map((check,index)=><article className={"tb-report-finding tb-report-finding-" + check.status} key={check.issueKey || check.name || index}><span className="tb-report-finding-icon">{check.status === "good" ? "✓" : check.status === "bad" ? "!" : "?"}</span><div className="tb-report-finding-copy"><div><h3>{check.name}</h3><span className={"tb-report-status tb-report-status-" + check.status}>{check.status === "good" ? "Passed" : check.status === "bad" ? "Issue found" : "Review"}</span></div><p>{check.detail}</p></div></article>)}</div></section>
+          </div>
+        </div>
       </div>
-      <aside className="tb-report-ad-rail tb-report-ad-rail-left" aria-label="Advertisement"><DisplayAd placement="report-left-skyscraper" width={160} height={600} adKey="394f1079540496856af96ae41087924d" /></aside>
-      <aside className="tb-report-ad-rail tb-report-ad-rail-right" aria-label="Advertisement"><DisplayAd placement="report-right-skyscraper" width={160} height={600} adKey="394f1079540496856af96ae41087924d" /></aside>
-    <ReportNavigation items={[["overview", "Overview"], ["breakdown", "Breakdown"], ["details", "Technical details"], ["findings", "Findings"]]} />
-    <section className="tb-report-overview" id="overview"><article className="tb-report-score-card"><div className="tb-report-ring" style={{ "--score": score, "--score-color": score >= 80 ? "#12b76a" : score >= 50 ? "#f79009" : "#f04438" }}><div><strong>{score}</strong><span> / 100</span></div></div><div><span className="tb-report-kicker">PAGE CHECK SCORE</span><h2>{score >= 80 ? "Good page health" : score >= 50 ? "Room to improve" : "Needs attention"}</h2><p>Calculated as passed checks divided by total checks. This is a TargetBud diagnostic, not a Google ranking score.</p></div></article><div className="tb-report-stat-grid">{groups.map(group => <article className={"tb-report-stat tb-report-stat-" + group.status} key={group.status}><span>{group.title}</span><strong>{group.count}</strong><small>{group.description}</small></article>)}</div></section>
-    <div className="tb-report-guide"><strong>How to use this report</strong><p>Start with findings marked “Issue found”, then review items marked “Review”. Each result below shows what TargetBud detected on this page.</p></div>
-    <section className="tb-report-section" id="breakdown"><div className="tb-report-section-head"><div><span className="tb-report-kicker">AUDIT BREAKDOWN</span><h2>Results at a glance</h2></div><span>{good} of {checks.length} checks passed</span></div><div className="tb-report-breakdown"><div className="tb-report-donut" style={{ "--good": (good / Math.max(checks.length,1))*100, "--bad": (bad / Math.max(checks.length,1))*100 }}><div><strong>{checks.length}</strong><small>Total checks</small></div></div><div className="tb-report-legend">{groups.map(group => <div key={group.status}><i className={"tb-report-legend-" + group.status}/><span>{group.title}</span><b>{group.count}</b></div>)}</div></div></section>
-    <section className="tb-report-section" id="details"><div className="tb-report-section-head"><div><span className="tb-report-kicker">PAGE DETAILS</span><h2>Technical snapshot</h2></div><span>HTTP {result.page?.status ?? "—"}</span></div><div className="tb-report-metrics">{[["H1 headings",result.page?.h1Count],["Images",result.page?.imageCount],["Images missing alt",result.page?.imagesWithoutAlt]].map(([label,value])=><article key={label}><span>{label}</span><strong>{value ?? "—"}</strong></article>)}</div></section>
-    <section className="tb-report-section" id="findings"><div className="tb-report-section-head"><div><span className="tb-report-kicker">DETAILED FINDINGS</span><h2>What we checked</h2><p>Each result includes the evidence returned by the page analyzer.</p></div></div><div className="tb-report-findings">{[...checks].sort((a,b) => ({bad:0,warn:1,good:2}[a.status] ?? 3) - ({bad:0,warn:1,good:2}[b.status] ?? 3)).map((check,index)=><article className={"tb-report-finding tb-report-finding-" + check.status} key={check.issueKey || check.name || index}><span className="tb-report-finding-icon">{check.status === "good" ? "✓" : check.status === "bad" ? "!" : "?"}</span><div className="tb-report-finding-copy"><div><h3>{check.name}</h3><span className={"tb-report-status tb-report-status-" + check.status}>{check.status === "good" ? "Passed" : check.status === "bad" ? "Issue found" : "Review"}</span></div><p>{check.detail}</p></div></article>)}</div></section>
-    <p className="tb-report-disclaimer">This report analyzes the submitted URL and the HTML returned for that page. It is not a Google ranking score or guarantee of search performance.</p>
+    ) : (
+      <>
+        <section className="tb-report-overview" id="overview"><article className="tb-report-score-card"><div className="tb-report-ring" style={{ "--score": score, "--score-color": score >= 80 ? "#12b76a" : score >= 50 ? "#f79009" : "#f04438" }}><div><strong>{score}</strong><span> / 100</span></div></div><div><span className="tb-report-kicker">PAGE CHECK SCORE</span><h2>{score >= 80 ? "Good page health" : score >= 50 ? "Room to improve" : "Needs attention"}</h2><p>Calculated as passed checks divided by total checks. This is a TargetBud diagnostic, not a Google ranking score.</p></div></article><div className="tb-report-stat-grid">{groups.map(group => <article className={"tb-report-stat tb-report-stat-" + group.status} key={group.status}><span>{group.title}</span><strong>{group.count}</strong><small>{group.description}</small></article>)}</div></section>
+        <div className="tb-report-guide"><strong>How to use this report</strong><p>Start with findings marked “Issue found”, then review items marked “Review”. Each result below shows what TargetBud detected on this page.</p></div>
+        <section className="tb-report-section" id="breakdown"><div className="tb-report-section-head"><div><span className="tb-report-kicker">AUDIT BREAKDOWN</span><h2>Results at a glance</h2></div><span>{good} of {checks.length} checks passed</span></div><div className="tb-report-breakdown"><div className="tb-report-donut" style={{ "--good": (good / Math.max(checks.length,1))*100, "--bad": (bad / Math.max(checks.length,1))*100 }}><div><strong>{checks.length}</strong><small>Total checks</small></div></div><div className="tb-report-legend">{groups.map(group => <div key={group.status}><i className={"tb-report-legend-" + group.status}/><span>{group.title}</span><b>{group.count}</b></div>)}</div></div></section>
+        <section className="tb-report-section" id="details"><div className="tb-report-section-head"><div><span className="tb-report-kicker">PAGE DETAILS</span><h2>Technical snapshot</h2></div><span>HTTP {result.page?.status ?? "—"}</span></div><div className="tb-report-metrics">{[["H1 headings",result.page?.h1Count],["Images",result.page?.imageCount],["Images missing alt",result.page?.imagesWithoutAlt]].map(([label,value])=><article key={label}><span>{label}</span><strong>{value ?? "—"}</strong></article>)}</div></section>
+        <section className="tb-report-section" id="findings"><div className="tb-report-section-head"><div><span className="tb-report-kicker">DETAILED FINDINGS</span><h2>What we checked</h2><p>Each result includes the evidence returned by the page analyzer.</p></div></div><div className="tb-report-findings">{[...checks].sort((a,b) => ({bad:0,warn:1,good:2}[a.status] ?? 3) - ({bad:0,warn:1,good:2}[b.status] ?? 3)).map((check,index)=><article className={"tb-report-finding tb-report-finding-" + check.status} key={check.issueKey || check.name || index}><span className="tb-report-finding-icon">{check.status === "good" ? "✓" : check.status === "bad" ? "!" : "?"}</span><div className="tb-report-finding-copy"><div><h3>{check.name}</h3><span className={"tb-report-status tb-report-status-" + check.status}>{check.status === "good" ? "Passed" : check.status === "bad" ? "Issue found" : "Review"}</span></div><p>{check.detail}</p></div></article>)}</div></section>
+      </>
+    )}
+    <p className="tb-report-disclaimer">This report analyzes the submitted URL and publicly accessible HTTP/DNS signals. It is not a Google ranking score, Core Web Vitals field test, or guarantee of search performance.</p>
     <div className="tb-report-bottom"><a className="button button-primary" href="/">Audit another page <span>↗</span></a><span>Generated by TargetBud</span></div>
   </main>;
 }
 
 const legal = {
   about: ["ABOUT TARGETBUD", "A straightforward website SEO audit.", "TargetBud helps website owners identify common technical and on-page SEO issues on publicly accessible pages. The goal is simple: make page-level SEO checks clear and easy to act on.", [["Our approach", "We show the checks performed and the findings returned for the URL you submit. Results are diagnostic guidance, not a Google ranking score."], ["Free to use", "The public page audit is free to use and does not require an account."], ["Current scope", "The public audit supports a single submitted URL or a bounded website crawl through same-origin links and discovered sitemaps. It does not guarantee that every page on a website has been discovered."]]],
-  "privacy-policy": ["LEGAL", "Privacy policy.", "This policy explains how TargetBud may handle information when you visit our website or use its tools.", [["Information you provide", "If you contact us or create an account in a tool, we may process details you submit, such as your email address and message."], ["Usage and technical information", "Hosting and security services may process basic browser, device, request and diagnostic data to operate and protect the service."], ["Cookies and advertising", "TargetBud may use cookies for essential operation, preferences, measurement and, if enabled, advertising. Google and other advertising providers may use cookies subject to their policies and applicable consent choices."], ["Third-party services", "Individual tools may connect to services such as Google Search Console or other data providers when you choose to enable them. Their own privacy terms apply."], ["Your choices", "Contact hariaahil@gmail.com with privacy questions or requests."]]],
+  "privacy-policy": ["LEGAL", "Privacy policy.", "This policy explains how TargetBud may handle information when you visit our website or use its tools.", [["Information you provide", "If you contact us or create an account in a tool, we may process details you submit, such as your email address and message."], ["Usage and technical information", "Hosting and security services may process basic browser, device, request and diagnostic data to operate and protect the service."], ["Cookies and advertising", "TargetBud may use cookies for essential operation, preferences, measurement and, if enabled, advertising. Google and other advertising providers may use cookies subject to their policies and applicable consent choices."], ["Third-party services", "Individual tools may connect to services such as Google Search Console or other data providers when you choose to enable them. Their own privacy terms apply."], ["Your choices", "Contact hello@targetbud.com with privacy questions or requests."]]],
   terms: ["LEGAL", "Terms of service.", "By using TargetBud, you agree to use the website and tools responsibly and lawfully.", [["Use of tools", "TargetBud provides digital marketing utilities and information for general assistance. You are responsible for reviewing results and deciding what actions to take."], ["No guarantees", "SEO metrics and recommendations are informational. We do not guarantee rankings, traffic, revenue or business outcomes."], ["Acceptable use", "Do not violate laws, disrupt systems, attempt unauthorized access, overload endpoints or scan websites without appropriate authorization."], ["Availability", "Features may change or be temporarily unavailable. Some integrations depend on external providers and may require separate accounts or credentials."], ["Contact", "Questions: hello@targetbud.com"]]],
   disclaimer: ["LEGAL", "Important disclaimer.", "TargetBud provides digital marketing tools and educational information for general informational purposes.", [["SEO results", "An audit score is a checklist-based diagnostic, not a Google ranking score. Recommendations do not guarantee improved rankings or traffic."], ["Third-party data", "Keyword volumes, backlink metrics, competitor estimates and search results may be supplied by third parties and may be incomplete."], ["Your responsibility", "Review recommendations before making website changes. You are responsible for your content, website, permissions and business decisions."]]],
-  "cookie-policy": ["LEGAL", "Cookie policy.", "This page describes how cookies and similar technologies may be used on TargetBud.", [["Essential technologies", "Some cookies or storage may be needed for security, preferences, account sessions and basic functionality."], ["Analytics", "If enabled, analytics tools may use cookies to understand site usage and improve the experience."], ["Advertising", "If AdSense is enabled, Google and partners may use cookies to serve or measure advertising, subject to consent requirements and user settings."], ["Managing choices", "Manage cookies through browser settings. Where required, TargetBud will provide consent controls for non-essential technologies."], ["Updates", "Questions: hariaahil@gmail.com"]]]
+  "cookie-policy": ["LEGAL", "Cookie policy.", "This page describes how cookies and similar technologies may be used on TargetBud.", [["Essential technologies", "Some cookies or storage may be needed for security, preferences, account sessions and basic functionality."], ["Analytics", "If enabled, analytics tools may use cookies to understand site usage and improve the experience."], ["Advertising", "If AdSense is enabled, Google and partners may use cookies to serve or measure advertising, subject to consent requirements and user settings."], ["Managing choices", "Manage cookies through browser settings. Where required, TargetBud will provide consent controls for non-essential technologies."], ["Updates", "Questions: hello@targetbud.com"]]]
 };
 
 function ContentPage({ type }) {
   let data = legal[type];
-  if (type === "contact") data = ["GET IN TOUCH", "We'd love to hear from you.", "Questions, feedback or a tool idea? Reach out and tell us how we can improve TargetBud.", [["Email", "hariaahil@gmail.com"], ["Product feedback", "Tell us which tool you were using, what you expected and what happened."]]];
+  if (type === "contact") data = ["GET IN TOUCH", "We'd love to hear from you.", "Questions, feedback or a tool idea? Reach out and tell us how we can improve TargetBud.", [["Email", "hello@targetbud.com"], ["Product feedback", "Tell us which tool you were using, what you expected and what happened."]]];
   const title = data[1];
-  return <main className="inner-page"><div className="section-kicker">{data[0]}</div><h1>{title}</h1><p className="inner-lead">{data[2]}</p>{type === "contact" && <a className="button button-primary contact-button" href="mailto:hello@targetbud.com?subject=TargetBud%20enquiry">Email hello@targetbud.com ↗</a>}{data[3].map(section => <section className="prose-block" key={section[0]}><h2>{section[0]}</h2><p>{section[1]}</p></section>)}{(type === "about" || type === "contact") && <DisplayAd placement={`${type}-page-card`} width={300} height={250} adKey="7436fc51ca0c19f58b0046ad8c45a2be" />}</main>;
+  return <main id="main-content" className="inner-page"><div className="section-kicker">{data[0]}</div><h1>{title}</h1><p className="inner-lead">{data[2]}</p>{type === "contact" && <a className="button button-primary contact-button" href="mailto:hello@targetbud.com?subject=TargetBud%20enquiry">Email hello@targetbud.com ↗</a>}{data[3].map(section => <section className="prose-block" key={section[0]}><h2>{section[0]}</h2><p>{section[1]}</p></section>)}{(type === "about" || type === "contact") && <DisplayAd placement={`${type}-page-card`} width={300} height={250} adKey="7436fc51ca0c19f58b0046ad8c45a2be" />}</main>;
 }
 
+const CLIENT_NOINDEX_PATHS = new Set(["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy", "/browser-mcp", "/report"]);
+
 export default function TargetBudHome() {
+  const path = window.location.pathname.replace(/\/$/, "") || "/";
+  const article = getBlogArticle(path);
+  const isLegacyRedirect = path.startsWith("/tools") || path === "/browser-mcp";
+
   useEffect(() => {
     trackPageView();
-    const path = window.location.pathname.endsWith("/") && window.location.pathname !== "/" ? window.location.pathname.slice(0, -1) : window.location.pathname;
-    const isLegalNoindexPage = path === "/privacy-policy" || path === "/terms";
+    if (isLegacyRedirect) {
+      window.location.replace("/");
+      return;
+    }
+    const isNoindex = CLIENT_NOINDEX_PATHS.has(path);
     let robots = document.querySelector('meta[name="robots"]');
     if (!robots) {
       robots = document.createElement("meta");
       robots.setAttribute("name", "robots");
       document.head.appendChild(robots);
     }
-    robots.setAttribute("content", isLegalNoindexPage ? "noindex, follow" : "index, follow");
+    robots.setAttribute("content", isNoindex ? "noindex, nofollow" : "index, follow");
     let googlebot = document.querySelector('meta[name="googlebot"]');
-    if (isLegalNoindexPage) {
+    if (isNoindex) {
       if (!googlebot) {
         googlebot = document.createElement("meta");
         googlebot.setAttribute("name", "googlebot");
         document.head.appendChild(googlebot);
       }
-      googlebot.setAttribute("content", "noindex, follow");
+      googlebot.setAttribute("content", "noindex, nofollow");
     } else if (googlebot) {
       googlebot.remove();
     }
-  }, []);
-  const path = window.location.pathname.replace(/\/$/, "") || "/";
-  const article = getBlogArticle(path);
+  }, [path, isLegacyRedirect]);
+
   let page;
   if (path === "/") page = <Home />;
   else if (path === "/blog") page = <BlogHome />;
@@ -546,10 +699,8 @@ export default function TargetBudHome() {
   else if (path === "/free-tools") page = <ToolsLandingPage />;
   else if (path === "/free-tools/roi-calculator") page = <RoiCalculatorPage />;
   else if (["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy", "/about", "/contact"].includes(path)) page = <ContentPage type={path.slice(1)} />;
-  else if (path.startsWith("/tools") || path === "/browser-mcp") {
-    window.location.replace("/");
-    page = <Home />;
-  } else page = <Home />;
+  else if (isLegacyRedirect) page = <Home />;
+  else page = <main id="main-content" className="inner-page"><div className="section-kicker">404 · PAGE NOT FOUND</div><h1>We couldn't find that page.</h1><p className="inner-lead">The URL you opened does not exist on TargetBud. Run a free SEO audit or return to the homepage.</p><a className="button button-primary" href="/">Back to TargetBud home ↗</a></main>;
   return <div className="site-shell"><Header />{page}<Footer /></div>;
 }
 
