@@ -95,17 +95,24 @@ export default async function handler(req, res) {
     if (allowed === null) return res.status(503).json({ error: "SERP usage controls are temporarily unavailable." });
     if (!allowed) return res.status(429).json({ error: "SERP daily limit reached. Try again tomorrow." });
 
+    const allowPaidProvider = req.body?.allowPaidProvider === true;
     const providers = [
-      { name: "brightdata", limit: Number(process.env.SERP_BRIGHTDATA_MONTHLY_LIMIT || 5000), run: () => brightData(query, country, language, device) },
-      { name: "serpapi", limit: Number(process.env.SERP_SERPAPI_MONTHLY_LIMIT || 250), run: () => serpApi(query, country, language, device) },
-      { name: "searxng", limit: Number(process.env.SERP_SEARXNG_MONTHLY_LIMIT || 1000), run: () => searxng(query, country, language) }
+      // SearXNG is a self-hostable metasearch option and is always attempted first.
+      { name: "searxng", paid: false, run: () => searxng(query, country, language) },
+      // Paid providers are never called unless the user explicitly opts in for this request.
+      ...(allowPaidProvider ? [
+        { name: "brightdata", paid: true, limit: Number(process.env.SERP_BRIGHTDATA_MONTHLY_LIMIT || 5000), run: () => brightData(query, country, language, device) },
+        { name: "serpapi", paid: true, limit: Number(process.env.SERP_SERPAPI_MONTHLY_LIMIT || 250), run: () => serpApi(query, country, language, device) }
+      ] : [])
     ];
     const errors = [];
     for (const provider of providers) {
       const configured = provider.name === "brightdata" ? !!(process.env.BRIGHTDATA_API_KEY && process.env.BRIGHTDATA_SERP_ZONE) : provider.name === "serpapi" ? !!process.env.SERPAPI_API_KEY : !!process.env.SEARXNG_BASE_URL;
       if (!configured) continue;
-      const reserved = await reserveMonthly(provider.name, provider.limit);
-      if (!reserved) { errors.push(provider.name + " monthly allowance reached"); continue; }
+      if (provider.paid) {
+        const reserved = await reserveMonthly(provider.name, provider.limit);
+        if (!reserved) { errors.push(provider.name + " monthly allowance reached"); continue; }
+      }
       try {
         const result = await provider.run();
         if (!result) continue;
@@ -116,7 +123,7 @@ export default async function handler(req, res) {
         errors.push(provider.name + ": " + String(error.message || "provider unavailable").slice(0, 180));
       }
     }
-    return res.status(503).json({ error: "No SERP provider could return results.", details: errors, setup: "Configure Bright Data, SerpApi or a self-hosted SearXNG instance. Monthly provider limits are enforced server-side." });
+    return res.status(503).json({ error: "No SERP provider could return results.", details: errors, setup: "Configure a self-hosted SearXNG instance for free-first checks. Paid Bright Data and SerpApi providers require explicit opt-in for each request and have server-enforced monthly limits." });
   } catch (error) {
     return res.status(503).json({ error: error.message || "SERP search is temporarily unavailable." });
   }
