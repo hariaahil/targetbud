@@ -167,7 +167,7 @@ function isSiteForgeHostname(hostname) {
 // followed by this exact Worker hostname. Keep the match narrow: do not allow
 // arbitrary workers.dev hosts or expose the marketing app on preview URLs.
 function isInsightsPreviewHostname(hostname) {
-  return /^[a-f0-9]{8}-targetbud1\\.thari6262\\.workers\\.dev$/.test(hostname);
+  return /^[a-f0-9]{8}-targetbud1\.thari6262\.workers\.dev$/.test(hostname);
 }
 
 function isAllowedHost(hostname, env = {}) {
