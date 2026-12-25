@@ -592,3 +592,13 @@
 .seo-position-history{display:grid;gap:6px;padding:7px 2px;color:#475467;font-size:11px}
 .seo-position-history b{color:#344054}
 @media(max-width:680px){.seo-position-suggestion-list{grid-template-columns:1fr}.seo-position-suggestion{align-items:flex-start}.seo-position-suggestion button{white-space:nowrap}.seo-position-section-title{flex-direction:column}}
+
+.seo-position-result{display:grid;gap:9px;padding:7px 2px}
+.seo-position-result>small{color:#667085;font-size:11px}
+.seo-position-result details summary{cursor:pointer;color:#344054;font-size:11px;font-weight:650}
+.seo-position-serp-results{display:grid;gap:10px;margin-top:10px}
+.seo-position-serp-results>div{display:grid;gap:4px;padding:9px;border:1px solid #eaecf0;border-radius:7px}
+.seo-position-serp-results b{font-size:11px;color:#344054}
+.seo-position-serp-results a{color:#175cd3;text-decoration:none}
+.seo-position-serp-results small{font-size:10px;color:#667085}
+.seo-position-serp-results p,.seo-position-result details>p{margin:0;color:#667085;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
