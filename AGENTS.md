@@ -188,7 +188,7 @@ Use screenshots the user supplies as visual references when a specific screen ne
 - Keep the homepage focused on the two crawl-mode radio options (single page and website crawl), one shared URL/domain input, and the Search action, alongside its informational/marketing content.
 - The homepage must not execute audit API requests or render audit loading, error, score, aggregate, or page-by-page result states.
 - Search opens `/report` with the selected mode and entered URL. The report page owns input validation, audit execution, loading/error states, and all single-page or website-crawl report output.
-- Support direct loading and refresh of report URLs using query parameters; website mode uses the site-crawl API and single-page mode uses the page analyzer API.
+- Support direct loading and refresh of report URLs using query parameters; all public report URLs run the site-crawl API, including legacy URLs that contain `mode=single`.
 
 
 ## 13C. Report page UX and responsive design
@@ -242,7 +242,7 @@ Every phase is a separate production release. Finish its scope, tests, security 
 - Cloudflare Workers Build `d8197f24-6e9e-4ff7-8dbf-6c4eb73257a5` succeeded; Worker `targetbud1` version `88b9b022-e9ab-4825-8822-88011bfb4299`, deployment `e6029efe-edaa-442b-b8a5-f8fd0e0bd665`, serves 100% traffic.
 - Automated checks: 191 SEO/API/Worker tests, 25 SiteForge regression tests, API syntax checks, dependency audit (0 vulnerabilities), Vite build and Wrangler deployment all passed.
 - TargetBud MCP Free QA: targetbud.com website crawl analyzed 5 pages / 95 checks with no warnings, failures, blocked pages or fetch failures; 25 internal-link edges and no broken/redirect/orphan/duplicate candidates. Example.com issue fixture exposed canonical and link findings; severity/category filtering and CSV evidence/recommendation export worked. Print flow, direct report refresh, 375px mobile layout and clean console/page-error state were verified. Direct single-page analysis remained functional.
-- Advanced cross-page diagnostics are available in Website Crawl. Direct URL Analysis retains the existing page-level checks. External URLs are not fetched; canonical/hreflang targets outside the bounded crawl remain unverified; deep/orphan/path-variant signals are heuristics. Keep all Phase 1 SSRF, rate, timeout, concurrency, response-size and crawl caps intact.
+- Website Crawl runs the shared page-level checks on every successfully fetched page and adds cross-page diagnostics. External URLs are not fetched; canonical/hreflang targets outside the bounded crawl remain unverified; deep/orphan/path-variant signals are heuristics. Keep all Phase 1 SSRF, rate, timeout, concurrency, response-size and crawl caps intact.
 - Next release is Phase 3 — Content SEO Intelligence. Do not add login, projects/history, third-party integrations or scheduled monitoring to anonymous Phase 1/2.
 
 
