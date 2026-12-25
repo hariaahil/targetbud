@@ -58,15 +58,17 @@ test("runBrowserCheck uses snapshot quickAction for desktop HTML + screenshot an
     BROWSER: {
       async quickAction(action, opts) {
         calls.push({ action, viewport: opts.viewport });
-        if (action === "snapshot") {
+        if (action === "snapshot" && opts.formats?.includes("content")) {
           return new Response(JSON.stringify({
             html: "<html><head><title>Example</title></head><body><h1>Example</h1><p>Hello world</p></body></html>",
             screenshot: `data:image/jpeg;base64,${tinyJpegB64}`
           }), { status: 200, headers: { "content-type": "application/json", "X-Browser-Ms-Used": "900" } });
         }
-        return new Response(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]), {
+        return new Response(JSON.stringify({
+          screenshot: `data:image/jpeg;base64,${tinyJpegB64}`
+        }), {
           status: 200,
-          headers: { "content-type": "image/jpeg", "X-Browser-Ms-Used": "600" }
+          headers: { "content-type": "application/json", "X-Browser-Ms-Used": "600" }
         });
       }
     }
@@ -85,7 +87,7 @@ test("runBrowserCheck uses snapshot quickAction for desktop HTML + screenshot an
   assert.equal(res.browserMsUsed, 1500);
   assert.equal(calls.length, 2);
   assert.equal(calls[0].action, "snapshot");
-  assert.equal(calls[1].action, "screenshot");
+  assert.equal(calls[1].action, "snapshot");
   assert.equal(calls[1].viewport.width, 390);
 });
 

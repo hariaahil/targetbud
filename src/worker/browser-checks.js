@@ -376,11 +376,32 @@ async function callContent(env, targetUrl) {
 }
 
 async function callScreenshot(env, targetUrl, viewport) {
+  try {
+    const snapResponse = await env.BROWSER.quickAction("snapshot", {
+      url: targetUrl,
+      formats: ["screenshot"],
+      viewport,
+      gotoOptions: { waitUntil: "networkidle2", timeout: 9_000 },
+      screenshotOptions: { type: "jpeg", quality: 70 }
+    });
+    if (snapResponse?.ok !== false && Number(snapResponse?.status || 200) < 400) {
+      const browserMsUsed = Number(snapResponse?.headers?.get?.("X-Browser-Ms-Used") || 0) || null;
+      let payload = snapResponse;
+      if (typeof snapResponse?.text === "function") {
+        const raw = await snapResponse.text();
+        try { payload = JSON.parse(raw); } catch { payload = raw; }
+      }
+      const extracted = extractScreenshotFromPayload(payload);
+      if (extracted.dataUrl || extracted.omitted) {
+        return { ...extracted, browserMsUsed };
+      }
+    }
+  } catch {}
+
   const response = await env.BROWSER.quickAction("screenshot", {
     url: targetUrl,
     viewport,
-    gotoOptions: { waitUntil: "networkidle2", timeout: 9_000 },
-    screenshotOptions: { type: "jpeg", quality: 70 }
+    gotoOptions: { waitUntil: "networkidle2", timeout: 9_000 }
   });
   if (response?.ok === false || Number(response?.status) >= 400) {
     return { dataUrl: null, omitted: false, browserMsUsed: null };

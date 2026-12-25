@@ -293,7 +293,7 @@
 .tb-audit-mode-option{min-height:83px;padding:13px;border-radius:10px}
 .tb-audit-mode-option strong{font-size:12px}
 .tb-audit-mode-option small{font-size:10px;line-height:1.5}
-.tb-audit-mode-option.is-selected{background:#fff5f0;border-color:#f64b1b;box-shadow:inset 0 0 0 1px #f64b1b}
+.tb-audit-mode-option.is-selected{background:#f4f7ff;border-color:#10294B;box-shadow:inset 0 0 0 1px #10294B}
 .tb-domain-analyze>label{font-size:12px}
 .tb-domain-analyze-row input{height:50px}
 .tb-domain-analyze-row .button{min-height:50px;padding:0 16px;gap:10px}
@@ -501,10 +501,9 @@
 }
 .tb-stage-steps article{
   min-width:0;
-  padding:20px 18px;
-  border:1px solid #eaecf0;
-  border-top:2px solid #f64b1b;
-  border-radius:12px;
+  padding:22px 20px;
+  border:1px solid #e4e7ec;
+  border-radius:14px;
   background:#fff;
 }
 .tb-stage-steps article h3,

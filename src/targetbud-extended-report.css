@@ -665,7 +665,9 @@
 }
 
 .tbe-render-wrap { display: flex; flex-direction: column; gap: 14px; }
-.tbe-render-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.tbe-render-wrap .tbe-section-bar { align-items: center; }
+.tbe-render-wrap .tbe-section-bar > div:first-child { flex: 1; min-width: 240px; }
+.tbe-render-actions { display: flex; align-items: center; flex-wrap: nowrap; gap: 10px; flex: none; }
 .tbe-render-btn { min-height: 40px; padding: 0 16px; border: 0; border-radius: 9px; cursor: pointer; font-size: 12px; font-weight: 700; }
 .tbe-render-state {
   display: flex;
