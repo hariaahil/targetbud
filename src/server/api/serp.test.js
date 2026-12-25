@@ -45,7 +45,7 @@ test("SERP does not claim a negative rank when Google URLs cannot be resolved",a
   let calls=0;globalThis.fetch=async(input)=>{calls++;const url=new URL(String(input));const page=Number(url.searchParams.get("pageno"));return response({results:page===1?Array.from({length:10},(_,i)=>({title:"Google result "+i,url:"http:///url?opi=1&q=CAESopaque",engine:"google",engines:["google"],positions:[i+1],url_resolved:false})):[]})};
   const {default:handler}=await import("./serp.js?google-incomplete="+Date.now());
   const result=await invoke(handler,{query:"example keyword",targetDomain:"example.com"});
-  assert.equal(result.status,200);assert.equal(result.body.matchedPosition,null);assert.equal(result.body.observationComplete,false);assert.equal(result.body.unresolvedCount,10);assert.match(result.body.note,/inconclusive/);assert.equal(calls,1);
+  assert.equal(result.status,200);assert.equal(result.body.matchedPosition,null);assert.equal(result.body.observationComplete,false);assert.equal(result.body.unresolvedCount,10);assert.match(result.body.note,/inconclusive/);assert.equal(calls,2);
  });
 });
 
