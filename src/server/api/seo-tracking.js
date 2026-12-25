@@ -18,7 +18,7 @@ if(!r.ok)throw Error("Free search service returned HTTP "+r.status);
 const d=await r.json();
 const target=host(item.domain);
 const results=(d.results||[]).slice(0,100);
-const match=results.find(x=>{try{const h=new URL(x.url||x.link).hostname.replace(/^www\\./,"").toLowerCase();return h===target||h.endsWith("."+target)}catch{return false}});
+const match=results.find(x=>{try{const h=new URL(x.url||x.link).hostname.replace(/^www\./,"").toLowerCase();return h===target||h.endsWith("."+target)}catch{return false}});
 return{position:match?Number(match.position||results.indexOf(match)+1):null,url:match?.url||match?.link||null,provider:"SearXNG",checked_at:new Date().toISOString()}
 }
 export default async function handler(req,res){
