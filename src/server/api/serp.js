@@ -4,7 +4,7 @@ function normalizeResults(rows) {
   return (Array.isArray(rows) ? rows : []).slice(0, 20).map((r, i) => {
     const link = r.link || r.url;
     let host = "";
-    try { host = new URL(link).hostname.replace(/^www\\./, ""); } catch {}
+    try { host = new URL(link).hostname.replace(/^www\./, ""); } catch {}
     return {
       position: Number(r.position || r.rank || r.global_rank || i + 1),
       title: String(r.title || "").slice(0, 500),
@@ -59,7 +59,7 @@ export default async function handler(req, res) {
     if (!allowed) return res.status(429).json({ error: "Search limit reached temporarily. Please try again shortly." });
 
     const result = await searxng(query, country, language);
-    const target = String(req.body?.targetDomain || "").toLowerCase().replace(/^www\\./, "");
+    const target = String(req.body?.targetDomain || "").toLowerCase().replace(/^www\./, "");
     const matched = target ? result.results.find(x => x.domain === target || x.domain.endsWith("." + target)) : null;
     return res.status(200).json({
       query, country, language, device,
