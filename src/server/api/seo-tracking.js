@@ -6,9 +6,9 @@ async function supaFetch(path,options={}){const r=await fetch(supa.replace(/\/$/
 async function userFrom(req){const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");if(!token||!supa||!anon||!service)return null;const r=await fetch(supa.replace(/\/$/,"")+"/auth/v1/user",{headers:{apikey:anon,Authorization:"Bearer "+token},signal:timeout()});if(!r.ok)return null;return await r.json()}
 function host(v){try{return new URL(v.includes("://")?v:"https://"+v).hostname.replace(/^www\./,"").toLowerCase()}catch{return""}}
 async function recordRank(item){
-const base=process.env.SEARXNG_BASE_URL;
+const base=process.env.INSIGHTS_SEARXNG_BASE_URL||"https://api.targetbud.com/serp";
 if(!base)return{error:"Free SearXNG search is not configured; scheduled ranking checks are paused."};
-const u=new URL("/search",base);
+const u=new URL(base);u.pathname=u.pathname.replace(/\\/+$/, "")+"/search";
 u.searchParams.set("q",item.keyword);
 u.searchParams.set("format","json");
 u.searchParams.set("language",(item.language||"en")+"-"+String(item.country||"in").toUpperCase());
