@@ -1324,15 +1324,13 @@ The public TargetBud homepage includes a separate **Discover sitemap URLs** acti
 
 Phase 1 website crawl is a bounded, user-triggered crawl for the visitor-submitted public domain. It starts at the origin homepage, follows same-origin internal HTML links, and adds URLs from `robots.txt` sitemap directives, standard sitemap locations and nested sitemap indexes. It follows applicable Googlebot `robots.txt` rules, never fetches off-origin links, and reports the internal-link graph, crawl depth, orphan-page candidates, broken/redirecting internal-link targets, duplicate title/content/canonical candidates, sitemap coverage, blocked/failed/truncated URLs and per-page findings. It supports request cancellation. Limits: 100 fetched pages, 3 concurrent requests, 8-second page timeout, one transient retry, 1 MB HTML per page, and 500 internal links extracted per page. External links are recorded but not fetched. Duplicate-content detection is exact normalized-text matching, not semantic similarity. No scheduled/background crawl or cron configuration is used.
 
-## Public TargetBud website — crawl modes
+## Public TargetBud website — website crawl
 
-The public homepage at `https://targetbud.com/` offers two distinct audit modes:
+The public homepage at `https://targetbud.com/` offers one audit mode: **Check my website**. Visitors enter a website URL and start a bounded website crawl; the homepage does not offer a separate single-page analysis choice.
 
-1. **Direct URL Analysis** — analyze only the one public page URL submitted by the visitor.
-2. **Sitemap-Based Website Crawl** — discover sitemap files from `robots.txt` and standard sitemap locations, expand nested sitemap indexes, then crawl only valid same-origin page URLs explicitly listed in sitemap XML.
+The website crawler starts from the origin homepage, follows discovered same-origin internal HTML links, and adds same-origin sitemap URLs discovered through `robots.txt`, standard sitemap locations and nested sitemap indexes. It applies Googlebot's applicable `robots.txt` rules before requesting each candidate; blocked URLs are reported and not fetched. The report includes per-page SEO checks, a directed internal-link graph, crawl depth, orphan-page candidates, broken and redirecting internal-link targets, duplicate title/content/canonical candidates, sitemap coverage and per-page findings. External links are recorded but not fetched. Exact-content and duplicate-title checks are heuristic, and orphan status is limited to the crawled graph. Sitemap inclusion is a discovery hint, not a guarantee of Google crawling or indexing. Audits remain on-demand and bounded by crawl limits and public-target protections.
 
-The website crawler starts from the origin homepage, follows discovered same-origin internal HTML links, and adds same-origin sitemap URLs as additional candidates. It applies Googlebot's applicable `robots.txt` rules before requesting each candidate; blocked URLs are reported and not fetched. The report includes page-level checks, a directed internal-link graph, crawl depth, orphan-page candidates, broken and redirecting internal-link targets, duplicate title/content/canonical candidates, sitemap coverage, and per-page findings. External links are recorded but not fetched. Exact-content and duplicate-title checks are heuristic, and orphan status is limited to the crawled graph. Sitemap inclusion is a discovery hint, not a guarantee of Google crawling or indexing. Audits remain on-demand and bounded by crawl limits and public-target protections.
-
+The shared page-level analyzer remains an internal building block used to score each successfully fetched page in a website crawl; it is not offered as a standalone homepage audit mode.
 
 
 ## Production readiness follow-up — 2026-12-21
