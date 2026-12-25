@@ -172,7 +172,7 @@ function isInsightsPreviewHostname(hostname) {
 
 function isAllowedHost(hostname, env = {}) {
   return hostname === MAIN_HOST || hostname === "www.targetbud.com" ||
-    SEO_HOSTS.has(hostname) || isInsightsPreviewHostname(hostname) || isSiteForgeHostname(hostname) ||
+    SEO_HOSTS.has(hostname) || isSiteForgeHostname(hostname) ||
     hostname === WORKERS_DEV_HOST ||
     hostname === "feat-premium-report-experience-targetbud1.thari6262.workers.dev" ||
     hostname === "seo-homepage-search-intent-refresh-2026-12-targetbud1.thari6262.workers.dev";
@@ -299,7 +299,7 @@ export default {
     // Cloudflare Static Assets applies clean-URL redirects for HTML files.
     // Never rewrite "/" to "/index.html" or "/seo-analyzer" to
     // "/seo-analyzer.html", or the redirect returns to the same path forever.
-    const isSeoHost = SEO_HOSTS.has(hostname) || isInsightsPreviewHostname(hostname);
+    const isSeoHost = hostname === "insights.targetbud.com";
     const isMainSiteHost = hostname === MAIN_HOST || hostname === "www.targetbud.com";
     const assetUrl = new URL(request.url);
     const isUnknownMainRoute = isDocumentNavigation(request) && isMainSiteHost &&
