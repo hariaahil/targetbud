@@ -14,7 +14,7 @@ async function withEnv(values,run){
 }
 
 test("SERP uses only free SearXNG and returns normalized results",async()=>{
- await withEnv({SEARXNG_BASE_URL:"https://search.example",SEARXNG_API_KEY:null,SERPAPI_API_KEY:"must-not-be-used",BRIGHTDATA_API_KEY:"must-not-be-used",BRIGHTDATA_SERP_ZONE:"paid-zone"},async()=>{
+ await withEnv({INSIGHTS_SEARXNG_BASE_URL:"https://search.example",SEARXNG_BASE_URL:null,SEARXNG_API_KEY:null,SERPAPI_API_KEY:"must-not-be-used",BRIGHTDATA_API_KEY:"must-not-be-used",BRIGHTDATA_SERP_ZONE:"paid-zone"},async()=>{
   const calls=[];globalThis.fetch=async(input)=>{calls.push(String(input));return response({results:[{title:"Example result",url:"https://example.com/page",content:"Snippet"}],suggestions:["example keyword"]})};
   const {default:handler}=await import("./serp.js?free-only="+Date.now());
   const result=await invoke(handler,{query:"example keyword",country:"in",language:"en",device:"desktop",targetDomain:"example.com",allowPaidProvider:true});
@@ -46,7 +46,7 @@ test("SERP never contacts paid providers even if legacy opt-in is submitted",asy
 });
 
 test("SERP rejects invalid keyword input before making a search request",async()=>{
- await withEnv({SEARXNG_BASE_URL:"https://search.example"},async()=>{
+ await withEnv({INSIGHTS_SEARXNG_BASE_URL:"https://search.example"},async()=>{
   let calls=0;globalThis.fetch=async()=>{calls++;return response({results:[]})};
   const {default:handler}=await import("./serp.js?invalid="+Date.now());
   const result=await invoke(handler,{query:"x"});
