@@ -65,7 +65,8 @@ export default function SeoAnalyzer(){
  const dashboardAuditIssues=dashboardAuditChecks?summarizeAudit(dashboardAuditChecks,currentProjectAudit?.crawl?.pageCount||1).errors+summarizeAudit(dashboardAuditChecks,currentProjectAudit?.crawl?.pageCount||1).warnings:undefined;
  const isInsightsHost=location.hostname==="insights.targetbud.com";
   useEffect(()=>{
-   if(!isInsightsHost||activeView!=="dashboard"||!projectStarted||!session?.access_token||!selectedDomain){setKeywordDiscovery(null);return}
+   if(!isInsightsHost||activeView!=="dashboard"||!projectStarted||!session?.access_token||!selectedDomain){setKeywordDiscovery(null);setKeywordDiscoveryLoading(false);return}
+   setKeywordDiscovery(null)
    let active=true;setKeywordDiscoveryLoading(true);setKeywordDiscoveryError("");
    fetch("/api/seo-keyword-discovery?domain="+encodeURIComponent(selectedDomain),{headers:{Authorization:"Bearer "+session.access_token}})
     .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Saved keyword discovery could not be loaded.");return data})

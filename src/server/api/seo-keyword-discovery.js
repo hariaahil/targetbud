@@ -53,7 +53,7 @@ function normalizeKeywords(payload){
 async function requestKwinside(domain,engineId){
  const key=apiKey();if(!key){const e=new Error("Keyword discovery provider is not configured yet.");e.status=503;e.configured=false;throw e}
  const url=new URL("https://kwinside.com/api/v1/serp/keywords/list");
- for(const[name,value]of Object.entries({site:domain,se:String(engineId),sort_date:"desc",sort_by:"pos",sort_type:"asc",top_filter:"100",size:"5",offset:"0",key}))url.searchParams.set(name,value);
+ for(const[name,value]of Object.entries({site:domain,se:String(engineId),sort_date:"desc",sort_by:"pos",sort_type:"asc",top_filter:"100",sub:"1",size:"5",offset:"0",key}))url.searchParams.set(name,value);
  const response=await fetch(url,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(20000)});
  const payload=await response.json().catch(()=>({}));
  const providerError=payload?.error||payload?.data?.error;
