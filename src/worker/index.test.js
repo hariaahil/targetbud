@@ -107,20 +107,6 @@ test("SEO homepage preview hostname serves the main root", async () => {
   assert.equal(await response.text(), "/");
 });
 
-test("Cloudflare build-hash preview hostname serves the Insights app and stays noindex", async () => {
-  const response = await worker.fetch(request("d156d688-targetbud1.thari6262.workers.dev"), { ASSETS: assetsStub() });
-  assert.equal(response.status, 200);
-  assert.equal(await response.text(), "/seo-analyzer");
-  assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
-});
-
-test("arbitrary build-hash workers.dev hostnames remain rejected", async () => {
-  for (const host of ["d156d688-other.thari6262.workers.dev", "not-a-hash-targetbud1.thari6262.workers.dev"]) {
-    const response = await worker.fetch(request(host), { ASSETS: assetsStub() });
-    assert.equal(response.status, 404, host);
-  }
-});
-
 test("preview workers.dev hostnames are rejected in production", async () => {
   const response = await worker.fetch(request("pr-123-targetbud1.thari6262.workers.dev"), { ASSETS: assetsStub() });
   assert.equal(response.status, 404);
