@@ -10,6 +10,7 @@ const handlers = {
   "seo-google": () => import("../server/api/seo-google.js"),
   "seo-google-callback": () => import("../server/api/seo-google.js"),
   "seo-projects": () => import("../server/api/seo-projects.js"),
+  "seo-keyword-discovery": () => import("../server/api/seo-keyword-discovery.js"),
   "seo-history": () => import("../server/api/seo-history.js"),
   "seo-report-delivery": () => import("../server/api/seo-report-delivery.js"),
   "seo-suite": () => import("../server/api/seo-suite.js"),

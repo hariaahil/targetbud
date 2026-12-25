@@ -57,9 +57,10 @@ export default function SeoPositionWorkspace({audit,session,domain}){
    const response=await fetch("/api/serp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:item.keyword,country:item.country||country,language:"en",device:item.device||device,targetDomain:item.domain})});
    const data=await response.json();if(!response.ok)throw new Error(data.error||"SERP lookup failed.");
    setResults(p=>({...p,[item.id]:data}));
+   if(data.observationComplete===false&&data.matchedPosition==null){setNotice(data.note||"Google scan incomplete; no ranking observation was saved.");return}
    const observed={position:data.matchedPosition??null,ranking_url:data.matchedUrl??null,provider:data.provider,checked_at:data.checkedAt||new Date().toISOString()};
    await request("/api/seo-tracking",{method:"POST",body:JSON.stringify({action:"record-check",id:item.id,...observed})});
-   setNotice("SERP observation saved to keyword history.");await loadTracked();
+   setNotice("Google SERP observation saved to keyword history.");await loadTracked();
   }catch(e){setError(e.message)}finally{setBusy("")}
  }
  async function loadHistory(id){
@@ -78,7 +79,7 @@ export default function SeoPositionWorkspace({audit,session,domain}){
   catch(e){setError(e.message)}finally{setBusy("")}
  }
  return <div className="seo-position-workspace">
-  <div className="seo-position-head"><div><span className="seo-position-eyebrow">KEYWORD DISCOVERY &amp; SERP</span><h4>Discover and track search positions</h4><p>Find keyword phrases from this website's actual titles, headings and page content. Check observed search results on demand and keep a history for tracked terms.</p></div><div className="seo-position-count"><strong>{tracked.length}</strong><span>Tracked keywords</span></div></div>
+  <div className="seo-position-head"><div><span className="seo-position-eyebrow">KEYWORD DISCOVERY &amp; SERP</span><h4>Discover and track search positions</h4><p>Find keyword phrases from this website's actual titles, headings and page content. Check Google organic positions across up to 100 results and keep a history for tracked terms.</p></div><div className="seo-position-count"><strong>{tracked.length}</strong><span>Tracked keywords</span></div></div>
   {!session&&<p className="seo-position-hint">Sign in to add keywords and save SERP observations.</p>}
   <section className="seo-position-discovery"><div className="seo-position-section-title"><div><b>Keyword opportunities from your website</b><p>Content-derived ideas only. These are not search-volume or demand estimates.</p></div><span>{suggestions.length} found</span></div>
    {suggestions.length?<div className="seo-position-suggestion-list">{suggestions.slice(0,12).map(item=><div className="seo-position-suggestion" key={item.keyword}><div><b>{item.keyword}</b><small>{item.sources.join(" · ")}</small></div><button type="button" disabled={!session||!!busy||tracked.some(t=>t.keyword.toLowerCase()===item.keyword.toLowerCase()&&t.domain===targetDomain)} onClick={()=>addKeyword(item.keyword)}>{tracked.some(t=>t.keyword.toLowerCase()===item.keyword.toLowerCase()&&t.domain===targetDomain)?"Added":"Track keyword"}</button></div>)}</div>:<p className="seo-position-empty"><strong>No keyword phrases could be extracted yet</strong><span>Run a website audit with page titles, headings and crawl content to discover relevant phrases.</span></p>}
@@ -89,9 +90,9 @@ export default function SeoPositionWorkspace({audit,session,domain}){
    <label><span>Device</span><select value={device} onChange={e=>setDevice(e.target.value)}><option value="desktop">Desktop</option><option value="mobile">Mobile</option></select></label>
    <button disabled={!session||!!busy||!targetDomain}>{busy==="add"?"Adding…":"Add keyword"}</button>
   </form>
-  <p className="seo-position-hint">Free-only: every manual check uses the configured SearXNG service. No paid SERP providers or search credits are used. SearXNG results are metasearch observations, not guaranteed Google rankings.</p>
+  <p className="seo-position-hint">Google only: manual checks use Google organic web results and scan up to the first 100 positions. No other search engines or paid SERP providers are used. Results may vary by location and device.</p>
   {error&&<p className="seo-error" role="alert">{error}</p>}{notice&&<p className="seo-position-notice" role="status">{notice}</p>}
-  <div className="seo-position-table"><div className="seo-position-section-title"><div><b>Tracked keywords</b><p>Positions are recorded only after an actual SERP result is returned.</p></div></div>
+  <div className="seo-position-table"><div className="seo-position-section-title"><div><b>Tracked keywords</b><p>Positions are saved after a Google result URL is resolved or the full top-100 scan completes.</p></div></div>
    {tracked.length?<TablePlaceholder items={tracked} busy={busy} results={results} history={history} onCheck={checkKeyword} onHistory={loadHistory} onPause={updateItem} onRemove={removeItem}/>:<div className="seo-position-empty"><strong>No keywords tracked yet</strong><span>Add a discovered keyword or enter your own keyword above.</span></div>}
   </div>
  </div>;

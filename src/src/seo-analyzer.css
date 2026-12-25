@@ -605,3 +605,16 @@
 
 .seo-position-workspace .seo-position-form{grid-template-columns:minmax(0,1.5fr) 150px 130px auto}
 @media(max-width:680px){.seo-position-workspace .seo-position-form{grid-template-columns:1fr}}
+
+/* Insights-only Kwinside keyword discovery card */
+.seo-insights .seo-keyword-discovery-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.seo-insights .seo-keyword-discovery-heading h2{margin-bottom:6px}
+.seo-insights .seo-keyword-discovery-heading p,.seo-insights .seo-keyword-discovery-hint,.seo-insights .seo-keyword-discovery-meta{font-size:11px;line-height:1.5;color:#667085}
+.seo-insights .seo-keyword-discovery-heading>span{flex:none;font-size:10px;color:#667085;background:#f2f4f7;border-radius:12px;padding:5px 8px}
+.seo-insights .seo-keyword-discovery>button{margin:8px 0 10px}
+.seo-insights .seo-keyword-discovery-table-wrap{overflow-x:auto;max-width:100%}
+.seo-insights .seo-keyword-discovery-table{width:100%;border-collapse:collapse;font-size:11px;text-align:left}
+.seo-insights .seo-keyword-discovery-table th,.seo-insights .seo-keyword-discovery-table td{padding:9px 7px;border-bottom:1px solid #eaecf0;vertical-align:top}
+.seo-insights .seo-keyword-discovery-table th{font-size:10px;color:#667085;font-weight:650;white-space:nowrap}
+.seo-insights .seo-keyword-discovery-table td{color:#344054;overflow-wrap:anywhere}
+.seo-insights .seo-keyword-discovery-table td:nth-child(2),.seo-insights .seo-keyword-discovery-table td:nth-child(3){white-space:nowrap;font-variant-numeric:tabular-nums}
