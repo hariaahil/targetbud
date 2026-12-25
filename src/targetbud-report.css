@@ -583,3 +583,14 @@
 .tb-technical-check-card.is-error .tb-technical-status-icon{background:#fef3f2;color:#b42318}
 .tb-technical-check-card.is-unmeasured .tb-technical-status-icon{background:#f2f4f7;color:#475467}
 @media(max-width:760px){.tb-technical-check-card{padding:15px;border-radius:12px}.tb-technical-check-card .tb-technical-status-icon{width:34px;height:34px}}
+
+.tb-business-summary-banner{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin:0 0 18px;padding:22px 24px;border:1px solid #d0d5dd;border-radius:16px;background:#f8fafc}
+.tb-business-summary-banner.is-err{border-color:#fecdca;background:#fff6f5}
+.tb-business-summary-banner.is-warn{border-color:#fedf89;background:#fffaeb}
+.tb-business-summary-banner.is-ok{border-color:#abefc6;background:#f6fef9}
+.tb-business-summary-copy{min-width:0}
+.tb-business-summary-badge{display:inline-flex;margin-bottom:8px;padding:5px 9px;border-radius:999px;background:#fff;color:#344054;font-size:11px;font-weight:750}
+.tb-business-summary-copy h2{margin:0 0 7px;color:#101828;font-size:19px;line-height:1.35;letter-spacing:-.35px}
+.tb-business-summary-copy p{margin:0;color:#475467;font-size:13px;line-height:1.65}
+.tb-business-summary-actions{display:flex;flex-wrap:wrap;gap:8px;flex:none}
+@media(max-width:700px){.tb-business-summary-banner{display:grid;padding:18px}.tb-business-summary-actions{display:grid;grid-template-columns:1fr}.tb-business-summary-actions .tb-report-new{width:100%}}
