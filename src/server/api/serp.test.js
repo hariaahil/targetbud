@@ -23,6 +23,18 @@ test("SERP uses only free SearXNG and returns normalized results",async()=>{
  });
 });
 
+test("SERP defaults to the TargetBud self-hosted SERP gateway",async()=>{
+ await withEnv({INSIGHTS_SEARXNG_BASE_URL:null,SEARXNG_BASE_URL:"https://searx.ononoki.org",SEARXNG_API_KEY:null},async()=>{
+  const calls=[];globalThis.fetch=async(input)=>{calls.push(String(input));return response({results:[{title:"Target result",url:"https://example.com/page"}]})};
+  const {default:handler}=await import("./serp.js?targetbud-gateway="+Date.now());
+  const result=await invoke(handler,{query:"example keyword",targetDomain:"example.com"});
+  assert.equal(result.status,200);
+  assert.equal(result.body.provider,"SearXNG");
+  assert.equal(new URL(calls[0]).origin,"https://api.targetbud.com");
+  assert.equal(new URL(calls[0]).pathname,"/serp/search");
+ });
+});
+
 test("SERP never contacts paid providers even if legacy opt-in is submitted",async()=>{
  await withEnv({SEARXNG_BASE_URL:null,SEARXNG_API_KEY:null,SERPAPI_API_KEY:"paid-test",BRIGHTDATA_API_KEY:"paid-test",BRIGHTDATA_SERP_ZONE:"paid-zone"},async()=>{
   let calls=0;globalThis.fetch=async()=>{calls++;throw new Error("unexpected provider call")};
