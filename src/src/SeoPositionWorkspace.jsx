@@ -25,7 +25,7 @@ function discoverFromAudit(audit){
  return rows;
 }
 export default function SeoPositionWorkspace({audit,session,domain}){
- const [tracked,setTracked]=useState([]),[keyword,setKeyword]=useState(""),[country,setCountry]=useState("in"),[device,setDevice]=useState("desktop"),[allowPaid,setAllowPaid]=useState(false);
+ const [tracked,setTracked]=useState([]),[keyword,setKeyword]=useState(""),[country,setCountry]=useState("in"),[device,setDevice]=useState("desktop");
  const [busy,setBusy]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState(""),[history,setHistory]=useState({}),[results,setResults]=useState({});
  const suggestions=useMemo(()=>discoverFromAudit(audit),[audit]);
  const targetDomain=hostOf(domain||audit?.url||"");
@@ -54,7 +54,7 @@ export default function SeoPositionWorkspace({audit,session,domain}){
  async function checkKeyword(item){
   setBusy("check-"+item.id);setError("");setNotice("");
   try{
-   const response=await fetch("/api/serp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:item.keyword,country:item.country||country,language:"en",device:item.device||device,targetDomain:item.domain,allowPaidProvider:allowPaid})});
+   const response=await fetch("/api/serp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:item.keyword,country:item.country||country,language:"en",device:item.device||device,targetDomain:item.domain})});
    const data=await response.json();if(!response.ok)throw new Error(data.error||"SERP lookup failed.");
    setResults(p=>({...p,[item.id]:data}));
    const observed={position:data.matchedPosition??null,ranking_url:data.matchedUrl??null,provider:data.provider,checked_at:data.checkedAt||new Date().toISOString()};
@@ -89,8 +89,7 @@ export default function SeoPositionWorkspace({audit,session,domain}){
    <label><span>Device</span><select value={device} onChange={e=>setDevice(e.target.value)}><option value="desktop">Desktop</option><option value="mobile">Mobile</option></select></label>
    <button disabled={!session||!!busy||!targetDomain}>{busy==="add"?"Adding…":"Add keyword"}</button>
   </form>
-  <label className="seo-position-paid-optin"><input type="checkbox" checked={allowPaid} onChange={e=>setAllowPaid(e.target.checked)}/> Allow paid SERP providers for this manual check if the free provider is unavailable.</label>
-  <p className="seo-position-hint">Free-first: the checker uses a configured SearXNG service first. Paid Bright Data or SerpApi requests are disabled unless you explicitly enable this option. SearXNG results are metasearch observations, not guaranteed Google rankings.</p>
+  <p className="seo-position-hint">Free-only: every manual check uses the configured SearXNG service. No paid SERP providers or search credits are used. SearXNG results are metasearch observations, not guaranteed Google rankings.</p>
   {error&&<p className="seo-error" role="alert">{error}</p>}{notice&&<p className="seo-position-notice" role="status">{notice}</p>}
   <div className="seo-position-table"><div className="seo-position-section-title"><div><b>Tracked keywords</b><p>Positions are recorded only after an actual SERP result is returned.</p></div></div>
    {tracked.length?<TablePlaceholder items={tracked} busy={busy} results={results} history={history} onCheck={checkKeyword} onHistory={loadHistory} onPause={updateItem} onRemove={removeItem}/>:<div className="seo-position-empty"><strong>No keywords tracked yet</strong><span>Add a discovered keyword or enter your own keyword above.</span></div>}
