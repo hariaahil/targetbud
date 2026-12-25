@@ -500,3 +500,42 @@
 .seo-technical-check>.seo-result-label.notice{background:#e4f2ff;color:#175c9b}
 .seo-technical-check>.seo-result-label.not_measured{background:#eef0f3;color:#475467}
 @media(max-width:600px){.seo-technical-check{grid-template-columns:42px minmax(0,1fr);gap:12px;min-height:0;padding:16px 14px}.seo-technical-check>.seo-status{width:42px;height:42px;font-size:21px}.seo-technical-copy>b{font-size:15px}.seo-technical-copy>p{font-size:12px}.seo-technical-check>.seo-result-label{grid-column:2;grid-row:2;margin:0;justify-self:start}}
+
+
+/* TargetBud Insights profile menu and account panels */
+.seo-insights-topbar .seo-top-actions{display:flex;align-items:center;min-width:0}
+.tb-profile-wrap{position:relative;display:flex;align-items:center}
+.tb-profile-trigger{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:4px 9px 4px 5px;border:1px solid #e1e5eb;border-radius:9px;background:#fff;color:#263323;font:600 12px Arial,sans-serif;cursor:pointer}
+.tb-profile-trigger:hover,.tb-profile-trigger[aria-expanded="true"]{border-color:#aab6a1;background:#f8faf6}
+.tb-profile-avatar{width:29px;height:29px;display:grid;place-items:center;flex:0 0 auto;border-radius:50%;background:#263b2c;color:#d9f27b;font-size:12px;font-weight:800}
+.tb-profile-trigger-label{white-space:nowrap}
+.tb-profile-chevron{color:#667085;font-size:15px;line-height:1}
+.tb-profile-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:60;width:228px;padding:7px;border:1px solid #e4e7ec;border-radius:12px;background:#fff;box-shadow:0 16px 40px rgba(16,24,40,.16)}
+.tb-profile-menu-user{display:grid;gap:4px;padding:11px 10px 13px;border-bottom:1px solid #eef0f2;overflow:hidden}
+.tb-profile-menu-user b{color:#202124;font-size:12px}
+.tb-profile-menu-user span{color:#667085;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb-profile-menu>button{display:block;width:100%;padding:10px;border:0;border-radius:7px;background:transparent;color:#344054;text-align:left;font:500 12px Arial,sans-serif;cursor:pointer}
+.tb-profile-menu>button:hover{background:#f4f6f2;color:#263b2c}
+.tb-profile-menu>button:focus-visible,.tb-profile-trigger:focus-visible{outline:3px solid #91a881;outline-offset:2px}
+.tb-profile-menu .tb-profile-menu-divider{height:1px;margin:5px 2px;background:#eef0f2}
+.tb-profile-menu>button.tb-profile-signout{color:#b42318}
+.tb-profile-menu>button:disabled{opacity:.55;cursor:wait}
+.tb-account-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(16,24,40,.48)}
+.tb-account-dialog{position:relative;width:min(100%,440px);padding:28px;border:1px solid #e5e7eb;border-radius:16px;background:#fff;box-shadow:0 24px 70px rgba(16,24,40,.2);color:#202124}
+.tb-account-close{position:absolute;top:12px;right:15px;width:34px;height:34px;border:0;border-radius:8px;background:transparent;color:#667085;font-size:25px;cursor:pointer}
+.tb-account-close:hover{background:#f2f4f7}
+.tb-account-dialog-brand{margin-bottom:22px;color:#202124;font-size:11px;font-weight:800;letter-spacing:1.1px}
+.tb-account-dialog-brand span{color:#718164;font-weight:600}
+.tb-account-dialog h2{margin:0 0 18px;font-size:22px;letter-spacing:-.5px}
+.tb-account-user{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #e7e9ed;border-radius:11px;background:#fafbf9}
+.tb-profile-avatar-large{width:42px;height:42px;font-size:16px}
+.tb-account-user>div{display:grid;gap:4px;min-width:0}
+.tb-account-user b{font-size:13px}
+.tb-account-user>div span{font-size:11px;color:#667085;overflow-wrap:anywhere}
+.tb-account-detail{display:grid;grid-template-columns:1fr;gap:5px;margin:18px 0}
+.tb-account-detail>span{margin-top:9px;color:#667085;font-size:11px}
+.tb-account-detail>b{color:#202124;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.tb-account-note{margin:13px 0 0;padding:12px;border-left:3px solid #718164;border-radius:0 7px 7px 0;background:#f5f7f2;color:#566052;font-size:12px;line-height:1.6}
+.tb-account-done{width:100%;min-height:40px;border:0;border-radius:8px;background:#263b2c;color:#fff;font-size:12px;font-weight:700;cursor:pointer}
+.tb-account-done:hover{background:#1d3023}
+@media(max-width:720px){.seo-nav.seo-insights-topbar{grid-template-columns:minmax(130px,1fr) minmax(0,1fr);gap:10px;padding:0 14px}.seo-top-search{grid-column:1/-1;grid-row:2;height:36px}.seo-nav.seo-insights-topbar{height:auto;min-height:66px;padding-top:10px;padding-bottom:10px}.seo-top-actions{grid-column:2;grid-row:1;gap:8px}.seo-top-actions .seo-free-pill{display:none}.tb-profile-trigger-label,.tb-profile-chevron{display:none}.tb-profile-trigger{padding:4px}.seo-insights-topbar .seo-back{font-size:11px}}
