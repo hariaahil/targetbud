@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { trackPageView } from "./src/targetbud-analytics.js";
 import { buildCsv } from "./csv-export.js";
+import { getIssueGuidance, buildBusinessSummary, buildDeveloperBrief } from "./report-guidance.js";
 import { AdFrame, isDisplayAdsEnabled, useMediaMatches } from "./AdFrame.jsx";
 import {
   AuditProgressView,
