@@ -1401,11 +1401,11 @@ export function buildExtendedReport({ rawHtml, url, headers, status, redirectCou
       title: title || parsedUrl.hostname,
       url,
       displayUrl: parsedUrl.hostname + (parsedUrl.pathname === "/" ? "" : parsedUrl.pathname),
-      description: description || visibleText.slice(0, 155)
+      description: description || (visibleText.length <= 155 ? visibleText : visibleText.slice(0, 155).replace(/\s+\S*$/, "") + "…")
     },
     socialPreview: {
       title: ogTitle || twitterTitle || title || parsedUrl.hostname,
-      description: ogDescription || description || visibleText.slice(0, 140),
+      description: ogDescription || description || (visibleText.length <= 140 ? visibleText : visibleText.slice(0, 140).replace(/\s+\S*$/, "") + "…"),
       image: ogImage || twitterImage || "",
       url: ogUrl || url,
       siteName: parsedUrl.hostname,

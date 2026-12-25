@@ -48,14 +48,14 @@ export function AuditProgressView({ mode, url, stageInfo, onCancel, cancelLabel 
   const percent = stageInfo?.percent ?? (mode === "sitemap" ? 28 : 14);
   const activeIndex = Math.max(0, PROGRESS_STAGES.findIndex(([id]) => id === activeStage));
   const statusText = stageInfo?.label || (mode === "sitemap"
-    ? "Discovering pages through internal links and sitemaps, then analyzing each accessible page."
-    : "Fetching page HTML, checking SEO, AI search readiness, schema, accessibility, and security.");
+    ? "Discovering pages from internal links and sitemaps, then checking each accessible page."
+    : "Checking on-page SEO, AI search readiness, structured data, accessibility, and security.");
 
   return (
     <div className="tbe-progress-card">
       <div className="tbe-progress-top">
         <div>
-          <span className="tbe-progress-kicker">{mode === "sitemap" ? "WEBSITE CRAWL IN PROGRESS" : "RUNNING 80+ SEO & TECHNICAL CHECKS"}</span>
+          <span className="tbe-progress-kicker">{mode === "sitemap" ? "WEBSITE CRAWL" : "SEO AUDIT IN PROGRESS"}</span>
           <h2>{mode === "sitemap" ? "Crawling your website" : "Analyzing your page"}</h2>
           <p className="tbe-progress-url">{url}</p>
         </div>
@@ -116,12 +116,12 @@ export function RadialGauge({ value, label, sublabel, size = 108, stroke = 10 })
 export function KpiStrip({ kpis }) {
   if (!kpis) return null;
   const items = [
-    { label: "Server fetch", value: kpis.timingMs != null ? `${(kpis.timingMs / 1000).toFixed(2)}s` : "—", hint: "HTML TTFB-like" },
-    { label: "HTML size", value: kpis.htmlBytes != null ? `${(kpis.htmlBytes / 1024).toFixed(1)} KB` : "—", hint: "Raw document" },
-    { label: "Words", value: kpis.wordCount != null ? String(kpis.wordCount) : "—", hint: kpis.readingTimeMin ? `~${kpis.readingTimeMin} min read` : "In server HTML" },
-    { label: "Images", value: kpis.imageCount != null ? String(kpis.imageCount) : "—", hint: "<img> elements" },
-    { label: "Links", value: `${(kpis.internalLinks ?? 0) + (kpis.externalLinks ?? 0)}`, hint: `${kpis.internalLinks ?? 0} int · ${kpis.externalLinks ?? 0} ext` },
-    { label: "HTTP status", value: kpis.httpStatus != null ? String(kpis.httpStatus) : "—", hint: kpis.httpStatus >= 200 && kpis.httpStatus < 300 ? "OK" : "Check response" }
+    { label: "Server response", value: kpis.timingMs != null ? `${(kpis.timingMs / 1000).toFixed(2)}s` : "—", hint: "Initial HTML fetch" },
+    { label: "HTML size", value: kpis.htmlBytes != null ? `${(kpis.htmlBytes / 1024).toFixed(1)} KB` : "—", hint: "Uncompressed HTML" },
+    { label: "Word count", value: kpis.wordCount != null ? String(kpis.wordCount) : "—", hint: kpis.readingTimeMin ? `~${kpis.readingTimeMin} min read` : "In server HTML" },
+    { label: "Images", value: kpis.imageCount != null ? String(kpis.imageCount) : "—", hint: "On page" },
+    { label: "Links", value: `${(kpis.internalLinks ?? 0) + (kpis.externalLinks ?? 0)}`, hint: `${kpis.internalLinks ?? 0} internal · ${kpis.externalLinks ?? 0} external` },
+    { label: "HTTP status", value: kpis.httpStatus != null ? String(kpis.httpStatus) : "—", hint: kpis.httpStatus >= 200 && kpis.httpStatus < 300 ? "OK" : "Needs review" }
   ];
   return (
     <div className="tbe-kpi-strip" aria-label="Key page metrics">
@@ -281,13 +281,15 @@ export function ActionPlanPanel({ url, actionPlan = [], stack, onJumpCategory })
         <div>
           <span className="section-kicker">FIX THESE FIRST</span>
           <h3>{plural(actionPlan.length, "issue")} ranked by impact &amp; effort</h3>
-          <p>
-            Start with the <strong>{plural(quickWins.length, "quick win")}</strong>.
-            {stack?.primaryHost && stack.primaryHost !== "Generic" ? ` Detected stack: ${stack.primaryHost} — snippets tailored where possible.` : ""}
+          <p className="tbe-action-sub">
+            Start with <strong>{plural(quickWins.length, "quick win")}</strong>.
+            {stack?.primaryHost && stack.primaryHost !== "Generic" && (
+              <span className="tbe-stack-inline">Tailored for {stack.primaryHost}</span>
+            )}
           </p>
         </div>
         <div className="tbe-export-row">
-          <CopyButton text={markdownText} label="Copy for developer" className="tbe-toolbar-btn" />
+          <CopyButton text={markdownText} label="Copy checklist" className="tbe-toolbar-btn" />
           <button
             type="button"
             className="tbe-toolbar-btn"
@@ -297,21 +299,21 @@ export function ActionPlanPanel({ url, actionPlan = [], stack, onJumpCategory })
               setTimeout(() => setSavedMd(false), 1800);
             }}
           >
-            {savedMd ? "✓ Saved .md" : "↓ .md"}
+            {savedMd ? "✓ Saved .md" : "Markdown"}
           </button>
           <button
             type="button"
             className="tbe-toolbar-btn"
             onClick={() => triggerDownload(`seo-fixes-${hostSlug}.json`, JSON.stringify({ url, stack: stack?.primaryHost || "Generic", generatedAt: new Date().toISOString(), actionPlan }, null, 2), "application/json;charset=utf-8")}
           >
-            ↓ JSON
+            JSON
           </button>
         </div>
       </div>
 
       <div className="tbe-filter-pills" role="group" aria-label="Filter action items">
         <button type="button" className={filter === "all" ? "is-active" : ""} onClick={() => setFilter("all")}>All ({actionPlan.length})</button>
-        <button type="button" className={filter === "quick" ? "is-active" : ""} onClick={() => setFilter("quick")}>⚡ Quick wins ({quickWins.length})</button>
+        <button type="button" className={filter === "quick" ? "is-active" : ""} onClick={() => setFilter("quick")}>Quick wins ({quickWins.length})</button>
         <button type="button" className={filter === "errors" ? "is-active" : ""} onClick={() => setFilter("errors")}>Errors ({errors.length})</button>
       </div>
 
@@ -653,3 +655,172 @@ export function ComparePanel({ primaryUrl, primaryExtended }) {
     </div>
   );
 }
+
+export function LiveRenderPanel({ targetUrl }) {
+  const [status, setStatus] = useState("idle"); // idle | loading | done | error
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [viewport, setViewport] = useState("desktop");
+  const controllerRef = React.useRef(null);
+
+  const runCheck = async () => {
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    setStatus("loading");
+    setError("");
+    try {
+      const response = await fetch("/api/browser-check", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url: targetUrl, includeMobile: true, includeScreenshots: true }),
+        signal: controller.signal
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "Live preview could not be captured.");
+      setData(payload);
+      setStatus("done");
+    } catch (err) {
+      if (err.name === "AbortError") {
+        setStatus("idle");
+        return;
+      }
+      setError(err.message || "Live preview could not be captured.");
+      setStatus("error");
+    } finally {
+      if (controllerRef.current === controller) controllerRef.current = null;
+    }
+  };
+
+  React.useEffect(() => () => controllerRef.current?.abort(), []);
+
+  const badge = !data
+    ? { cls: "is-info", label: "On demand" }
+    : !data.available
+      ? { cls: "is-info", label: "Not measured" }
+      : data.hydrationGap
+        ? { cls: "is-err", label: "JS hydration gap" }
+        : data.hasDifferences
+          ? { cls: "is-warn", label: `${data.differences.length} JS change${data.differences.length === 1 ? "" : "s"}` }
+          : { cls: "is-pass", label: "SSR ready" };
+
+  const activeImage = data?.screenshots?.[viewport] || null;
+  const activeOmitted = viewport === "desktop" ? data?.screenshots?.desktopOmitted : data?.screenshots?.mobileOmitted;
+  const displayHost = (() => {
+    try { return new URL(targetUrl).hostname; } catch { return targetUrl; }
+  })();
+
+  return (
+    <section className="tbe-render-wrap" aria-label="Live browser rendering and screenshots">
+      <div className="tbe-section-bar">
+        <div>
+          <span className="section-kicker">LIVE BROWSER CHECK</span>
+          <h3>Rendered preview &amp; JavaScript diff</h3>
+          <p>Run a headless browser capture to see desktop and mobile screenshots alongside any SEO tags added or changed by JavaScript.</p>
+        </div>
+        <div className="tbe-render-actions">
+          <span className={`tbe-cat-pill ${badge.cls}`}>{badge.label}</span>
+          {status === "loading" ? (
+            <button type="button" className="tbe-toolbar-btn" onClick={() => controllerRef.current?.abort()}>Cancel</button>
+          ) : (
+            <button type="button" className="button button-primary tbe-render-btn" onClick={runCheck}>
+              {data ? "Recapture preview" : "Capture live preview"}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {status === "loading" && (
+        <div className="tbe-render-state" role="status">
+          <span className="tb-report-spinner" aria-hidden="true" />
+          <div>
+            <strong>Rendering page in a real browser…</strong>
+            <p>Capturing desktop (1280×800) and mobile (390×844) views and comparing DOM metadata. This usually takes 5–12 seconds.</p>
+          </div>
+        </div>
+      )}
+
+      {status === "error" && (
+        <div className="tbe-render-note is-error" role="alert">
+          <strong>Couldn’t capture live preview</strong>
+          <p>{error}</p>
+        </div>
+      )}
+
+      {status === "idle" && !data && (
+        <div className="tbe-render-empty">
+          <strong>On-demand headless browser inspection</strong>
+          <p>Click <b>Capture live preview</b> to compare initial server HTML against the JavaScript-rendered DOM and preview how the page looks on desktop and mobile.</p>
+        </div>
+      )}
+
+      {data && !data.available && status === "done" && (
+        <div className="tbe-render-note" role="status">
+          <strong>Live render not measured</strong>
+          <p>{data.reason || "This page could not be rendered right now."}</p>
+        </div>
+      )}
+
+      {data?.available && (
+        <>
+          <div className={`tbe-render-verdict ${data.hydrationGap ? "is-err" : data.hasDifferences ? "is-warn" : "is-pass"}`}>
+            <strong>{data.hydrationGap ? "Important content depends on JavaScript" : data.hasDifferences ? "Minor JavaScript changes detected" : "HTML and rendered DOM match"}</strong>
+            <p>{data.hydrationNote}</p>
+            {data.durationMs != null && <small>Captured in {(data.durationMs / 1000).toFixed(1)}s</small>}
+          </div>
+
+          {(data.screenshots?.desktop || data.screenshots?.mobile || activeOmitted) && (
+            <div className="tbe-preview-card tbe-shot-card">
+              <div className="tbe-preview-head">
+                <h4>Visual screenshot</h4>
+                <div className="tbe-mini-toggle" role="group" aria-label="Screenshot viewport">
+                  <button type="button" className={viewport === "desktop" ? "is-active" : ""} onClick={() => setViewport("desktop")}>Desktop · 1280px</button>
+                  <button type="button" className={viewport === "mobile" ? "is-active" : ""} onClick={() => setViewport("mobile")}>Mobile · 390px</button>
+                </div>
+              </div>
+              {activeImage ? (
+                <div className={`tbe-shot-frame ${viewport === "mobile" ? "is-mobile" : ""}`}>
+                  <div className="tbe-shot-chrome" aria-hidden="true">
+                    <span /><span /><span />
+                    <small>{displayHost}</small>
+                  </div>
+                  <img src={activeImage} alt={`${viewport} rendered screenshot of ${displayHost}`} />
+                </div>
+              ) : (
+                <p className="tbe-muted">{activeOmitted ? "Screenshot exceeded the inline size limit and was omitted." : `No ${viewport} screenshot was returned for this page.`}</p>
+              )}
+            </div>
+          )}
+
+          <div className="tbe-table-scroll tbe-diff-wrap">
+            <table className="tbe-data-table tbe-diff-table">
+              <thead>
+                <tr>
+                  <th>SEO Field</th>
+                  <th>Initial HTML</th>
+                  <th>After JavaScript</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(data.fields || []).map(row => (
+                  <tr key={row.field} className={row.changed ? "is-changed" : ""}>
+                    <td><strong>{row.label}</strong></td>
+                    <td className="tbe-diff-cell">{String(row.before)}</td>
+                    <td className="tbe-diff-cell">{String(row.after)}</td>
+                    <td>
+                      <span className={`tbe-status-tag ${row.changed ? "is-warn" : "is-ok"}`}>
+                        {row.changed ? "Changed" : "Match"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+

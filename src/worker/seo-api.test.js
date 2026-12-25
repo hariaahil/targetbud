@@ -184,3 +184,23 @@ test("single-page analyzer propagates request cancellation to the outbound fetch
   assert.equal(response.status, 502);
   assert.match((await response.json()).error, /too long to respond/i);
 });
+
+test("browser-check rejects private targets and returns clean not_measured without binding", async () => {
+  const blocked = await handleSeoApi(new Request("https://targetbud.com/api/browser-check", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ url: "http://127.0.0.1/" })
+  }), env());
+  assert.equal(blocked.status, 400);
+
+  const unavailable = await handleSeoApi(new Request("https://targetbud.com/api/browser-check", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ url: "https://example.com/" })
+  }), env());
+  assert.equal(unavailable.status, 200);
+  const data = await unavailable.json();
+  assert.equal(data.available, false);
+  assert.equal(data.status, "not_measured");
+});
+

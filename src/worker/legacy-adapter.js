@@ -150,7 +150,7 @@ export async function handleLegacyApi(request, env, ctx) {
     if (!sent) responseBody = null;
     if (match[1] === "seo-crawl-jobs" && request.method === "POST" && status >= 200 && status < 300 &&
         env.CRON_SECRET && typeof ctx?.waitUntil === "function") {
-      const workerRequest = new Request("https://seo.targetbud.com/api/seo-crawl-worker", {
+      const workerRequest = new Request("https://insights.targetbud.com/api/seo-crawl-worker", {
         method: "POST",
         headers: { authorization: "Bearer " + env.CRON_SECRET, "content-type": "application/json" },
         body: "{}"

@@ -4,6 +4,7 @@ import { discoverSitemap } from "./sitemap-discovery.js";
 import { crawlTargetBud } from "./site-crawl.js";
 import { parseRobotsRules, isRobotsAllowed as robotsAllows } from "./robots.js";
 import { buildExtendedReport, runOriginProbes } from "./extended-checks.js";
+import { runBrowserCheck } from "./browser-checks.js";
 const MAX_URL_LENGTH = 2048;
 const MAX_HTML_BYTES = 1_500_000;
 const MAX_REDIRECTS = 4;
@@ -316,7 +317,7 @@ async function runSinglePageAnalysis(targetUrl, requestSignal, { extended = fals
 
 export async function handleSeoApi(request, env, ctx) {
   const url = new URL(request.url);
-  if (url.pathname !== "/api/analyze" && url.pathname !== "/api/technical" && url.pathname !== "/api/sitemap-discovery" && url.pathname !== "/api/site-crawl") {
+  if (url.pathname !== "/api/analyze" && url.pathname !== "/api/technical" && url.pathname !== "/api/sitemap-discovery" && url.pathname !== "/api/site-crawl" && url.pathname !== "/api/browser-check") {
     return handleLegacyApi(request, env, ctx);
   }
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
@@ -325,6 +326,17 @@ export async function handleSeoApi(request, env, ctx) {
   catch (error) { return json({ error: error.message }, error.status || 400); }
   try {
     if (!await checkRateLimit(request, env, url.pathname)) return json({ error: "Too many requests. Please wait and try again." }, 429);
+    if (url.pathname === "/api/browser-check") {
+      const target = parseTarget(body?.url);
+      const result = await runBrowserCheck({
+        url: target.toString(),
+        env,
+        signal: request.signal,
+        includeMobile: body?.includeMobile !== false,
+        includeScreenshots: body?.includeScreenshots !== false
+      });
+      return json(result);
+    }
     if (url.pathname === "/api/sitemap-discovery") {
       const result = await discoverSitemap(body?.domain ?? body?.url, request.signal);
       const { rules = [], rawText: _rawText, ...publicRobots } = result.robots || {};

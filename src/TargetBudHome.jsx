@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { trackPageView } from "./src/targetbud-analytics.js";
 import { buildCsv } from "./csv-export.js";
-import { AdFrame, useMediaMatches } from "./AdFrame.jsx";
+import { AdFrame, isDisplayAdsEnabled, useMediaMatches } from "./AdFrame.jsx";
 import {
   AuditProgressView,
   KpiStrip,
@@ -13,7 +13,8 @@ import {
   SerpSocialPreview,
   FocusKeywordChecker,
   ComparePanel,
-  RadialGauge
+  RadialGauge,
+  LiveRenderPanel
 } from "./TargetBudReportWidgets.jsx";
 import "./targetbud-home.css";
 import "./targetbud-home-completion.css";
@@ -79,6 +80,7 @@ function DisplayAd({ placement, width, height, adKey }) {
 
 function ResponsiveAdHeader({ className, prefix, includeMobileRect = false }) {
   const isMobile = useMediaMatches("(max-width: 760px)");
+  if (!isDisplayAdsEnabled()) return null;
   return <div className={className} aria-label="Advertisement">
     {isMobile ? <>
       <DisplayAd placement={`${prefix}-mobile-banner`} width={320} height={50} adKey="6654b798bd3f492d6eb36790e0bed79a" />
@@ -91,7 +93,7 @@ function ResponsiveAdHeader({ className, prefix, includeMobileRect = false }) {
 
 function ResponsiveAdRails({ showLeft = false }) {
   const isWide = useMediaMatches("(min-width: 1800px)");
-  if (!isWide) return null;
+  if (!isDisplayAdsEnabled() || !isWide) return null;
   return <>
     {showLeft && <aside className="tb-report-ad-rail tb-report-ad-rail-left" aria-label="Advertisement"><DisplayAd placement="report-left-skyscraper" width={160} height={600} adKey="394f1079540496856af96ae41087924d" /></aside>}
     <aside className="tb-report-ad-rail tb-report-ad-rail-right" aria-label="Advertisement"><DisplayAd placement="report-right-skyscraper" width={160} height={600} adKey="394f1079540496856af96ae41087924d" /></aside>
@@ -124,21 +126,22 @@ function Home() {
   ];
 
   return <main id="main-content" className="tb-stage-one">
+    <div className="tb-stage-hero-band">
     <section className="tb-stage-hero">
       <div className="tb-stage-hero-copy">
         <span className="tb-stage-eyebrow"><i /> FREE WEBSITE SEO AUDIT TOOL</span>
         <h1>Free Website SEO Audit. Find Issues. Know What to Fix.</h1>
-        <p>Use TargetBud as a free SEO checker to review on-page SEO and technical SEO issues. Check one page or up to 100 pages of your website, then explore clear findings and practical next steps.</p>
+        <p>Check on-page SEO, technical SEO, AI search readiness, and crawl structure. Audit one page or up to 100 pages with clear, actionable fixes.</p>
         <form className="tb-domain-analyze" id="analyze" onSubmit={handleSearch}>
           <fieldset className="tb-audit-mode-picker">
             <legend>What would you like to check?</legend>
             <label className={"tb-audit-mode-option" + (auditMode === "single" ? " is-selected" : "")}>
               <input type="radio" name="audit-mode" value="single" checked={auditMode === "single"} onChange={() => setAuditMode("single")} />
-              <span><strong>Check one page</strong><small>Review one page URL</small></span>
+              <span><strong>Check one page</strong><small>Deep audit of one page URL</small></span>
             </label>
             <label className={"tb-audit-mode-option" + (auditMode === "sitemap" ? " is-selected" : "")}>
               <input type="radio" name="audit-mode" value="sitemap" checked={auditMode === "sitemap"} onChange={() => setAuditMode("sitemap")} />
-              <span><strong>Check my website</strong><small>Find and review up to 100 pages using links and your sitemap</small></span>
+              <span><strong>Check my website</strong><small>Up to 100 pages via links &amp; sitemap</small></span>
             </label>
           </fieldset>
           <label htmlFor="tb-domain-input">{auditMode === "single" ? "Enter a page URL" : "Enter your website URL"}</label>
@@ -146,7 +149,7 @@ function Home() {
             <input id="tb-domain-input" type="text" inputMode="url" autoComplete="url" placeholder={auditMode === "single" ? "https://example.com/page" : "https://example.com"} value={submittedDomain} onChange={event => setSubmittedDomain(event.target.value)} required />
             <button className="button button-primary" type="submit" disabled={!submittedDomain.trim()}>Run free SEO audit <span aria-hidden="true">↗</span></button>
           </div>
-          <p className="tb-stage-form-note">{auditMode === "single" ? "Checks only the exact public URL you enter." : "Checks up to 100 pages. TargetBud follows links and checks your sitemap to find pages on your site."}</p>
+          <p className="tb-stage-form-note">{auditMode === "single" ? "Checks only the exact public URL you enter." : "Checks up to 100 pages using internal links and your sitemap."}</p>
           <div className="tb-stage-trust-row" aria-label="Audit details">
             <span><b aria-hidden="true">✓</b> Free to use</span>
             <span><b aria-hidden="true">✓</b> No sign-up</span>
@@ -162,15 +165,16 @@ function Home() {
         <div className="tb-stage-report">
           <div className="tb-stage-report-top"><span>YOUR SEO AUDIT</span><b>REPORT PREVIEW</b></div>
           <div className="tb-stage-report-title">See what needs attention</div>
-          <div className="tb-stage-report-row"><span>On-page SEO checks</span><b aria-hidden="true">✓</b></div>
-          <div className="tb-stage-report-row"><span>Technical issues</span><b aria-hidden="true">✓</b></div>
-          <div className="tb-stage-report-row"><span>Links between pages</span><b aria-hidden="true">✓</b></div>
-          <div className="tb-stage-report-row"><span>Page-by-page evidence</span><b aria-hidden="true">✓</b></div>
+          <div className="tb-stage-report-row"><span>On-page SEO &amp; AI readiness</span><b aria-hidden="true">✓</b></div>
+          <div className="tb-stage-report-row"><span>Technical &amp; security checks</span><b aria-hidden="true">✓</b></div>
+          <div className="tb-stage-report-row"><span>Live render &amp; internal links</span><b aria-hidden="true">✓</b></div>
+          <div className="tb-stage-report-row"><span>Prioritized fix checklist</span><b aria-hidden="true">✓</b></div>
           <small>Illustration of report sections · Not live audit data</small>
         </div>
-        <div className="tb-stage-art-note"><span aria-hidden="true">↗</span><div><strong>Understand the next step</strong><small>Findings, evidence and recommendations</small></div></div>
+        <div className="tb-stage-art-note"><span aria-hidden="true">↗</span><div><strong>Understand the next step</strong><small>Findings, evidence and copy-paste fixes</small></div></div>
       </aside>
     </section>
+    </div>
 
     <ResponsiveAdHeader className="tb-home-leaderboard-ad" prefix="homepage" />
 
@@ -477,18 +481,44 @@ function ReportPage() {
           <article><span>Passed</span><strong>{summary.passedChecks ?? 0}</strong><small>Checks meeting the tested condition</small></article>
           <button type="button" className="tb-report-summary-action" onClick={() => { setPageFilter("warnings"); setWarningOnly(true); setActiveSection("pages"); }} aria-label={"Show " + warningChecks + " warning checks"}><span>Warnings</span><strong>{summary.warningChecks ?? 0}</strong><small>Click to see only warnings and how to address them <span aria-hidden="true">↗</span></small></button>
           <article><span>Issues</span><strong>{summary.failedChecks ?? 0}</strong><small>Checks marked as failed</small></article>
-          <article><span>Not analyzed</span><strong>{(summary.blocked || 0) + (summary.failed || 0) + (summary.skipped || 0) + (summary.notAttempted || 0)}</strong><small>{summary.blocked || 0} blocked ({summary.blockedExamplesShown ?? summary.blocked ?? 0} examples{summary.blockedExamplesTruncated ? ", sample capped" : ""}) · {summary.failed || 0} fetch failures · {summary.skipped || 0} non-HTML skipped · {summary.notAttempted || 0} discovered but not fetched</small></article>
+          <article><span>Not analyzed</span><strong>{(summary.blocked || 0) + (summary.failed || 0) + (summary.skipped || 0) + (summary.notAttempted || 0)}</strong><small>{summary.blocked || 0} blocked ({summary.blockedExamplesShown ?? summary.blocked ?? 0} examples{summary.blockedExamplesTruncated ? ", sample capped" : ""}) · {summary.failed || 0} failed</small><small>{summary.skipped || 0} non-HTML skipped · {summary.notAttempted || 0} not fetched</small></article>
         </div>
         {siteExtended?.actionPlan && <ActionPlanPanel url={result.origin + "/"} actionPlan={siteExtended.actionPlan} stack={siteExtended.stack} />}
         {siteExtended?.aiReadiness && <AiReadinessPanel aiReadiness={siteExtended.aiReadiness} />}
+        <LiveRenderPanel targetUrl={result.origin + "/"} />
         {siteExtended?.stack && <TechStackCard stack={siteExtended.stack} />}
-        <div className="tb-report-guide"><strong>How to use this report</strong><p>Start with site-wide errors, then review warnings. Open any issue to see affected URLs, or use the page filters to find the exact pages that need attention.</p></div>
-        <div className="tb-sitemap-sources"><h3>Website crawl coverage</h3><p>{summary.crawled || 0} HTML pages analyzed · {summary.blocked || 0} blocked by Googlebot robots rules · {summary.failed || 0} fetch failures · {summary.duplicates || 0} duplicate candidates</p><p>robots.txt: {result.robots?.found ? "found" : "not found"} · Sitemap URLs: {summary.sitemapDiscovered ?? result.sitemap?.discovered ?? 0} · Internal-link discoveries: {summary.linkDiscovered ?? 0} · Maximum pages: {summary.limit ?? 100} · Sitemap documents: {result.sitemap?.limits?.maxDocuments ?? 50} · Sitemap URLs: {result.sitemap?.limits?.maxUrls ?? 10000} · HTML size: {((summary.maxHtmlBytes ?? 1000000) / 1000000).toFixed(0)} MB/page · Sitemap size: {((result.sitemap?.limits?.maxXmlBytes ?? 2000000) / 1000000).toFixed(0)} MB/file · Robots file: {((result.sitemap?.limits?.maxRobotsBytes ?? 100000) / 1000).toFixed(0)} KB · Parallel requests: {summary.maxConcurrency ?? 3} · Request timeout: {((summary.requestTimeoutMs ?? 8000) / 1000).toFixed(0)}s · Redirects: {summary.maxRedirects ?? 4} · Links/page: {summary.maxLinksPerPage ?? 500} · Graph detail: {summary.maxGraphNodes ?? 5000} nodes / {summary.maxGraphEdges ?? 5000} edges</p>{(result.sitemap?.sources?.length || result.sitemap?.errors?.length) ? <details className="tb-sitemap-detail"><summary>View sitemap discovery details ({result.sitemap?.sources?.length || 0} sources · {result.sitemap?.errors?.length || 0} notes)</summary>{result.sitemap?.sources?.length > 0 && <ul>{result.sitemap.sources.map((source,index) => <li key={source.url + index}><a href={source.url} target="_blank" rel="noreferrer">{source.url}</a> — {source.type}, HTTP {source.status || "not fetched"}, {source.discoveredUrls || 0} URLs</li>)}</ul>}{result.sitemap?.errors?.length > 0 && <ul>{result.sitemap.errors.map((item,index) => <li key={item.source + index}>{item.source}: {item.message}</li>)}</ul>}</details> : null}</div>
+        <div className="tb-report-guide"><strong>How to use this report</strong><p>Start with site-wide errors, then review warnings. Open any issue to see affected URLs, or filter the Pages tab to find exact URLs needing fixes.</p></div>
+        <div className="tb-sitemap-sources">
+          <div>
+            <h3>Website crawl coverage</h3>
+            <p>{summary.crawled || 0} HTML pages analyzed · {summary.blocked || 0} blocked by Googlebot robots rules · {summary.failed || 0} fetch failures · {summary.duplicates || 0} duplicate candidates</p>
+          </div>
+          <details className="tb-sitemap-detail">
+            <summary>Crawl limits &amp; discovery details</summary>
+            <div className="tb-limits-grid">
+              <span><b>robots.txt</b>{result.robots?.found ? "Found" : "Not found"}</span>
+              <span><b>Sitemap URLs</b>{summary.sitemapDiscovered ?? result.sitemap?.discovered ?? 0}</span>
+              <span><b>Link discoveries</b>{summary.linkDiscovered ?? 0}</span>
+              <span><b>Page limit</b>{summary.limit ?? 100}</span>
+              <span><b>Sitemap files</b>{result.sitemap?.limits?.maxDocuments ?? 50}</span>
+              <span><b>Sitemap cap</b>{result.sitemap?.limits?.maxUrls ?? 10000}</span>
+              <span><b>HTML limit</b>{((summary.maxHtmlBytes ?? 1000000) / 1000000).toFixed(0)} MB/page</span>
+              <span><b>Sitemap size</b>{((result.sitemap?.limits?.maxXmlBytes ?? 2000000) / 1000000).toFixed(0)} MB/file</span>
+              <span><b>Robots size</b>{((result.sitemap?.limits?.maxRobotsBytes ?? 100000) / 1000).toFixed(0)} KB</span>
+              <span><b>Concurrency</b>{summary.maxConcurrency ?? 3} parallel</span>
+              <span><b>Timeout</b>{((summary.requestTimeoutMs ?? 8000) / 1000).toFixed(0)}s</span>
+              <span><b>Redirects</b>{summary.maxRedirects ?? 4} max</span>
+              <span><b>Links/page</b>{summary.maxLinksPerPage ?? 500}</span>
+              <span><b>Graph cap</b>{summary.maxGraphNodes ?? 5000} nodes / {summary.maxGraphEdges ?? 5000} edges</span>
+            </div>
+            {(result.sitemap?.sources?.length || result.sitemap?.errors?.length) ? <details className="tb-sitemap-detail"><summary>View sitemap discovery details ({result.sitemap?.sources?.length || 0} sources · {result.sitemap?.errors?.length || 0} notes)</summary>{result.sitemap?.sources?.length > 0 && <ul>{result.sitemap.sources.map((source,index) => <li key={source.url + index}><a href={source.url} target="_blank" rel="noreferrer">{source.url}</a> — {source.type}, HTTP {source.status || "not fetched"}, {source.discoveredUrls || 0} URLs</li>)}</ul>}{result.sitemap?.errors?.length > 0 && <ul>{result.sitemap.errors.map((item,index) => <li key={item.source + index}>{item.source}: {item.message}</li>)}</ul>}</details> : null}
+          </details>
         </div>
-        <section className="tb-site-audit-issues" id="discovery" role="tabpanel" aria-labelledby="report-tab-discovery" tabIndex={0} data-report-section="discovery" hidden={activeSection !== "discovery"}><div className="tb-site-audit-section-head"><div><span className="section-kicker">CRAWL DISCOVERY</span><h3>How your pages connect</h3><p>Internal links are discovered from the initial HTML response. JavaScript-rendered links may not appear in this crawl. External links are recorded but not fetched. Orphan results are candidates only: crawl limits, blocked pages, JavaScript-only links and inaccessible content can affect discovery. Googlebot robots.txt handling is a policy simulation; it does not mean Google crawled or indexed these URLs.</p></div></div>{summary.linkDiscoveryTruncated && <p className="tb-site-audit-limit-note">Link extraction reached the {summary.maxLinksPerPage ?? 500}-link limit on {summary.linkDiscoveryTruncatedPages} page(s); additional links on those pages were not discovered.</p>}{discovery.linkGraph?.truncated && <p className="tb-site-audit-limit-note">The link graph includes up to {discovery.linkGraph.nodeLimit} nodes and {discovery.linkGraph.edgeLimit} edges ({discovery.linkGraph.totalNodes} nodes and {discovery.linkGraph.totalEdges} edges observed); some graph detail is truncated.</p>}{(discovery.brokenLinkExamplesTruncated || discovery.redirectLinkExamplesTruncated || result.sitemap?.notLinkedExamplesTruncated) && <p className="tb-site-audit-limit-note">Some long URL lists are shown as samples: up to 500 broken/redirecting links and 200 sitemap URLs without inbound links.</p>}<div className="tb-site-audit-overview"><article><span>Internal links</span><strong>{summary.internalLinks ?? 0}</strong><small>Unique same-origin link edges</small></article><article><span>External links found</span><strong>{summary.externalLinks ?? 0}</strong><small>Recorded, not fetched</small></article><article><span>Sitemap crawl coverage</span><strong>{result.sitemap?.crawlCoveragePercent == null ? "—" : result.sitemap.crawlCoveragePercent + "%"}</strong><small>Listed URLs successfully analyzed</small></article><article><span>Sitemap link coverage</span><strong>{result.sitemap?.linkedCoveragePercent == null ? "—" : result.sitemap.linkedCoveragePercent + "%"}</strong><small>Listed URLs with an inbound internal link</small></article><article><span>Orphan candidates</span><strong>{summary.orphanPages ?? 0}</strong><small>Crawled pages with no incoming internal link</small></article><article><span>Broken internal links</span><strong>{summary.brokenLinks ?? 0}</strong><small>Targets returning an error or fetch failure</small></article><article><span>Redirecting links</span><strong>{summary.redirectLinks ?? 0}</strong><small>Links whose target redirected</small></article><article><span>Maximum crawl depth</span><strong>{summary.maxDepth ?? 0}</strong><small>From the homepage</small></article><article><span>Duplicate content</span><strong>{summary.duplicateContent ?? 0}</strong><small>Exact normalized HTML text matches</small></article></div>{(discovery.orphanPages?.length || discovery.brokenLinks?.length || discovery.redirectLinks?.length || discovery.duplicates?.length || externalLinkSamples.length) ? <div className="tb-site-audit-issue-list">{discovery.orphanPages?.length > 0 && <article><strong>Orphan page candidates</strong><ul>{discovery.orphanPages.slice(0,50).map(page => <li key={page.url}><a href={page.url} target="_blank" rel="noreferrer">{page.url}</a></li>)}</ul></article>}{discovery.redirectLinks?.length > 0 && <article><strong>Redirecting internal links</strong><ul>{discovery.redirectLinks.slice(0,50).map(link => <li key={link.source + link.target}><a href={link.target} target="_blank" rel="noreferrer">{link.target}</a> — {link.redirects || 1} redirect hop(s) from {link.source}</li>)}</ul></article>}{discovery.brokenLinks?.length > 0 && <article><strong>Broken internal links</strong><ul>{discovery.brokenLinks.slice(0,50).map(link => <li key={link.source + link.target}><a href={link.target} target="_blank" rel="noreferrer">{link.target}</a> — HTTP {link.httpStatus || "unavailable"} (linked from {link.source})</li>)}</ul></article>}{externalLinkSamples.length > 0 && <article><strong>External link references (not checked)</strong><ul>{externalLinkSamples.map((link,index) => <li key={link.source + link.url + index}><a href={link.url} target="_blank" rel="noreferrer">{link.url}</a> — found on {link.source}</li>)}</ul></article>}{discovery.crawlDepth?.length > 0 && <article><strong>Page crawl depth</strong><ul>{discovery.crawlDepth.slice(0,100).map(page => <li key={page.url}><a href={page.url} target="_blank" rel="noreferrer">{page.url}</a> — depth {page.depth == null ? "unknown" : page.depth}, {page.incomingLinks} inbound, {page.outgoingLinks} outbound</li>)}</ul></article>}{discovery.duplicates?.length > 0 && <article><strong>Duplicate candidates</strong><ul>{discovery.duplicates.slice(0,50).map(item => <li key={item.url}><a href={item.url} target="_blank" rel="noreferrer">{item.url}</a> — {item.contentOf ? "duplicate content of " + item.contentOf : item.canonicalOf ? "same canonical as " + item.canonicalOf : "duplicate title of " + item.titleOf}</li>)}</ul></article>}</div> : <p>No orphan, broken-link, redirecting or duplicate candidates were detected in the crawled sample.</p>}</section>
+        </div>
+        <section className="tb-site-audit-issues" id="discovery" role="tabpanel" aria-labelledby="report-tab-discovery" tabIndex={0} data-report-section="discovery" hidden={activeSection !== "discovery"}><div className="tb-site-audit-section-head"><div><span className="section-kicker">CRAWL DISCOVERY</span><h3>How your pages connect</h3><p>Internal links are discovered from initial HTML. External links are listed but not fetched, and orphan results are candidates based on this crawl’s limits and simulated Googlebot robots.txt rules.</p></div></div>{summary.linkDiscoveryTruncated && <p className="tb-site-audit-limit-note">Link extraction reached the {summary.maxLinksPerPage ?? 500}-link limit on {summary.linkDiscoveryTruncatedPages} page(s); additional links on those pages were not discovered.</p>}{discovery.linkGraph?.truncated && <p className="tb-site-audit-limit-note">The link graph includes up to {discovery.linkGraph.nodeLimit} nodes and {discovery.linkGraph.edgeLimit} edges ({discovery.linkGraph.totalNodes} nodes and {discovery.linkGraph.totalEdges} edges observed); some graph detail is truncated.</p>}{(discovery.brokenLinkExamplesTruncated || discovery.redirectLinkExamplesTruncated || result.sitemap?.notLinkedExamplesTruncated) && <p className="tb-site-audit-limit-note">Some long URL lists are shown as samples: up to 500 broken/redirecting links and 200 sitemap URLs without inbound links.</p>}<div className="tb-site-audit-overview"><article><span>Internal links</span><strong>{summary.internalLinks ?? 0}</strong><small>Unique same-origin link edges</small></article><article><span>External links found</span><strong>{summary.externalLinks ?? 0}</strong><small>Recorded, not fetched</small></article><article><span>Sitemap crawl coverage</span><strong>{result.sitemap?.crawlCoveragePercent == null ? "—" : result.sitemap.crawlCoveragePercent + "%"}</strong><small>Listed URLs successfully analyzed</small></article><article><span>Sitemap link coverage</span><strong>{result.sitemap?.linkedCoveragePercent == null ? "—" : result.sitemap.linkedCoveragePercent + "%"}</strong><small>Listed URLs with an inbound internal link</small></article><article><span>Orphan candidates</span><strong>{summary.orphanPages ?? 0}</strong><small>Crawled pages with no incoming internal link</small></article><article><span>Broken internal links</span><strong>{summary.brokenLinks ?? 0}</strong><small>Targets returning an error or fetch failure</small></article><article><span>Redirecting links</span><strong>{summary.redirectLinks ?? 0}</strong><small>Links whose target redirected</small></article><article><span>Maximum crawl depth</span><strong>{summary.maxDepth ?? 0}</strong><small>From the homepage</small></article><article><span>Duplicate content</span><strong>{summary.duplicateContent ?? 0}</strong><small>Exact normalized HTML text matches</small></article></div>{(discovery.orphanPages?.length || discovery.brokenLinks?.length || discovery.redirectLinks?.length || discovery.duplicates?.length || externalLinkSamples.length) ? <div className="tb-site-audit-issue-list">{discovery.orphanPages?.length > 0 && <article><strong>Orphan page candidates</strong><ul>{discovery.orphanPages.slice(0,50).map(page => <li key={page.url}><a href={page.url} target="_blank" rel="noreferrer">{page.url}</a></li>)}</ul></article>}{discovery.redirectLinks?.length > 0 && <article><strong>Redirecting internal links</strong><ul>{discovery.redirectLinks.slice(0,50).map(link => <li key={link.source + link.target}><a href={link.target} target="_blank" rel="noreferrer">{link.target}</a> — {link.redirects || 1} redirect hop(s) from {link.source}</li>)}</ul></article>}{discovery.brokenLinks?.length > 0 && <article><strong>Broken internal links</strong><ul>{discovery.brokenLinks.slice(0,50).map(link => <li key={link.source + link.target}><a href={link.target} target="_blank" rel="noreferrer">{link.target}</a> — HTTP {link.httpStatus || "unavailable"} (linked from {link.source})</li>)}</ul></article>}{externalLinkSamples.length > 0 && <article><strong>External link references (not checked)</strong><ul>{externalLinkSamples.map((link,index) => <li key={link.source + link.url + index}><a href={link.url} target="_blank" rel="noreferrer">{link.url}</a> — found on {link.source}</li>)}</ul></article>}{discovery.crawlDepth?.length > 0 && <article><strong>Page crawl depth</strong><ul>{discovery.crawlDepth.slice(0,100).map(page => <li key={page.url}><a href={page.url} target="_blank" rel="noreferrer">{page.url}</a> — depth {page.depth == null ? "unknown" : page.depth}, {page.incomingLinks} inbound, {page.outgoingLinks} outbound</li>)}</ul></article>}{discovery.duplicates?.length > 0 && <article><strong>Duplicate candidates</strong><ul>{discovery.duplicates.slice(0,50).map(item => <li key={item.url}><a href={item.url} target="_blank" rel="noreferrer">{item.url}</a> — {item.contentOf ? "duplicate content of " + item.contentOf : item.canonicalOf ? "same canonical as " + item.canonicalOf : "duplicate title of " + item.titleOf}</li>)}</ul></article>}</div> : <p>No orphan, broken-link, redirecting or duplicate candidates were detected in the crawled sample.</p>}</section>
         {prioritizedIssues.length > 0 && <section className="tb-site-audit-issues" id="issues" role="tabpanel" aria-labelledby="report-tab-issues" tabIndex={0} data-report-section="issues" hidden={activeSection !== "issues"}><div className="tb-site-audit-section-head"><div><span className="section-kicker">SITE-WIDE FINDINGS</span><h3>Issues across your website</h3></div><span>{issues.filter(issue => issue.warn + issue.bad > 0).length} check types need attention</span></div><div className="tb-site-audit-issue-list">{prioritizedIssues.map(issue => <article key={issue.issueKey}><div className="tb-site-audit-issue-title"><strong>{issue.name}</strong><span>{issue.affectedPageCount} affected pages / {issue.checked} checked</span></div><div className="tb-site-audit-issue-counts"><span className="good">{issue.good} passed</span><span className="warn">{pluralWord(issue.warn, "warning")}</span><span className="bad">{issue.bad} failed</span></div>{issue.examples?.length > 0 && <details><summary>View affected URL examples</summary><ul>{issue.examples.map(example => <li key={example.url}><a href={example.url} target="_blank" rel="noreferrer">{example.url}</a><p>{example.detail}</p></li>)}</ul></details>}</article>)}</div></section>}
         {advancedTechnical && <section className="tb-site-audit-issues" id="technical-findings" role="tabpanel" aria-labelledby="report-tab-technical-findings" tabIndex={0} data-report-section="technical-findings" hidden={activeSection !== "technical-findings"}>
-          <div className="tb-site-audit-section-head"><div><span className="section-kicker">PHASE 2 · ADVANCED TECHNICAL SEO</span><h3>Technical SEO checks</h3><p>Review the technical checks TargetBud completed across the crawled pages. Each status is based on observed page evidence; items not measured are kept separate.</p></div><span>{technicalChecks.length} checks evaluated</span></div>
+          <div className="tb-site-audit-section-head"><div><span className="section-kicker">TECHNICAL SEO</span><h3>Technical SEO checks</h3><p>Review the technical checks completed across crawled pages. Items not measured are kept separate.</p></div><span>{technicalChecks.length} checks evaluated</span></div>
           <div className="tb-technical-status-summary" aria-label="Technical SEO check summary">
             <article className="is-passed"><span className="tb-technical-status-icon" aria-hidden="true">✓</span><div><small>Passed</small><strong>{technicalStatusCounts.passed}</strong><span>Checks met the tested condition</span></div></article>
             <article className="is-warning"><span className="tb-technical-status-icon" aria-hidden="true">!</span><div><small>Warning</small><strong>{technicalStatusCounts.warnings}</strong><span>Review recommended</span></div></article>
@@ -516,7 +546,7 @@ function ReportPage() {
           {visibleTechnicalIssues.length === 0 && <p className="tb-report-empty-filter">{advancedTechnical.total === 0 ? "No advanced technical issues were detected within the pages and checks completed in this crawl." : "No technical findings match the selected filters."}</p>}
         </section>}
         {advancedTechnical.linkMetrics?.length > 0 && <section className="tb-site-audit-issues" id="internal-link-analysis" role="tabpanel" aria-labelledby="report-tab-internal-link-analysis" tabIndex={0} data-report-section="internal-link-analysis" hidden={activeSection !== "internal-link-analysis"}>
-          <div className="tb-site-audit-section-head"><div><span className="section-kicker">PHASE 2 · INTERNAL LINK ANALYSIS</span><h3>Link depth and anchor-text distribution</h3><p>Counts reflect links extracted from the bounded crawl; they are not a measure of ranking value.</p></div><span>{advancedTechnical.linkMetrics.length} discovered URLs</span></div>
+          <div className="tb-site-audit-section-head"><div><span className="section-kicker">INTERNAL LINKS</span><h3>Link depth and anchor text</h3><p>Counts reflect links found within this crawl’s page limit.</p></div><span>{advancedTechnical.linkMetrics.length} discovered URLs</span></div>
           <div className="tb-site-audit-issue-list">{advancedTechnical.linkMetrics.filter(item => item.incomingLinks || item.outgoingLinks).slice(0,100).map(item => <article key={item.url}>
             <div className="tb-site-audit-issue-title"><strong><a href={item.url} target="_blank" rel="noreferrer">{item.url}</a></strong><span>Depth {item.depth == null ? "unknown" : item.depth}</span></div>
             <div className="tb-site-audit-issue-counts"><span>{item.incomingLinks} incoming</span><span>{item.outgoingLinks} outgoing</span><span>{item.nofollowIncoming} nofollow incoming</span><span>{item.uniqueAnchorTexts} unique anchors</span></div>
@@ -538,14 +568,15 @@ function ReportPage() {
   const totalMeasured = extended ? extended.summary.measured : checks.length;
   const score = totalMeasured ? Math.round(good / totalMeasured * 100) : 0;
   const groups = [
-    { title: "Passed", count: good, status: "good", description: "Checks that met the tested condition." },
-    { title: "Needs attention", count: bad, status: "bad", description: "Findings that need a fix." },
-    { title: "Review", count: review, status: "review", description: "Warnings or items worth reviewing." }
+    { title: "Passed", count: good, status: "good", description: "Checks passed" },
+    { title: "Needs attention", count: bad, status: "bad", description: "Errors to fix" },
+    { title: "Review", count: review, status: "review", description: "Warnings to review" }
   ];
   const extCategories = extended?.categories || [];
   const sidebarItems = extended ? [
     { id: "overview", label: "Overview", badge: null, tone: "" },
     { id: "fix-first", label: "Fix these first", badge: extended.summary.actionItems, tone: extended.summary.errors ? "is-err" : extended.summary.actionItems ? "is-warn" : "is-ok" },
+    { id: "live-render", label: "Live Preview", badge: "New", tone: "is-new" },
     ...extCategories.map(cat => ({
       id: "cat-" + cat.id,
       label: cat.label,
@@ -553,7 +584,7 @@ function ReportPage() {
       tone: cat.errors ? "is-err" : cat.warnings ? "is-warn" : "is-ok"
     })),
     { id: "compare", label: "Compare URL", badge: null, tone: "" },
-    { id: "findings", label: "Classic Findings", badge: checks.length, tone: "" }
+    { id: "findings", label: "Core Checks", badge: checks.length, tone: "" }
   ] : [];
 
   return <main id="main-content" className="tb-report-shell">
@@ -577,11 +608,11 @@ function ReportPage() {
           <div className="tbe-panel-card" hidden={singleSection !== "overview"} data-report-section="overview">
             <section className="tb-report-overview" id="overview">
               <article className="tb-report-score-card">
-                <RadialGauge value={score} label="Page check score" sublabel={`${good}/${totalMeasured}`} size={118} stroke={11} />
+                <RadialGauge value={score} label="Page check score" sublabel={`${good}/${totalMeasured}`} size={116} stroke={11} />
                 <div>
                   <span className="tb-report-kicker">PAGE CHECK SCORE</span>
                   <h2>{score >= 80 ? "Good page health" : score >= 55 ? "Room to improve" : "Needs attention"}</h2>
-                  <p>Calculated as passed checks divided by measured checks ({totalMeasured} measured, {extended.summary.notMeasured} not measured). This is a TargetBud diagnostic, not a Google ranking score.</p>
+                  <p>Passed ÷ measured checks ({totalMeasured} measured{extended.summary.notMeasured ? `, ${extended.summary.notMeasured} not measured` : ""}). Diagnostic score, not a Google ranking metric.</p>
                 </div>
               </article>
               <div className="tb-report-stat-grid">{groups.map(group => <article className={"tb-report-stat tb-report-stat-" + group.status} key={group.status}><span>{group.title}</span><strong>{group.count}</strong><small>{group.description}</small></article>)}</div>
@@ -593,6 +624,10 @@ function ReportPage() {
 
           <div className="tbe-panel-card" hidden={singleSection !== "fix-first"} data-report-section="fix-first">
             <ActionPlanPanel url={result.url || url} actionPlan={extended.actionPlan} stack={extended.stack} onJumpCategory={catId => setSingleSection("cat-" + catId)} />
+          </div>
+
+          <div className="tbe-panel-card" hidden={singleSection !== "live-render"} data-report-section="live-render">
+            <LiveRenderPanel targetUrl={result.url || url} />
           </div>
 
           {extCategories.map(cat => (
