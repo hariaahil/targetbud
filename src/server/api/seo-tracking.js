@@ -23,6 +23,22 @@ if(!["GET","POST","DELETE","PATCH"].includes(req.method)){res.setHeader("Allow",
 const user=await userFrom(req);if(!user?.id)return res.status(401).json({error:"Sign in to manage scheduled keyword tracking."});
 if(req.method==="GET"){const id=String(new URL(req.url,"https://targetbud.invalid").searchParams.get("id")||"");if(id){if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(400).json({error:"Invalid tracking item."});const rows=await supaFetch("seo_rank_history?tracked_keyword_id=eq."+id+"&user_id=eq."+user.id+"&select=*&order=checked_at.desc&limit=90");return res.status(200).json({history:rows})}const rows=await supaFetch("seo_tracked_keywords?user_id=eq."+user.id+"&select=*&order=created_at.desc");return res.status(200).json({items:rows})}
 if(req.method==="DELETE"){const id=String(req.body?.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(400).json({error:"Invalid tracking item."});await supaFetch("seo_tracked_keywords?id=eq."+id+"&user_id=eq."+user.id,{method:"DELETE"});return res.status(200).json({deleted:true})}
+if(req.method==="POST"&&req.body?.action==="record-check"){
+const id=String(req.body?.id||"");
+if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(400).json({error:"Invalid tracking item."});
+const rows=await supaFetch("seo_tracked_keywords?id=eq."+id+"&user_id=eq."+user.id+"&select=id,keyword,domain,country,device");
+if(!rows.length)return res.status(404).json({error:"Tracked keyword not found."});
+const rawPosition=req.body?.position;
+const position=rawPosition===null?null:Number(rawPosition);
+if(position!==null&&(!Number.isInteger(position)||position<1||position>100))return res.status(400).json({error:"Position must be between 1 and 100, or null when the domain is not in the checked results."});
+const provider=typeof req.body?.provider==="string"?req.body.provider.trim().slice(0,40):"";
+const checkedAt=typeof req.body?.checked_at==="string"&&Number.isFinite(Date.parse(req.body.checked_at))?new Date(req.body.checked_at).toISOString():new Date().toISOString();
+let rankingUrl=null;
+if(req.body?.ranking_url){try{const parsed=new URL(req.body.ranking_url);if(!["http:","https:"].includes(parsed.protocol))throw Error();rankingUrl=parsed.toString()}catch{return res.status(400).json({error:"Invalid ranking URL."})}}
+await supaFetch("seo_rank_history",{method:"POST",body:JSON.stringify({tracked_keyword_id:id,user_id:user.id,keyword:rows[0].keyword,domain:rows[0].domain,position,ranking_url:rankingUrl,provider:provider||"SERP",checked_at:checkedAt})});
+const updated=await supaFetch("seo_tracked_keywords?id=eq."+id+"&user_id=eq."+user.id,{method:"PATCH",body:JSON.stringify({last_checked_at:checkedAt,last_position:position})});
+return res.status(200).json({saved:true,item:updated[0]||null});
+}
 if(req.method==="PATCH"){const id=String(req.body?.id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(400).json({error:"Invalid tracking item."});const patch={};if(req.body?.alert_below===null||Number.isInteger(req.body?.alert_below)&&req.body.alert_below>=1&&req.body.alert_below<=100)patch.alert_below=req.body.alert_below;if(typeof req.body?.active==="boolean")patch.active=req.body.active;if(!Object.keys(patch).length)return res.status(400).json({error:"Provide an alert threshold (1–100 or null) or active state."});const rows=await supaFetch("seo_tracked_keywords?id=eq."+id+"&user_id=eq."+user.id,{method:"PATCH",body:JSON.stringify(patch)});if(!rows.length)return res.status(404).json({error:"Tracking item not found."});return res.status(200).json({item:rows[0]})}
 const keyword=typeof req.body?.keyword==="string"?req.body.keyword.trim().slice(0,120):"",domain=host(String(req.body?.domain||"")),country=/^[a-z]{2}$/.test(req.body?.country||"")?req.body.country:"in",device=req.body?.device==="mobile"?"mobile":"desktop";
 if(keyword.length<2||!domain)return res.status(400).json({error:"Provide a keyword and valid domain."});
