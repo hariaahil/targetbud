@@ -285,6 +285,30 @@ test("unknown public routes return HTTP 404 instead of a soft 200", async () => 
   assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
 });
 
+test("insights host injects only public Supabase runtime config and never leaks secrets", async () => {
+  const response = await worker.fetch(request("insights.targetbud.com", "/"), {
+    ASSETS: htmlAssetsStub(),
+    SUPABASE_URL: "https://example.supabase.co",
+    SUPABASE_ANON_KEY: "public-anon-key",
+    SUPABASE_SERVICE_ROLE_KEY: "super-secret-service-role",
+    GOOGLE_OAUTH_CLIENT_SECRET: "super-secret-google-client-secret"
+  });
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  assert.ok(html.includes("window.__TARGETBUD_AUTH_CONFIG__="));
+  assert.ok(html.includes("https://example.supabase.co"));
+  assert.ok(html.includes("public-anon-key"));
+  assert.ok(!html.includes("super-secret-service-role"));
+  assert.ok(!html.includes("super-secret-google-client-secret"));
+
+  const mainResponse = await worker.fetch(request("targetbud.com", "/"), {
+    ASSETS: htmlAssetsStub(),
+    SUPABASE_URL: "https://example.supabase.co",
+    SUPABASE_ANON_KEY: "public-anon-key"
+  });
+  assert.ok(!(await mainResponse.text()).includes("__TARGETBUD_AUTH_CONFIG__"));
+});
+
 
 
 

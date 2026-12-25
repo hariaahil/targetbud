@@ -353,6 +353,52 @@ export default {
         headers: transformedHeaders
       }), hostname);
     }
+    if (
+      request.method === "GET" &&
+      response.status === 200 &&
+      isSeoHost &&
+      (headers.get("content-type") || "").includes("text/html")
+    ) {
+      const publicSupabaseUrl = String(env.SUPABASE_URL || env.VITE_SUPABASE_URL || "").trim();
+      const publicSupabaseKey = String(
+        env.SUPABASE_PUBLISHABLE_KEY ||
+        env.SUPABASE_ANON_KEY ||
+        env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+        env.VITE_SUPABASE_ANON_KEY ||
+        ""
+      ).trim();
+      if (publicSupabaseUrl && publicSupabaseKey) {
+        const html = await response.text();
+        if (/<\/head>/i.test(html)) {
+          const safeConfig = JSON.stringify({
+            supabaseUrl: publicSupabaseUrl,
+            supabaseAnonKey: publicSupabaseKey
+          }).replace(/</g, "\\u003c");
+          const injected = html.replace(
+            /<\/head>/i,
+            `<script>window.__TARGETBUD_AUTH_CONFIG__=${safeConfig};</script></head>`
+          );
+          const transformedHeaders = new Headers(headers);
+          transformedHeaders.delete("content-length");
+          transformedHeaders.delete("content-encoding");
+          transformedHeaders.delete("etag");
+          return withIndexingPolicy(new Response(injected, {
+            status: finalStatus,
+            statusText: finalStatusText,
+            headers: transformedHeaders
+          }), hostname);
+        }
+        const transformedHeaders = new Headers(headers);
+        transformedHeaders.delete("content-length");
+        transformedHeaders.delete("content-encoding");
+        transformedHeaders.delete("etag");
+        return withIndexingPolicy(new Response(html, {
+          status: finalStatus,
+          statusText: finalStatusText,
+          headers: transformedHeaders
+        }), hostname);
+      }
+    }
     return withIndexingPolicy(new Response(response.body, {
       status: finalStatus,
       statusText: finalStatusText,
