@@ -6,9 +6,9 @@ async function supaFetch(path,options={}){const r=await fetch(supa.replace(/\/$/
 async function userFrom(req){const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");if(!token||!supa||!anon||!service)return null;const r=await fetch(supa.replace(/\/$/,"")+"/auth/v1/user",{headers:{apikey:anon,Authorization:"Bearer "+token},signal:timeout()});if(!r.ok)return null;return await r.json()}
 function host(v){try{return new URL(v.includes("://")?v:"https://"+v).hostname.replace(/^www\./,"").toLowerCase()}catch{return""}}
 async function recordRank(item){
-const base=process.env.SEARXNG_BASE_URL;
+const base=process.env.INSIGHTS_SEARXNG_BASE_URL||"https://api.targetbud.com/serp";
 if(!base)return{error:"Free SearXNG search is not configured; scheduled ranking checks are paused."};
-const u=new URL("/search",base);
+const u=new URL(base);u.pathname=u.pathname.replace(/\/+$/, "")+"/search";
 u.searchParams.set("q",item.keyword);
 u.searchParams.set("format","json");
 u.searchParams.set("language",(item.language||"en")+"-"+String(item.country||"in").toUpperCase());
@@ -27,7 +27,7 @@ if(!supa||!anon||!service)return res.status(503).json({error:"Configure Supabase
 try{
 if(req.method==="GET"&&hasCronBearer(req,process.env.CRON_SECRET)){
 if(!process.env.CRON_SECRET||req.headers.authorization!=="Bearer "+process.env.CRON_SECRET)return res.status(401).json({error:"Unauthorized cron request."});
-if(!process.env.SEARXNG_BASE_URL)return res.status(503).json({error:"SEARXNG_BASE_URL is required for free scheduled rank tracking."});
+
 const items=await supaFetch("seo_tracked_keywords?active=eq.true&select=*&order=created_at.asc");
 const dailyLimit=Math.max(1,Math.min(500,Number(process.env.SEO_TRACKING_DAILY_LIMIT||50)));
 let checked=0,failed=0;

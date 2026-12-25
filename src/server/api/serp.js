@@ -17,9 +17,10 @@ function normalizeResults(rows) {
 }
 
 async function searxng(query, country, language) {
-  const base = process.env.SEARXNG_BASE_URL;
+  const base = process.env.INSIGHTS_SEARXNG_BASE_URL || "https://api.targetbud.com/serp";
   if (!base) throw new Error("Free search is not configured yet. Configure the self-hosted SearXNG service to enable SERP checks.");
-  const endpoint = new URL("/search", base);
+  const endpoint = new URL(base);
+  endpoint.pathname = endpoint.pathname.replace(/\/+$/, "") + "/search";
   endpoint.searchParams.set("q", query);
   endpoint.searchParams.set("format", "json");
   endpoint.searchParams.set("language", language + "-" + country.toUpperCase());
