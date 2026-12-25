@@ -74,7 +74,7 @@ Preserve the no-login flow for Phases 1, 2 and 4. Add authenticated projects, sa
 Before declaring Phase 1 complete:
 
 - [x] Read these instructions and inspect the current implementation and Phase 1 acceptance requirements.
-- [x] Verify homepage mode selection, shared input and Search navigation.
+- [x] Verify the shared website URL input and Search navigation; the public homepage now exposes only Website Crawl.
 - [x] Verify single-page analysis and website crawl end-to-end, including report direct-load and refresh.
 - [x] Verify robots.txt/sitemap discovery, nested indexes, same-origin links, orphan candidates, redirects, blocked URLs, broken links, duplicates and accurate counts.
 - [x] Verify rate limiting, public-only URL validation, SSRF/redirect protections, timeouts, response-size/page/document/concurrency limits and cancellation.
@@ -165,9 +165,9 @@ Use screenshots the user supplies as visual references when a specific screen ne
 
 ## 13. Public sitemap crawl contract
 
-- The public homepage has exactly two primary audit modes: **Direct URL Analysis** and **Website Crawl**.
-- Direct URL Analysis checks only the exact submitted public page URL; it must not expand into a site crawl.
+- The public homepage has exactly one audit mode: **Website Crawl**.
 - Website Crawl accepts the visitor's submitted public domain and discovers pages from the origin homepage, same-origin internal links, and sitemap documents found through `robots.txt` Sitemap directives, standard sitemap locations and nested sitemap indexes.
+- The shared page-level analyzer runs internally for each successfully fetched HTML page; it is not exposed as a standalone public audit mode.
 - The website crawler starts at the submitted origin homepage and discovers valid same-origin HTML pages through internal links. It also adds same-origin URLs from discovered sitemap XML as additional crawl candidates, including pages not linked from the homepage so they can be identified as potential orphans.
 - Follow only HTTP(S) links on the exact submitted origin. Record external links as references but do not fetch them in this public crawler. Ignore non-HTML asset links, fragments and known tracking parameters; deduplicate normalized URLs.
 - Evaluate applicable Googlebot robots.txt rules before requesting each candidate. Disallowed URLs must be recorded as blocked/skipped and must never be fetched. This is a Googlebot-policy simulation, not a claim that Google has crawled or indexed those URLs.
