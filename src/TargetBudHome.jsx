@@ -314,6 +314,32 @@ function ReportNavigation({ items, groups, activeSection, onSelect }) {
   })}</nav>;
 }
 
+function BusinessSummaryBanner({ summaryData, developerBrief, onOpenActionPlan, actionPlanLabel }) {
+  const [copyLabel, setCopyLabel] = useState("Copy developer summary");
+  const copyBrief = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(developerBrief || "");
+      setCopyLabel("Copied");
+      window.setTimeout(() => setCopyLabel("Copy developer summary"), 1800);
+    } catch {
+      setCopyLabel("Copy unavailable");
+      window.setTimeout(() => setCopyLabel("Copy developer summary"), 1800);
+    }
+  };
+  return <section className={`tb-business-summary-banner ${summaryData?.tone || "is-ok"}`} aria-label="Website audit summary">
+    <div className="tb-business-summary-copy">
+      <span className="tb-business-summary-badge">{summaryData?.badge || "Website audit summary"}</span>
+      <h2>{summaryData?.headline || "Your website audit is ready."}</h2>
+      <p>{summaryData?.text || "Review the site-wide findings and affected pages below."}</p>
+    </div>
+    <div className="tb-business-summary-actions">
+      {onOpenActionPlan && <button type="button" className="tb-report-new" onClick={onOpenActionPlan}>{actionPlanLabel || "View action plan"}</button>}
+      <button type="button" className="tb-report-new" onClick={copyBrief}>{copyLabel}</button>
+    </div>
+  </section>;
+}
+
 function ReportPage() {
   const params = new URLSearchParams(window.location.search);
   const mode = "sitemap";
