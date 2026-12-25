@@ -139,6 +139,7 @@ async function contentFingerprint(text) {
 
 async function fetchPage(rawUrl, requestSignal, origin, robotsRules) {
   const requestedUrl = normalizeUrl(rawUrl, origin).toString();
+  const fetchStartedAt = Date.now();
   let url = new URL(requestedUrl);
   let redirects = 0;
   const redirectChain = [];
@@ -197,7 +198,7 @@ async function fetchPage(rawUrl, requestSignal, origin, robotsRules) {
     const inspected = inspectPage(html, url.toString(), response.headers, response.status, origin);
     const fingerprint = await contentFingerprint(inspected.textContent);
     const { textContent, ...pageData } = inspected;
-    return { ...pageData, requestedUrl, redirects, redirectChain, fingerprint, audit, ...(requestedUrl === origin + "/" ? { _capture: { rawHtml: html, headers: response.headers, url: url.toString(), status: response.status, redirectCount: redirects } } : {}) };
+    return { ...pageData, requestedUrl, redirects, redirectChain, fingerprint, audit, ...(requestedUrl === origin + "/" ? { _capture: { rawHtml: html, headers: response.headers, url: url.toString(), status: response.status, redirectCount: redirects, timingMs: Date.now() - fetchStartedAt } } : {}) };
   }
   throw new Error("Unable to retrieve page.");
 }
@@ -483,7 +484,7 @@ export async function crawlTargetBud(requestedDomain, requestSignal, options = {
       headers: homepageCapture.headers,
       status: homepageCapture.status,
       redirectCount: homepageCapture.redirectCount,
-      timingMs: null,
+      timingMs: homepageCapture.timingMs ?? null,
       probes,
       sitemapInfo: {
         found: sitemap.sitemapSources.some(s => s.type === "urlset" || s.type === "index"),

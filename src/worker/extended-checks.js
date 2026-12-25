@@ -634,9 +634,26 @@ export function buildExtendedReport({ rawHtml, url, headers, status, redirectCou
       whyItMatters: "Multi-hop redirect chains add latency and waste crawl budget.",
       howToFix: "Point internal links and redirects directly to the final destination URL.",
       impact: "medium", effort: "easy", evidence: { "Redirect Hops": String(redirectCount) }
+    }),
+    makeCheck({
+      key: "robots_meta", category: "technical", name: "Robots Meta Directive",
+      status: /(?:^|[,\s])noindex(?:$|[,\s])/i.test(robotsMeta) ? "warn" : "good",
+      severity: /(?:^|[,\s])noindex(?:$|[,\s])/i.test(robotsMeta) ? "high" : "pass",
+      summary: robotsMeta ? `meta robots: "${robotsMeta}".` : "Indexable (no restrictive meta robots tag).",
+      whyItMatters: "An accidental noindex tag removes the page from search results entirely.",
+      howToFix: "Confirm index/noindex intent for this page and remove noindex if it should rank.",
+      impact: "high", effort: "easy", evidence: { Content: robotsMeta || "Not specified (defaults to index, follow)" }
+    }),
+    makeCheck({
+      key: "hreflang", category: "technical", name: "Hreflang Annotations",
+      status: "good", severity: "pass",
+      summary: hreflangTags.length ? `${hreflangTags.length} hreflang alternate(s) declared.` : "No hreflang tags (only needed for multilingual sites).",
+      whyItMatters: "Helps search engines serve the matching language/region URL when multiple translations exist.",
+      howToFix: "Add reciprocal hreflang links only if this page has translated or regional versions.",
+      impact: "low", effort: "easy", evidence: { Count: String(hreflangTags.length) }
     })
   ];
-  categories.push({ id: "technical", label: "Technical", checks: technicalChecks });
+  categories.push({ id: "technical", label: "Technical & Indexing", description: "Crawlability, indexing rules, canonical URLs, HTTPS, redirects, and server headers.", checks: technicalChecks });
 
   // 2. On-Page SEO
   const onPageChecks = [
@@ -726,7 +743,7 @@ export function buildExtendedReport({ rawHtml, url, headers, status, redirectCou
       impact: "high", effort: "easy", evidence: { "Title Tags": String(titleTagCount), "Description Tags": String(descTagCount) }
     })
   ];
-  categories.push({ id: "onpage", label: "On-Page", checks: onPageChecks });
+  categories.push({ id: "onpage", label: "On-Page SEO", description: "Titles, meta descriptions, headings, images, and link signals on this page.", checks: onPageChecks });
 
   // 3. AI Search Readiness (GEO / AEO)
   const blockedAiBots = aiBotsMatrix.filter(b => !b.allowed);
@@ -837,7 +854,7 @@ export function buildExtendedReport({ rawHtml, url, headers, status, redirectCou
     { name: "Google AI / Gemini", ok: botAllowed("Googlebot") && !spaShell },
     { name: "Copilot", ok: botAllowed("Bingbot") && !spaShell }
   ];
-  categories.push({ id: "ai", label: "AI Search", checks: aiChecks });
+  categories.push({ id: "ai", label: "AI Search (GEO)", description: "Whether AI answer engines and crawlers can access, read, and cite this page.", checks: aiChecks });
 
   // 4. Schema
   const schemaChecks = [
@@ -871,7 +888,7 @@ export function buildExtendedReport({ rawHtml, url, headers, status, redirectCou
       }));
     }
   }
-  categories.push({ id: "schema", label: "Schema", checks: schemaChecks });
+  categories.push({ id: "schema", label: "Structured Data", description: "JSON-LD markup, syntax validity, and recommended Schema.org properties.", checks: schemaChecks });
 
   // 5. Social & Meta
   const ogPresent = [ogTitle, ogDescription, ogImage, ogUrl].filter(Boolean).length;
@@ -904,23 +921,6 @@ export function buildExtendedReport({ rawHtml, url, headers, status, redirectCou
       impact: "low", effort: "easy", evidence: { "twitter:card": twitterCard || "Missing", "twitter:title": twitterTitle || "Fallback", "twitter:image": twitterImage || "Fallback" }
     }),
     makeCheck({
-      key: "html_lang", category: "social", name: "HTML Language Attribute",
-      status: htmlLang ? "good" : "warn", severity: htmlLang ? "pass" : "low",
-      summary: htmlLang ? `Document language set to "${htmlLang}".` : "Missing lang attribute on <html>.",
-      whyItMatters: "Screen readers rely on the lang attribute for accurate pronunciation and localization.",
-      howToFix: "Set lang=\"en\" (or the page's primary BCP-47 language tag) on <html>.",
-      codeSnippet: `<html lang="en">`,
-      impact: "low", effort: "easy", evidence: { lang: htmlLang || "Missing" }
-    }),
-    makeCheck({
-      key: "hreflang", category: "social", name: "Hreflang Annotations",
-      status: "good", severity: "pass",
-      summary: hreflangTags.length ? `${hreflangTags.length} hreflang alternate(s) declared.` : "No hreflang tags (only needed for multilingual sites).",
-      whyItMatters: "Helps search engines serve the matching language/region URL when multiple translations exist.",
-      howToFix: "Add reciprocal hreflang links only if this page has translated or regional versions.",
-      impact: "low", effort: "easy", evidence: { Count: String(hreflangTags.length) }
-    }),
-    makeCheck({
       key: "favicon", category: "social", name: "Favicon",
       status: faviconTag?.href ? "good" : "warn", severity: faviconTag?.href ? "pass" : "low",
       summary: faviconTag?.href ? `Favicon declared: ${faviconTag.href}` : "No favicon link tag found.",
@@ -938,9 +938,9 @@ export function buildExtendedReport({ rawHtml, url, headers, status, redirectCou
       impact: "low", effort: "easy", evidence: { Profiles: [...socialLinksFound].join(", ") || "None" }
     })
   ];
-  categories.push({ id: "social", label: "Social & Meta", checks: socialChecks });
+  categories.push({ id: "social", label: "Social & Sharing", description: "How your page appears in search snippets, social shares, browser tabs, and brand links.", checks: socialChecks });
 
-  // 6. Content
+  // 6. Content Quality
   const contentChecks = [
     makeCheck({
       key: "content_length", category: "content", name: "Content Length (Raw HTML)",
@@ -958,35 +958,9 @@ export function buildExtendedReport({ rawHtml, url, headers, status, redirectCou
       whyItMatters: "Well-paced paragraphs improve readability on both desktop and mobile screens.",
       howToFix: "Break copy into focused 2–4 sentence <p> blocks.",
       impact: "low", effort: "easy", evidence: { Paragraphs: String(paragraphCount) }
-    }),
-    makeCheck({
-      key: "html_size", category: "content", name: "HTML Document Size",
-      status: htmlBytes <= 200_000 ? "good" : htmlBytes <= 500_000 ? "warn" : "bad",
-      severity: htmlBytes <= 200_000 ? "pass" : htmlBytes <= 500_000 ? "low" : "medium",
-      summary: `Raw HTML size is ${(htmlBytes / 1024).toFixed(1)} KB.`,
-      whyItMatters: "Bloated HTML slows down parsing, TTFB, and mobile rendering.",
-      howToFix: "Move large inline scripts, styles, or SVG payloads into cacheable external assets.",
-      impact: "low", effort: "medium", evidence: { "HTML Bytes": `${htmlBytes} B` }
-    }),
-    makeCheck({
-      key: "robots_meta", category: "content", name: "Robots Meta Directive",
-      status: /(?:^|[,\s])noindex(?:$|[,\s])/i.test(robotsMeta) ? "warn" : "good",
-      severity: /(?:^|[,\s])noindex(?:$|[,\s])/i.test(robotsMeta) ? "high" : "pass",
-      summary: robotsMeta ? `meta robots: "${robotsMeta}".` : "Indexable (no restrictive meta robots tag).",
-      whyItMatters: "An accidental noindex tag removes the page from search results entirely.",
-      howToFix: "Confirm index/noindex intent for this page and remove noindex if it should rank.",
-      impact: "high", effort: "easy", evidence: { Content: robotsMeta || "Not specified (defaults to index, follow)" }
-    }),
-    makeCheck({
-      key: "mixed_content", category: "content", name: "Mixed Content",
-      status: mixedContent ? "bad" : "good", severity: mixedContent ? "high" : "pass",
-      summary: mixedContent ? "Insecure http:// subresource reference detected on an HTTPS page." : "No insecure http:// subresource references detected.",
-      whyItMatters: "Browsers block or warn on mixed HTTP resources loaded by HTTPS pages.",
-      howToFix: "Update asset URLs to HTTPS or protocol-relative/root-relative paths.",
-      impact: "high", effort: "easy", evidence: { "Mixed Content": mixedContent ? "Detected" : "None" }
     })
   ];
-  categories.push({ id: "content", label: "Content", checks: contentChecks });
+  categories.push({ id: "content", label: "Content Quality", description: "Readable body text, depth, and paragraph structure available in server HTML.", checks: contentChecks });
 
   // 7. Accessibility (HTML-level)
   const a11yChecks = [
@@ -1070,12 +1044,30 @@ export function buildExtendedReport({ rawHtml, url, headers, status, redirectCou
       howToFix: "Wrap main content in <main id=\"main-content\"> and place a skip link at the top of <body>.",
       codeSnippet: `<a class="skip-link" href="#main-content">Skip to main content</a>`,
       impact: "low", effort: "easy", evidence: { "<main>": hasMainLandmark ? "Yes" : "No", "Skip link": hasSkipLink ? "Yes" : "No" }
+    }),
+    makeCheck({
+      key: "html_lang", category: "accessibility", name: "HTML Language Attribute",
+      status: htmlLang ? "good" : "warn", severity: htmlLang ? "pass" : "low",
+      summary: htmlLang ? `Document language set to "${htmlLang}".` : "Missing lang attribute on <html>.",
+      whyItMatters: "Screen readers rely on the lang attribute for accurate pronunciation and localization.",
+      howToFix: "Set lang=\"en\" (or the page's primary BCP-47 language tag) on <html>.",
+      codeSnippet: `<html lang="en">`,
+      impact: "low", effort: "easy", evidence: { lang: htmlLang || "Missing" }
     })
   ];
-  categories.push({ id: "accessibility", label: "Accessibility", checks: a11yChecks });
+  categories.push({ id: "accessibility", label: "Accessibility", description: "HTML landmarks, labels, keyboard focus, language, and assistive-tech signals.", checks: a11yChecks });
 
-  // 8. Developer (static)
+  // 8. Code & Performance (static)
   const devChecks = [
+    makeCheck({
+      key: "html_size", category: "developer", name: "HTML Document Size",
+      status: htmlBytes <= 200_000 ? "good" : htmlBytes <= 500_000 ? "warn" : "bad",
+      severity: htmlBytes <= 200_000 ? "pass" : htmlBytes <= 500_000 ? "low" : "medium",
+      summary: `Raw HTML size is ${(htmlBytes / 1024).toFixed(1)} KB.`,
+      whyItMatters: "Bloated HTML slows down parsing, TTFB, and mobile rendering.",
+      howToFix: "Move large inline scripts, styles, or SVG payloads into cacheable external assets.",
+      impact: "low", effort: "medium", evidence: { "HTML Bytes": `${htmlBytes} B` }
+    }),
     makeCheck({
       key: "dev_charset", category: "developer", name: "Character Encoding (charset)",
       status: charsetMeta ? "good" : "warn", severity: charsetMeta ? "pass" : "low",
@@ -1151,10 +1143,18 @@ export function buildExtendedReport({ rawHtml, url, headers, status, redirectCou
       impact: "low", effort: "easy", evidence: { "Deprecated Tags": String(deprecatedTags), "document.write": hasDocumentWrite ? "Detected" : "No" }
     })
   ];
-  categories.push({ id: "developer", label: "Developer", checks: devChecks });
+  categories.push({ id: "developer", label: "Code & Performance", description: "HTML weight, script loading, resource hints, fonts, and clean markup practices.", checks: devChecks });
 
   // 9. Security & Email DNS
   const securityChecks = [
+    makeCheck({
+      key: "mixed_content", category: "security", name: "Mixed Content",
+      status: mixedContent ? "bad" : "good", severity: mixedContent ? "high" : "pass",
+      summary: mixedContent ? "Insecure http:// subresource reference detected on an HTTPS page." : "No insecure http:// subresource references detected.",
+      whyItMatters: "Browsers block or warn on mixed HTTP resources loaded by HTTPS pages.",
+      howToFix: "Update asset URLs to HTTPS or protocol-relative/root-relative paths.",
+      impact: "high", effort: "easy", evidence: { "Mixed Content": mixedContent ? "Detected" : "None" }
+    }),
     makeCheck({
       key: "sec_hsts", category: "security", name: "Strict-Transport-Security (HSTS)",
       status: hsts ? "good" : "warn", severity: hsts ? "pass" : "medium",
@@ -1307,7 +1307,7 @@ export function buildExtendedReport({ rawHtml, url, headers, status, redirectCou
       impact: "low", effort: "easy", evidence: { CAA: caaRecords === null ? "Unavailable" : caaRecords.join("; ") || "None" }
     })
   ];
-  categories.push({ id: "security", label: "Security", checks: securityChecks });
+  categories.push({ id: "security", label: "Security & DNS", description: "HTTPS safety, mixed content, HTTP security headers, cookies, and domain DNS records.", checks: securityChecks });
 
   // 10. Sitemaps (when supplied)
   const sitemapChecks = [];
@@ -1335,7 +1335,7 @@ export function buildExtendedReport({ rawHtml, url, headers, status, redirectCou
         impact: "low", effort: "easy", evidence: { Declared: hasSitemapDirective ? "Yes" : "No" }
       })
     );
-    categories.push({ id: "sitemaps", label: "Sitemaps", checks: sitemapChecks });
+    categories.push({ id: "sitemaps", label: "Sitemaps", description: "XML sitemap availability and declaration inside robots.txt.", checks: sitemapChecks });
   }
 
   // Category scores (transparent passed / measured ratio — never fabricated!)
@@ -1346,7 +1346,7 @@ export function buildExtendedReport({ rawHtml, url, headers, status, redirectCou
     const notMeasured = cat.checks.filter(c => c.status === "not_measured").length;
     const measured = passed + warnings + errors;
     const passRate = measured ? Math.round((passed / measured) * 100) : null;
-    return { id: cat.id, label: cat.label, passed, warnings, errors, notMeasured, total: cat.checks.length, measured, passRate, checks: cat.checks };
+    return { id: cat.id, label: cat.label, description: cat.description || "", passed, warnings, errors, notMeasured, total: cat.checks.length, measured, passRate, checks: cat.checks };
   });
 
   const allChecks = categories.flatMap(c => c.checks);

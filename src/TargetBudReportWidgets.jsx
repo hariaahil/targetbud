@@ -16,6 +16,30 @@ const SEVERITY_LABEL = {
   info: "Info"
 };
 
+const CATEGORY_LABELS = {
+  technical: "Technical & Indexing",
+  onpage: "On-Page SEO",
+  content: "Content Quality",
+  ai: "AI Search",
+  schema: "Structured Data",
+  social: "Social & Sharing",
+  accessibility: "Accessibility",
+  developer: "Code & Perf",
+  security: "Security & DNS",
+  sitemaps: "Sitemaps"
+};
+
+export function formatCategoryLabel(category) {
+  if (!category) return "";
+  const key = String(category).toLowerCase();
+  return CATEGORY_LABELS[key] || String(category).replace(/_/g, " ");
+}
+
+function formatSocialCardType(cardType) {
+  if (!cardType) return "Summary";
+  return String(cardType).replace(/_/g, " ").replace(/^\w/, ch => ch.toUpperCase());
+}
+
 const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 export function CopyButton({ text, label = "Copy", className = "tbe-copy-btn" }) {
@@ -113,26 +137,99 @@ export function RadialGauge({ value, label, sublabel, size = 108, stroke = 10 })
   );
 }
 
-export function KpiStrip({ kpis }) {
+export function KpiStrip({ kpis, title, subtitle }) {
   if (!kpis) return null;
   const items = [
-    { label: "Server response", value: kpis.timingMs != null ? `${(kpis.timingMs / 1000).toFixed(2)}s` : "—", hint: "Initial HTML fetch" },
-    { label: "HTML size", value: kpis.htmlBytes != null ? `${(kpis.htmlBytes / 1024).toFixed(1)} KB` : "—", hint: "Uncompressed HTML" },
-    { label: "Word count", value: kpis.wordCount != null ? String(kpis.wordCount) : "—", hint: kpis.readingTimeMin ? `~${kpis.readingTimeMin} min read` : "In server HTML" },
-    { label: "Images", value: kpis.imageCount != null ? String(kpis.imageCount) : "—", hint: "On page" },
-    { label: "Links", value: `${(kpis.internalLinks ?? 0) + (kpis.externalLinks ?? 0)}`, hint: `${kpis.internalLinks ?? 0} internal · ${kpis.externalLinks ?? 0} external` },
-    { label: "HTTP status", value: kpis.httpStatus != null ? String(kpis.httpStatus) : "—", hint: kpis.httpStatus >= 200 && kpis.httpStatus < 300 ? "OK" : "Needs review" }
+    { label: "Server response", value: kpis.timingMs != null ? `${(kpis.timingMs / 1000).toFixed(2)}s` : "—", hint: kpis.timingMs != null ? "HTML fetch" : "Not timed" },
+    { label: "HTML size", value: kpis.htmlBytes != null ? `${(kpis.htmlBytes / 1024).toFixed(1)} KB` : "—", hint: "Uncompressed" },
+    { label: "Word count", value: kpis.wordCount != null ? String(kpis.wordCount) : "—", hint: kpis.readingTimeMin ? `~${kpis.readingTimeMin} min read` : "In raw HTML" },
+    { label: "Images", value: kpis.imageCount != null ? String(kpis.imageCount) : "—", hint: "In raw HTML" },
+    { label: "Links", value: `${(kpis.internalLinks ?? 0) + (kpis.externalLinks ?? 0)}`, hint: `${kpis.internalLinks ?? 0} int · ${kpis.externalLinks ?? 0} ext` },
+    { label: "HTTP status", value: kpis.httpStatus != null ? String(kpis.httpStatus) : "—", hint: kpis.httpStatus >= 200 && kpis.httpStatus < 300 ? "OK" : "Review" }
   ];
   return (
-    <div className="tbe-kpi-strip" aria-label="Key page metrics">
-      {items.map(item => (
-        <article key={item.label} className="tbe-kpi-card">
-          <span>{item.label}</span>
-          <strong>{item.value}</strong>
-          <small>{item.hint}</small>
-        </article>
-      ))}
-    </div>
+    <section className="tbe-kpi-wrap" aria-label={title || "Key page metrics"}>
+      {(title || subtitle) && (
+        <div className="tbe-kpi-head">
+          {title && <h4>{title}</h4>}
+          {subtitle && <span>{subtitle}</span>}
+        </div>
+      )}
+      <div className="tbe-kpi-strip">
+        {items.map(item => (
+          <article key={item.label} className="tbe-kpi-card">
+            <span>{item.label}</span>
+            <strong>{item.value}</strong>
+            <small>{item.hint}</small>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function CategoryScorecardGrid({ categories = [], onSelect, title = "Results by category", subtitle = "Open any category to inspect checks, evidence, and copy-paste fixes." }) {
+  if (!categories.length) return null;
+  return (
+    <section className="tbe-scorecard-section" aria-label={title}>
+      <div className="tbe-scorecard-head">
+        <div>
+          <h3>{title}</h3>
+          {subtitle && <p>{subtitle}</p>}
+        </div>
+      </div>
+      <div className="tbe-scorecard-grid">
+        {categories.map(cat => {
+          const rate = cat.passRate;
+          const tone = cat.errors > 0 ? "is-err" : cat.warnings > 0 ? "is-warn" : "is-ok";
+          const barColor = rate == null ? "#d0d5dd" : rate >= 80 ? "#12b76a" : rate >= 55 ? "#f79009" : "#f04438";
+          return (
+            <button key={cat.id} type="button" className={`tbe-scorecard ${tone}`} onClick={() => onSelect?.("cat-" + cat.id)}>
+              <div className="tbe-scorecard-top">
+                <strong>{cat.label}</strong>
+                <span className={`tbe-nav-badge ${tone}`}>{cat.errors ? `${cat.errors} err` : cat.warnings ? `${cat.warnings} warn` : "Pass"}</span>
+              </div>
+              <div className="tbe-scorecard-meter">
+                <div className="tbe-scorecard-bar" aria-hidden="true">
+                  <i style={{ width: `${rate ?? 0}%`, background: barColor }} />
+                </div>
+                <b>{rate == null ? "—" : `${rate}%`}</b>
+              </div>
+              <small>{cat.passed}/{cat.measured} passed{cat.notMeasured ? ` · ${cat.notMeasured} n/a` : ""}</small>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export function ActionPlanPreview({ actionPlan = [], onOpenActionPlan }) {
+  if (!actionPlan.length) return null;
+  const top = actionPlan.slice(0, 3);
+  const quickWins = actionPlan.filter(i => i.quickWin).length;
+  return (
+    <section className="tbe-topfixes-strip" aria-label="Top priority fixes">
+      <div className="tbe-topfixes-head">
+        <div>
+          <h3>Top fixes to start with</h3>
+          <p>{plural(actionPlan.length, "action item")} total{quickWins ? ` · ${plural(quickWins, "quick win")}` : ""}</p>
+        </div>
+        <button type="button" className="tbe-toolbar-btn" onClick={onOpenActionPlan}>View all {actionPlan.length} →</button>
+      </div>
+      <div className="tbe-topfixes-list">
+        {top.map((item, idx) => (
+          <button key={item.key + idx} type="button" className={`tbe-topfix-row ${item.status === "bad" ? "is-err" : "is-warn"}`} onClick={onOpenActionPlan}>
+            <span className="tbe-topfix-num">{idx + 1}</span>
+            <span className="tbe-topfix-copy">
+              <strong>{item.title}</strong>
+              <small>{formatCategoryLabel(item.category)} · {item.impact} impact{item.quickWin ? " · Quick win" : ""}</small>
+            </span>
+            <span className="tbe-topfix-arrow" aria-hidden="true">→</span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -252,7 +349,7 @@ function triggerDownload(filename, content, mimeType) {
   setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
-export function ActionPlanPanel({ url, actionPlan = [], stack, onJumpCategory }) {
+export function ActionPlanPanel({ url, actionPlan = [], stack, onJumpCategory, scopeKicker = "FIX THESE FIRST", scopeNote = "" }) {
   const [filter, setFilter] = useState("all");
   const [showAll, setShowAll] = useState(false);
   const [savedMd, setSavedMd] = useState(false);
@@ -279,14 +376,15 @@ export function ActionPlanPanel({ url, actionPlan = [], stack, onJumpCategory })
     <section className="tbe-action-plan" aria-label="Prioritized action plan">
       <div className="tbe-section-bar">
         <div>
-          <span className="section-kicker">FIX THESE FIRST</span>
+          <span className="section-kicker">{scopeKicker}</span>
           <h3>{plural(actionPlan.length, "issue")} ranked by impact &amp; effort</h3>
           <p className="tbe-action-sub">
-            Start with <strong>{plural(quickWins.length, "quick win")}</strong>.
+            <span>Start with <strong>{plural(quickWins.length, "quick win")}</strong>.</span>
             {stack?.primaryHost && stack.primaryHost !== "Generic" && (
               <span className="tbe-stack-inline">Tailored for {stack.primaryHost}</span>
             )}
           </p>
+          {scopeNote && <p className="tbe-scope-note">{scopeNote}</p>}
         </div>
         <div className="tbe-export-row">
           <CopyButton text={markdownText} label="Copy checklist" className="tbe-toolbar-btn" />
@@ -326,7 +424,7 @@ export function ActionPlanPanel({ url, actionPlan = [], stack, onJumpCategory })
                 <h4>{item.title}</h4>
                 <p>{item.summary}</p>
                 <div className="tbe-meta-badges">
-                  <span className="tbe-badge">{item.category}</span>
+                  <span className="tbe-badge is-cat">{formatCategoryLabel(item.category)}</span>
                   <span className={`tbe-badge is-impact-${item.impact}`}>{item.impact} impact</span>
                   <span className="tbe-badge">{item.effort} fix</span>
                   {item.quickWin && <span className="tbe-badge is-quick">⚡ Quick win</span>}
@@ -365,7 +463,7 @@ export function ActionPlanPanel({ url, actionPlan = [], stack, onJumpCategory })
   );
 }
 
-export function AiReadinessPanel({ aiReadiness }) {
+export function AiReadinessPanel({ aiReadiness, scopeNote = "" }) {
   if (!aiReadiness) return null;
   return (
     <div className="tbe-ai-wrap">
@@ -375,6 +473,7 @@ export function AiReadinessPanel({ aiReadiness }) {
           <span className="section-kicker">AI SEARCH READINESS (GEO / AEO)</span>
           <h3>{aiReadiness.score >= 80 ? "Strong AI crawler visibility" : aiReadiness.score >= 55 ? "Partial AI visibility" : "Needs SSR & AI crawler improvements"}</h3>
           <p>{aiReadiness.spaShell ? `Raw server HTML contains only ${aiReadiness.rawWordCount} words (JS app shell detected). Many AI bots read initial HTML without executing JavaScript.` : `${aiReadiness.rawWordCount} words available directly in server HTML without requiring JavaScript execution.`}</p>
+          {scopeNote && <p className="tbe-scope-note">{scopeNote}</p>}
           <div className="tbe-engine-pills">
             {(aiReadiness.engines || []).map(engine => (
               <span key={engine.name} className={`tbe-engine-pill ${engine.ok ? "is-ok" : "is-blocked"}`}>
@@ -386,7 +485,7 @@ export function AiReadinessPanel({ aiReadiness }) {
       </div>
 
       {aiReadiness.bots?.length > 0 && (
-        <details className="tbe-panel-accordion" open>
+        <details className="tbe-panel-accordion">
           <summary>AI &amp; Search Bot robots.txt Matrix ({aiReadiness.bots.filter(b => b.allowed).length}/{aiReadiness.bots.length} allowed)</summary>
           <div className="tbe-table-scroll">
             <table className="tbe-data-table">
@@ -499,7 +598,7 @@ export function SerpSocialPreview({ serpPreview, socialPreview }) {
         <article className="tbe-preview-card">
           <div className="tbe-preview-head">
             <h4>Social Share Card Preview</h4>
-            <span className="tbe-badge">{socialPreview.cardType}</span>
+            <span className="tbe-badge">{formatSocialCardType(socialPreview.cardType)}</span>
           </div>
           <div className="tbe-social-box">
             {socialPreview.image ? (

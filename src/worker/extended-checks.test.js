@@ -80,3 +80,28 @@ test("extractTopKeywords and detectTechStack and buildLlmsTxtTemplate work clean
   assert.match(llms, /# TargetBud/);
   assert.match(llms, /https:\/\/targetbud\.com\//);
 });
+
+test("extended report places checks in the right user-facing categories with descriptions", () => {
+  const report = buildExtendedReport({
+    rawHtml: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="index,follow"><title>Guide</title></head><body><main><h1>Guide</h1><p>Useful guide content repeated for checks.</p></main></body></html>`,
+    url: "https://example.com/",
+    headers: new Headers({ "content-type": "text/html; charset=utf-8" }),
+    status: 200,
+    timingMs: 120,
+    probes: {}
+  });
+  const byId = Object.fromEntries(report.categories.map(cat => [cat.id, cat]));
+  const keys = id => byId[id].checks.map(check => check.key);
+  assert.ok(keys("technical").includes("robots_meta"));
+  assert.ok(keys("technical").includes("hreflang"));
+  assert.ok(keys("accessibility").includes("html_lang"));
+  assert.ok(keys("developer").includes("html_size"));
+  assert.ok(keys("security").includes("mixed_content"));
+  assert.ok(!keys("content").includes("robots_meta"));
+  assert.ok(!keys("content").includes("mixed_content"));
+  assert.ok(!keys("content").includes("html_size"));
+  assert.ok(!keys("social").includes("html_lang"));
+  assert.ok(!keys("social").includes("hreflang"));
+  assert.ok(report.categories.every(cat => cat.description && cat.description.length > 10));
+});
+
