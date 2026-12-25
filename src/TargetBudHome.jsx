@@ -179,7 +179,7 @@ function Home() {
       <div className="tb-stage-section-heading">
         <span className="section-kicker">WHAT THE SEO CHECKER REVIEWS</span>
         <h2>Check the SEO foundations behind your website.</h2>
-        <p>TargetBud checks the SEO basics on a page. When you check your website, it also looks at how pages connect and checks for technical problems across the site.</p>
+        <p>TargetBud checks SEO basics on every analyzed page and shows how pages connect, alongside technical issues found across your site.</p>
       </div>
       <div className="tb-stage-check-grid">{checks.map(([name, description]) => <article key={name}>
         <span aria-hidden="true">✓</span><div><h3>{name}</h3><p>{description}</p></div>
