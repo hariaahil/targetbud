@@ -36,11 +36,11 @@ test("SERP defaults to the TargetBud self-hosted SERP gateway",async()=>{
 });
 
 test("SERP never contacts paid providers even if legacy opt-in is submitted",async()=>{
- await withEnv({SEARXNG_BASE_URL:null,SEARXNG_API_KEY:null,SERPAPI_API_KEY:"paid-test",BRIGHTDATA_API_KEY:"paid-test",BRIGHTDATA_SERP_ZONE:"paid-zone"},async()=>{
-  let calls=0;globalThis.fetch=async()=>{calls++;throw new Error("unexpected provider call")};
+ await withEnv({INSIGHTS_SEARXNG_BASE_URL:null,SEARXNG_BASE_URL:null,SEARXNG_API_KEY:null,SERPAPI_API_KEY:"paid-test",BRIGHTDATA_API_KEY:"paid-test",BRIGHTDATA_SERP_ZONE:"paid-zone"},async()=>{
+  const calls=[];globalThis.fetch=async(input)=>{calls.push(String(input));throw new Error("gateway unavailable")};
   const {default:handler}=await import("./serp.js?never-paid="+Date.now());
   const result=await invoke(handler,{query:"example keyword",targetDomain:"example.com",allowPaidProvider:true});
-  assert.equal(result.status,503);assert.equal(calls,0);assert.match(result.body.error,/Free search is not configured/);
+  assert.equal(result.status,503);assert.equal(calls.length,1);assert.equal(new URL(calls[0]).origin,"https://api.targetbud.com");
   assert.match(result.body.setup,/No paid search provider/);
  });
 });
