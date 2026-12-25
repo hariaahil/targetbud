@@ -8,7 +8,7 @@ function host(v){try{return new URL(v.includes("://")?v:"https://"+v).hostname.r
 async function recordRank(item){
 const base=process.env.INSIGHTS_SEARXNG_BASE_URL||"https://api.targetbud.com/serp";
 if(!base)return{error:"Free SearXNG search is not configured; scheduled ranking checks are paused."};
-const u=new URL(base);u.pathname=u.pathname.replace(/\\/+$/, "")+"/search";
+const u=new URL(base);u.pathname=u.pathname.replace(/\/+$/, "")+"/search";
 u.searchParams.set("q",item.keyword);
 u.searchParams.set("format","json");
 u.searchParams.set("language",(item.language||"en")+"-"+String(item.country||"in").toUpperCase());
