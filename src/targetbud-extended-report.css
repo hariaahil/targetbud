@@ -983,11 +983,16 @@
   transform: translateY(-1px);
   outline: none;
 }
-.tb-report-shell.tb-site-report-shell .tb-site-audit-overview > * span {
+.tb-report-shell.tb-site-report-shell .tb-site-audit-overview > * > span {
   display: block;
   font-size: 12px;
   font-weight: 600;
   color: #475467;
+}
+.tb-report-shell.tb-site-report-shell .tb-site-audit-overview > * small span {
+  display: inline;
+  font-size: inherit;
+  color: inherit;
 }
 .tb-report-shell.tb-site-report-shell .tb-site-audit-overview > * strong {
   display: block;
@@ -1301,19 +1306,22 @@
   .tb-report-shell.tb-site-report-shell > .tb-report-nav.tb-report-nav-grouped {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    gap: 5px;
+    padding: 6px;
     overflow: visible;
   }
   .tb-report-nav-group { display: contents; }
   .tb-report-shell.tb-site-report-shell > .tb-report-nav button {
     width: 100%;
-    padding: 7px 6px;
-    flex-direction: column;
-    gap: 3px;
+    min-height: 34px;
+    padding: 5px 6px;
+    flex-direction: row;
+    gap: 4px;
     justify-content: center;
     text-align: center;
     white-space: normal;
     font-size: 11px;
+    line-height: 1.2;
   }
   .tb-report-shell.tb-site-report-shell .tb-site-audit-overview,
   .tbe-kpi-strip,
