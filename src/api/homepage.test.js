@@ -45,7 +45,7 @@ test("homepage exposes only the requested primary navigation", () => {
 });
 
 test("homepage always starts a website crawl with one shared URL input", () => {
-  assert.doesNotMatch(home, /name="audit-mode" value="single"|Check one page|auditMode|setAuditMode/);
+  assert.doesNotMatch(home, /name="audit-mode" value="single"|Check one page|single-page|Direct URL Analysis|mode=single|auditMode|setAuditMode/i);
   assert.match(home, /name="audit-mode" value="sitemap"/);
   assert.match(home, /Check my website/);
   assert.match(home, /checked readOnly/);
