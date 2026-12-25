@@ -1337,11 +1337,159 @@
   }
   .tb-link-tools { grid-template-columns: 1fr !important; }
   .tbe-nav-badge { font-size: 10px; }
+
+  /* Mobile report layout fixes: prevent nested padding squeeze, stack score ring, bring results above fold */
+  .tb-report-shell.tb-site-report-shell {
+    width: calc(100% - 16px);
+    margin: 10px auto 40px;
+    row-gap: 10px;
+  }
+  .tb-report-shell.tb-site-report-shell > .tb-report-topline {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .tb-report-shell.tb-site-report-shell > .tb-report-topline h1 {
+    font-size: 22px;
+    letter-spacing: -0.6px;
+  }
+  .tb-report-shell.tb-site-report-shell > .tb-report-nav button {
+    min-height: 36px;
+    padding: 5px 4px;
+    font-size: 10.5px;
+  }
+  .tb-report-shell.tb-site-report-shell > .tb-site-audit-results {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .tb-report-shell.tb-site-report-shell .tbe-panel-card,
+  .tb-report-shell.tb-site-report-shell .tb-site-audit-issues,
+  .tb-report-shell.tb-site-report-shell .tb-site-audit-pages,
+  .tb-report-shell.tb-site-report-shell .tb-site-health-panel {
+    padding: 14px;
+  }
+  .tb-report-shell .tb-report-overview {
+    grid-template-columns: 1fr;
+  }
+  .tb-report-shell .tb-report-score-card {
+    display: grid;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    padding: 16px 14px;
+    gap: 12px;
+  }
+  .tb-report-shell .tb-report-score-card p {
+    max-width: none;
+  }
+  .tb-report-shell .tb-report-stat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .tb-report-shell .tb-report-stat {
+    min-height: 0;
+    padding: 11px 8px;
+    text-align: center;
+  }
+  .tb-report-shell .tb-report-stat strong {
+    font-size: 24px;
+  }
 }
+
+/* Business summary banner & developer handoff */
+.tbe-biz-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 18px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid #c7d7fe;
+  background: #f0f5ff;
+}
+.tbe-biz-banner.is-err {
+  border-color: #fecdca;
+  background: #fef3f2;
+}
+.tbe-biz-banner.is-warn {
+  border-color: #fedf89;
+  background: #fffaeb;
+}
+.tbe-biz-banner.is-ok {
+  border-color: #abefc6;
+  background: #ecfdf3;
+}
+.tbe-biz-banner-copy {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.tbe-biz-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  background: #10294B;
+  color: #fff;
+}
+.tbe-biz-banner.is-err .tbe-biz-badge { background: #b42318; }
+.tbe-biz-banner.is-warn .tbe-biz-badge { background: #b54708; }
+.tbe-biz-banner.is-ok .tbe-biz-badge { background: #027a48; }
+.tbe-biz-banner-copy h3 {
+  margin: 8px 0 4px;
+  font-size: 16px;
+  line-height: 1.35;
+  color: #101828;
+}
+.tbe-biz-banner-copy p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #344054;
+}
+.tbe-biz-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.tbe-toolbar-btn.is-primary-soft {
+  background: #10294B;
+  border-color: #10294B;
+  color: #fff;
+}
+.tbe-toolbar-btn.is-primary-soft:hover {
+  background: #0b1f3a;
+  color: #fff;
+}
+
+/* Plain-English issue guidance in site-wide Issues tab */
+.tb-issue-guidance {
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border-left: 3px solid #315bd6;
+  display: grid;
+  gap: 5px;
+}
+.tb-issue-guidance p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #344054;
+}
+.tb-issue-guidance b {
+  color: #10294B;
+}
+
 @media print {
   .tb-report-shell.tb-site-report-shell { display: block; width: 100%; }
   .tb-report-shell.tb-site-report-shell > .tb-report-nav { display: none !important; }
   .tb-report-shell.tb-site-report-shell > .tb-site-audit-results { border: 0; padding: 0; background: #fff; box-shadow: none; }
+  .tbe-biz-banner-actions { display: none !important; }
 }
+
 
 

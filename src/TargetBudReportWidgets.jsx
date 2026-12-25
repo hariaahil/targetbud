@@ -137,15 +137,48 @@ export function RadialGauge({ value, label, sublabel, size = 108, stroke = 10 })
   );
 }
 
+export function BusinessSummaryBanner({ summaryData, developerBrief, onOpenActionPlan, actionPlanLabel = "View Action Plan →" }) {
+  if (!summaryData) return null;
+  return (
+    <section className={`tbe-biz-banner ${summaryData.tone || "is-info"}`} aria-label="Business summary and next steps">
+      <div className="tbe-biz-banner-copy">
+        <span className="tbe-biz-badge">{summaryData.badge}</span>
+        <h3>{summaryData.headline}</h3>
+        <p>{summaryData.text}</p>
+      </div>
+      <div className="tbe-biz-banner-actions">
+        {developerBrief && <CopyButton text={developerBrief} label="Copy summary for developer" className="tbe-toolbar-btn is-primary-soft" />}
+        {onOpenActionPlan && (
+          <button type="button" className="tbe-toolbar-btn" onClick={onOpenActionPlan}>
+            {actionPlanLabel}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function KpiStrip({ kpis, title, subtitle }) {
   if (!kpis) return null;
+  const speedHint = kpis.timingMs == null
+    ? "Not timed"
+    : kpis.timingMs < 500
+      ? "Fast response"
+      : kpis.timingMs < 1500
+        ? "Moderate response"
+        : "Slow — check hosting";
+  const wordHint = kpis.wordCount === 0
+    ? "0 in initial HTML (JS-rendered)"
+    : kpis.readingTimeMin
+      ? `~${kpis.readingTimeMin} min read`
+      : "In initial HTML";
   const items = [
-    { label: "Server response", value: kpis.timingMs != null ? `${(kpis.timingMs / 1000).toFixed(2)}s` : "—", hint: kpis.timingMs != null ? "HTML fetch" : "Not timed" },
-    { label: "HTML size", value: kpis.htmlBytes != null ? `${(kpis.htmlBytes / 1024).toFixed(1)} KB` : "—", hint: "Uncompressed" },
-    { label: "Word count", value: kpis.wordCount != null ? String(kpis.wordCount) : "—", hint: kpis.readingTimeMin ? `~${kpis.readingTimeMin} min read` : "In raw HTML" },
-    { label: "Images", value: kpis.imageCount != null ? String(kpis.imageCount) : "—", hint: "In raw HTML" },
-    { label: "Links", value: `${(kpis.internalLinks ?? 0) + (kpis.externalLinks ?? 0)}`, hint: `${kpis.internalLinks ?? 0} int · ${kpis.externalLinks ?? 0} ext` },
-    { label: "HTTP status", value: kpis.httpStatus != null ? String(kpis.httpStatus) : "—", hint: kpis.httpStatus >= 200 && kpis.httpStatus < 300 ? "OK" : "Review" }
+    { label: "Server response", value: kpis.timingMs != null ? `${(kpis.timingMs / 1000).toFixed(2)}s` : "—", hint: speedHint },
+    { label: "HTML size", value: kpis.htmlBytes != null ? `${(kpis.htmlBytes / 1024).toFixed(1)} KB` : "—", hint: "Page code size" },
+    { label: "Word count", value: kpis.wordCount != null ? String(kpis.wordCount) : "—", hint: wordHint },
+    { label: "Images", value: kpis.imageCount != null ? String(kpis.imageCount) : "—", hint: "In initial HTML" },
+    { label: "Links", value: `${(kpis.internalLinks ?? 0) + (kpis.externalLinks ?? 0)}`, hint: `${kpis.internalLinks ?? 0} internal · ${kpis.externalLinks ?? 0} external` },
+    { label: "HTTP status", value: kpis.httpStatus != null ? String(kpis.httpStatus) : "—", hint: kpis.httpStatus >= 200 && kpis.httpStatus < 300 ? "Page loads OK" : "Needs attention" }
   ];
   return (
     <section className="tbe-kpi-wrap" aria-label={title || "Key page metrics"}>
