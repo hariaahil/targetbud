@@ -75,7 +75,7 @@ Before declaring Phase 1 complete:
 
 - [x] Read these instructions and inspect the current implementation and Phase 1 acceptance requirements.
 - [x] Verify the shared website URL input and Search navigation; the public homepage now exposes only Website Crawl.
-- [x] Verify single-page analysis and website crawl end-to-end, including report direct-load and refresh.
+- [x] Verify the public website crawl end-to-end, including report direct-load and refresh; verify the shared page analyzer runs internally for each fetched page.
 - [x] Verify robots.txt/sitemap discovery, nested indexes, same-origin links, orphan candidates, redirects, blocked URLs, broken links, duplicates and accurate counts.
 - [x] Verify rate limiting, public-only URL validation, SSRF/redirect protections, timeouts, response-size/page/document/concurrency limits and cancellation.
 - [x] Verify loading, error, empty, blocked, skipped and completed states; page search/filter/sort; CSV export and print-to-PDF.
