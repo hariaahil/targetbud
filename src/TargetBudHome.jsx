@@ -207,8 +207,8 @@ function Home() {
         <p>No software to install and no account to create. Start with a public URL and review the findings in your browser.</p>
       </div>
       <div className="tb-stage-steps">
-        <article><b>01</b><h3>Choose what to check</h3><p>Run a check on one page or choose Check my website to review pages across your site.</p></article>
-        <article><b>02</b><h3>Let TargetBud analyze</h3><p>TargetBud checks the page or finds pages on your site using links and your sitemap.</p></article>
+        <article><b>01</b><h3>Enter your website URL</h3><p>Submit your public website address to start a crawl across your site.</p></article>
+        <article><b>02</b><h3>Let TargetBud crawl</h3><p>TargetBud discovers pages using internal links and your sitemap, then analyzes each discovered page.</p></article>
         <article><b>03</b><h3>Review and prioritize</h3><p>Explore findings, evidence and affected pages. Export website crawl findings to CSV or save the report as PDF.</p></article>
       </div>
     </section>
