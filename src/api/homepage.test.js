@@ -44,19 +44,24 @@ test("homepage exposes only the requested primary navigation", () => {
   assert.doesNotMatch(component, /Open SiteForge|Browser MCP|Keyword Research|Backlink Explorer|Rank Tracking|Coming soon/);
 });
 
-test("homepage offers two crawl modes and one shared search input, without rendering audit results", () => {
-  assert.match(home, /name="audit-mode" value="single"/);
+test("homepage always starts a website crawl with one shared URL input", () => {
+  assert.doesNotMatch(home, /name="audit-mode" value="single"|Check one page|auditMode|setAuditMode/);
   assert.match(home, /name="audit-mode" value="sitemap"/);
-  assert.match(home, /Check one page/);
   assert.match(home, /Check my website/);
+  assert.match(home, /checked readOnly/);
+  assert.match(home, /Enter your website URL/);
+  assert.match(home, /placeholder="https:\/\/example\.com"/);
+  assert.match(home, /mode=sitemap/);
   assert.match(home, /onSubmit={handleSearch}/);
   assert.match(home, /window\.location\.assign\(reportUrl\)/);
   assert.doesNotMatch(home, /window\.open\(/);
   assert.doesNotMatch(home, /FULL WEBSITE SEO AUDIT|SITE-WIDE FINDINGS|PAGE-BY-PAGE RESULTS|PAGE CHECK SCORE|DETAILED FINDINGS|fetch\("\/api\//);
   assert.match(home, /tb-stage-hero-art/);
   assert.match(home, /Illustration of report sections · Not live audit data/);
-  assert.match(report, /fetch\(endpoint/);
-  assert.match(report, /mode === "sitemap" \? "\/api\/site-crawl" : "\/api\/analyze"/);
+  assert.match(report, /const mode = "sitemap"/);
+  assert.match(report, /const endpoint = "\/api\/site-crawl"/);
+  assert.match(report, /const body = \{ domain: normalizedUrl, extendedProbes: true \}/);
+  assert.doesNotMatch(report, /\/api\/analyze|Page SEO Audit Report|PAGE CHECK SCORE|mode=single/);
 });
 
 test("footer retains compact legal and contact navigation", () => {
@@ -77,10 +82,11 @@ test("homepage includes responsive and reduced-motion styling", async () => {
   assert.match(css, /\.header \.menu\{display:inline-flex/);
 });
 
-test("report page renders detailed single-page audit findings", () => {
-  assert.match(report, /SEO audit report/);
-  assert.match(report, /DETAILED FINDINGS/);
-  assert.match(report, /PAGE CHECK SCORE/);
+test("report page is website-crawl only, including legacy report URLs", () => {
+  assert.match(report, /Website SEO Audit Report/);
+  assert.match(report, /Discovering robots\.txt, sitemaps & homepage/);
+  assert.match(report, /\/api\/site-crawl/);
+  assert.doesNotMatch(report, /\/api\/analyze|Page SEO Audit Report|PAGE CHECK SCORE|singleSection|mode=single/);
   assert.match(report, /new URLSearchParams\(window\.location\.search\)/);
   assert.match(report, /target\.protocol/);
 });
