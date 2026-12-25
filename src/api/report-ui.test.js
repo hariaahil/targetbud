@@ -6,8 +6,9 @@ test("audit reports provide section navigation and actionable page exploration",
   const source = await readFile(new URL("../TargetBudHome.jsx", import.meta.url), "utf8");
   const report = source.slice(source.indexOf("function ReportPage()"), source.indexOf("const legal = {"));
   assert.match(report, /ReportNavigation/);
-  assert.match(report, /\["overview", "Overview"\]/);
-  assert.match(report, /\["findings", "Findings"\]/);
+  assert.match(report, /const siteNavGroups = \[/);
+  assert.match(report, /id: "overview", label: "Overview"/);
+  assert.match(report, /id: "pages", label: "Pages"/);
   assert.match(report, /pageQuery/);
   assert.match(report, /pageFilter/);
   assert.match(report, /prioritizedIssues/);
@@ -65,10 +66,11 @@ test("website report discloses link extraction and graph/sample caps", async () 
 });
 
 
-test("report route sets a descriptive browser title for each audit mode", async () => {
+test("report route always uses the website-crawl browser title", async () => {
   const source = await readFile(new URL("../TargetBudHome.jsx", import.meta.url), "utf8");
   const report = source.slice(source.indexOf("function ReportPage()"), source.indexOf("const legal = {"));
-  assert.ok(report.includes('const reportTitle = mode === "sitemap" ? "Website SEO Audit Report" : "Page SEO Audit Report";'));
+  assert.ok(report.includes('const reportTitle = "Website SEO Audit Report";'));
+  assert.doesNotMatch(report, /Page SEO Audit Report|singleSection|PAGE CHECK SCORE|\/api\/analyze/);
   assert.ok(report.includes('document.title = `${reportTitle} | TargetBud`;'));
 });
 
