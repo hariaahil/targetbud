@@ -6,6 +6,8 @@ test("audit reports provide section navigation and actionable page exploration",
   const source = await readFile(new URL("../TargetBudHome.jsx", import.meta.url), "utf8");
   const report = source.slice(source.indexOf("function ReportPage()"), source.indexOf("const legal = {"));
   assert.match(source, /import \{ getIssueGuidance, buildBusinessSummary, buildDeveloperBrief \} from "\.\/report-guidance\.js"/);
+  assert.match(source, /function BusinessSummaryBanner/);
+  assert.match(report, /<BusinessSummaryBanner/);
   assert.match(report, /ReportNavigation/);
   assert.match(report, /const siteNavGroups = \[/);
   assert.match(report, /id: "overview", label: "Overview"/);
