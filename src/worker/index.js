@@ -163,9 +163,16 @@ function isSiteForgeHostname(hostname) {
   return SITEFORGE_HOSTS.has(hostname);
 }
 
+// Cloudflare Workers Builds preview URLs use an eight-character build hash
+// followed by this exact Worker hostname. Keep the match narrow: do not allow
+// arbitrary workers.dev hosts or expose the marketing app on preview URLs.
+function isInsightsPreviewHostname(hostname) {
+  return /^[a-f0-9]{8}-targetbud1\\.thari6262\\.workers\\.dev$/.test(hostname);
+}
+
 function isAllowedHost(hostname, env = {}) {
   return hostname === MAIN_HOST || hostname === "www.targetbud.com" ||
-    SEO_HOSTS.has(hostname) || isSiteForgeHostname(hostname) ||
+    SEO_HOSTS.has(hostname) || isInsightsPreviewHostname(hostname) || isSiteForgeHostname(hostname) ||
     hostname === WORKERS_DEV_HOST ||
     hostname === "feat-premium-report-experience-targetbud1.thari6262.workers.dev" ||
     hostname === "seo-homepage-search-intent-refresh-2026-12-targetbud1.thari6262.workers.dev";
@@ -292,7 +299,7 @@ export default {
     // Cloudflare Static Assets applies clean-URL redirects for HTML files.
     // Never rewrite "/" to "/index.html" or "/seo-analyzer" to
     // "/seo-analyzer.html", or the redirect returns to the same path forever.
-    const isSeoHost = hostname === "insights.targetbud.com";
+    const isSeoHost = SEO_HOSTS.has(hostname) || isInsightsPreviewHostname(hostname);
     const isMainSiteHost = hostname === MAIN_HOST || hostname === "www.targetbud.com";
     const assetUrl = new URL(request.url);
     const isUnknownMainRoute = isDocumentNavigation(request) && isMainSiteHost &&
