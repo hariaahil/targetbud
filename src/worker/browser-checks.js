@@ -339,7 +339,9 @@ async function callSnapshot(env, targetUrl) {
     screenshotOptions: { type: "jpeg", quality: 72 }
   });
   if (response?.ok === false || Number(response?.status) >= 400) {
-    throw new Error("Snapshot request unsuccessful.");
+    const err = new Error("Snapshot request unsuccessful.");
+    err.status = Number(response?.status) || 500;
+    throw err;
   }
   const browserMsUsed = Number(response?.headers?.get?.("X-Browser-Ms-Used") || 0) || null;
   let payload = response;
@@ -384,6 +386,9 @@ async function callScreenshot(env, targetUrl, viewport) {
       gotoOptions: { waitUntil: "networkidle2", timeout: 9_000 },
       screenshotOptions: { type: "jpeg", quality: 70 }
     });
+    if (Number(snapResponse?.status) === 429) {
+      return { dataUrl: null, omitted: false, rateLimited: true, browserMsUsed: null };
+    }
     if (snapResponse?.ok !== false && Number(snapResponse?.status || 200) < 400) {
       const browserMsUsed = Number(snapResponse?.headers?.get?.("X-Browser-Ms-Used") || 0) || null;
       let payload = snapResponse;
@@ -403,6 +408,9 @@ async function callScreenshot(env, targetUrl, viewport) {
     viewport,
     gotoOptions: { waitUntil: "networkidle2", timeout: 9_000 }
   });
+  if (Number(response?.status) === 429) {
+    return { dataUrl: null, omitted: false, rateLimited: true, browserMsUsed: null };
+  }
   if (response?.ok === false || Number(response?.status) >= 400) {
     return { dataUrl: null, omitted: false, browserMsUsed: null };
   }
@@ -415,7 +423,8 @@ export async function runBrowserCheck({
   url,
   env,
   signal,
-  includeMobile = true,
+  viewportMode = "desktop",
+  includeMobile = false,
   includeScreenshots = true,
   rawHtmlOverride = null,
   rawUrlOverride = null
@@ -434,6 +443,49 @@ export async function runBrowserCheck({
   }
 
   const startedAt = Date.now();
+
+  // Dedicated mobile capture uses a single Quick Action call to stay within Free plan rate limits.
+  if (viewportMode === "mobile") {
+    try {
+      const mob = await callScreenshot(env, validated.toString(), MOBILE_VIEWPORT);
+      if (mob.rateLimited) {
+        return {
+          available: false,
+          status: "cooldown",
+          url: validated.toString(),
+          durationMs: Date.now() - startedAt,
+          reason: "The headless browser is cooling down (1 request every 10 seconds). Please try again in a moment."
+        };
+      }
+      return {
+        available: Boolean(mob.dataUrl),
+        status: mob.dataUrl ? "measured" : "not_measured",
+        viewport: "mobile",
+        url: validated.toString(),
+        durationMs: Date.now() - startedAt,
+        browserMsUsed: mob.browserMsUsed || null,
+        screenshots: {
+          mobile: mob.dataUrl,
+          mobileOmitted: Boolean(mob.omitted)
+        },
+        reason: mob.dataUrl
+          ? null
+          : mob.omitted
+            ? "Screenshot exceeded the inline size limit and was omitted."
+            : "The mobile screenshot could not be captured for this page right now."
+      };
+    } catch {
+      return {
+        available: false,
+        status: "not_measured",
+        viewport: "mobile",
+        url: validated.toString(),
+        durationMs: Date.now() - startedAt,
+        reason: "The mobile screenshot could not be captured for this page right now."
+      };
+    }
+  }
+
   let rawHtml = rawHtmlOverride;
   let finalUrl = rawUrlOverride || validated.toString();
 
@@ -455,7 +507,16 @@ export async function runBrowserCheck({
     renderedHtml = snap.html;
     if (includeScreenshots) desktopScreenshot = snap.screenshot;
     if (snap.browserMsUsed) browserMsUsed += snap.browserMsUsed;
-  } catch {
+  } catch (snapError) {
+    if (snapError?.status === 429) {
+      return {
+        available: false,
+        status: "cooldown",
+        url: safeFinalUrl,
+        durationMs: Date.now() - startedAt,
+        reason: "The headless browser is cooling down (1 request every 10 seconds). Please try again in a moment."
+      };
+    }
     // Fallback to separate content + screenshot calls if snapshot isn't supported.
     try {
       const content = await callContent(env, safeFinalUrl);

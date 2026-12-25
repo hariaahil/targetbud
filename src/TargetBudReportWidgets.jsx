@@ -661,6 +661,8 @@ export function LiveRenderPanel({ targetUrl }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [viewport, setViewport] = useState("desktop");
+  const [mobileState, setMobileState] = useState("idle"); // idle | loading | done | cooldown | error
+  const [mobileMessage, setMobileMessage] = useState("");
   const controllerRef = React.useRef(null);
 
   const runCheck = async () => {
@@ -669,11 +671,14 @@ export function LiveRenderPanel({ targetUrl }) {
     controllerRef.current = controller;
     setStatus("loading");
     setError("");
+    setMobileState("idle");
+    setMobileMessage("");
+    setViewport("desktop");
     try {
       const response = await fetch("/api/browser-check", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url: targetUrl, includeMobile: true, includeScreenshots: true }),
+        body: JSON.stringify({ url: targetUrl, viewport: "desktop", includeScreenshots: true }),
         signal: controller.signal
       });
       const payload = await response.json().catch(() => ({}));
@@ -692,12 +697,61 @@ export function LiveRenderPanel({ targetUrl }) {
     }
   };
 
+  const captureMobile = async () => {
+    if (mobileState === "loading") return;
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    setMobileState("loading");
+    setMobileMessage("");
+    try {
+      const response = await fetch("/api/browser-check", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url: targetUrl, viewport: "mobile", includeScreenshots: true }),
+        signal: controller.signal
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "Mobile screenshot could not be captured.");
+      if (payload.screenshots?.mobile) {
+        setData(prev => prev ? {
+          ...prev,
+          screenshots: {
+            ...prev.screenshots,
+            mobile: payload.screenshots.mobile,
+            mobileOmitted: Boolean(payload.screenshots.mobileOmitted)
+          }
+        } : payload);
+        setMobileState("done");
+      } else {
+        setMobileState(payload.status === "cooldown" ? "cooldown" : "error");
+        setMobileMessage(payload.reason || "No mobile screenshot was returned for this page.");
+      }
+    } catch (err) {
+      if (err.name === "AbortError") {
+        setMobileState("idle");
+        return;
+      }
+      setMobileState("error");
+      setMobileMessage(err.message || "Mobile screenshot could not be captured.");
+    } finally {
+      if (controllerRef.current === controller) controllerRef.current = null;
+    }
+  };
+
+  const selectViewport = next => {
+    setViewport(next);
+    if (next === "mobile" && data?.available && !data.screenshots?.mobile && !data.screenshots?.mobileOmitted && mobileState === "idle") {
+      captureMobile();
+    }
+  };
+
   React.useEffect(() => () => controllerRef.current?.abort(), []);
 
   const badge = !data
     ? { cls: "is-info", label: "On demand" }
     : !data.available
-      ? { cls: "is-info", label: "Not measured" }
+      ? { cls: "is-info", label: data.status === "cooldown" ? "Cooling down" : "Not measured" }
       : data.hydrationGap
         ? { cls: "is-err", label: "JS hydration gap" }
         : data.hasDifferences
@@ -716,7 +770,7 @@ export function LiveRenderPanel({ targetUrl }) {
         <div>
           <span className="section-kicker">LIVE BROWSER CHECK</span>
           <h3>Rendered preview &amp; JavaScript diff</h3>
-          <p>Run a headless browser capture to see desktop and mobile screenshots alongside any SEO tags added or changed by JavaScript.</p>
+          <p>Capture desktop and mobile screenshots in a real browser and see whether JavaScript adds or changes key SEO tags.</p>
         </div>
         <div className="tbe-render-actions">
           <span className={`tbe-cat-pill ${badge.cls}`}>{badge.label}</span>
@@ -735,7 +789,7 @@ export function LiveRenderPanel({ targetUrl }) {
           <span className="tb-report-spinner" aria-hidden="true" />
           <div>
             <strong>Rendering page in a real browser…</strong>
-            <p>Capturing desktop (1280×800) and mobile (390×844) views and comparing DOM metadata. This usually takes 5–12 seconds.</p>
+            <p>Capturing the desktop (1280×800) view and comparing DOM metadata. This usually takes 2–6 seconds.</p>
           </div>
         </div>
       )}
@@ -750,13 +804,13 @@ export function LiveRenderPanel({ targetUrl }) {
       {status === "idle" && !data && (
         <div className="tbe-render-empty">
           <strong>On-demand headless browser inspection</strong>
-          <p>Click <b>Capture live preview</b> to compare initial server HTML against the JavaScript-rendered DOM and preview how the page looks on desktop and mobile.</p>
+          <p>Click <b>Capture live preview</b> to compare initial server HTML against the JavaScript-rendered DOM and inspect real desktop and mobile screenshots.</p>
         </div>
       )}
 
       {data && !data.available && status === "done" && (
         <div className="tbe-render-note" role="status">
-          <strong>Live render not measured</strong>
+          <strong>{data.status === "cooldown" ? "Headless browser cooling down" : "Live render not measured"}</strong>
           <p>{data.reason || "This page could not be rendered right now."}</p>
         </div>
       )}
@@ -769,28 +823,40 @@ export function LiveRenderPanel({ targetUrl }) {
             {data.durationMs != null && <small>Captured in {(data.durationMs / 1000).toFixed(1)}s</small>}
           </div>
 
-          {(data.screenshots?.desktop || data.screenshots?.mobile || activeOmitted) && (
-            <div className="tbe-preview-card tbe-shot-card">
-              <div className="tbe-preview-head">
-                <h4>Visual screenshot</h4>
-                <div className="tbe-mini-toggle" role="group" aria-label="Screenshot viewport">
-                  <button type="button" className={viewport === "desktop" ? "is-active" : ""} onClick={() => setViewport("desktop")}>Desktop · 1280px</button>
-                  <button type="button" className={viewport === "mobile" ? "is-active" : ""} onClick={() => setViewport("mobile")}>Mobile · 390px</button>
+          <div className="tbe-preview-card tbe-shot-card">
+            <div className="tbe-preview-head">
+              <h4>Visual screenshot</h4>
+              <div className="tbe-mini-toggle" role="group" aria-label="Screenshot viewport">
+                <button type="button" className={viewport === "desktop" ? "is-active" : ""} onClick={() => selectViewport("desktop")}>Desktop · 1280px</button>
+                <button type="button" className={viewport === "mobile" ? "is-active" : ""} onClick={() => selectViewport("mobile")}>Mobile · 390px</button>
+              </div>
+            </div>
+            {viewport === "mobile" && mobileState === "loading" ? (
+              <div className="tbe-render-state" role="status">
+                <span className="tb-report-spinner" aria-hidden="true" />
+                <div>
+                  <strong>Capturing mobile (390×844) screenshot…</strong>
+                  <p>Checking how the page renders on a phone-sized viewport.</p>
                 </div>
               </div>
-              {activeImage ? (
-                <div className={`tbe-shot-frame ${viewport === "mobile" ? "is-mobile" : ""}`}>
-                  <div className="tbe-shot-chrome" aria-hidden="true">
-                    <span /><span /><span />
-                    <small>{displayHost}</small>
-                  </div>
-                  <img src={activeImage} alt={`${viewport} rendered screenshot of ${displayHost}`} />
+            ) : activeImage ? (
+              <div className={`tbe-shot-frame ${viewport === "mobile" ? "is-mobile" : ""}`}>
+                <div className="tbe-shot-chrome" aria-hidden="true">
+                  <span /><span /><span />
+                  <small>{displayHost}</small>
                 </div>
-              ) : (
-                <p className="tbe-muted">{activeOmitted ? "Screenshot exceeded the inline size limit and was omitted." : `No ${viewport} screenshot was returned for this page.`}</p>
-              )}
-            </div>
-          )}
+                <img src={activeImage} alt={`${viewport} rendered screenshot of ${displayHost}`} />
+              </div>
+            ) : viewport === "mobile" ? (
+              <div className="tbe-render-note" role="status">
+                <strong>{mobileState === "cooldown" ? "Wait a few seconds for mobile capture" : "Mobile screenshot not captured yet"}</strong>
+                <p>{mobileMessage || "Click below to capture a 390×844 mobile viewport screenshot."}</p>
+                <button type="button" className="tbe-toolbar-btn" style={{ marginTop: 10 }} onClick={captureMobile}>Capture mobile view</button>
+              </div>
+            ) : (
+              <p className="tbe-muted">{activeOmitted ? "Screenshot exceeded the inline size limit and was omitted." : "No desktop screenshot was returned for this page."}</p>
+            )}
+          </div>
 
           <div className="tbe-table-scroll tbe-diff-wrap">
             <table className="tbe-data-table tbe-diff-table">

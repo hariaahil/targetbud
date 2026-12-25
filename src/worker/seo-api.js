@@ -332,7 +332,8 @@ export async function handleSeoApi(request, env, ctx) {
         url: target.toString(),
         env,
         signal: request.signal,
-        includeMobile: body?.includeMobile !== false,
+        viewportMode: body?.viewport === "mobile" ? "mobile" : "desktop",
+        includeMobile: Boolean(body?.includeMobile),
         includeScreenshots: body?.includeScreenshots !== false
       });
       return json(result);

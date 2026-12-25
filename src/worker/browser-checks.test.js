@@ -76,6 +76,7 @@ test("runBrowserCheck uses snapshot quickAction for desktop HTML + screenshot an
   const res = await runBrowserCheck({
     url: "https://example.com/",
     env,
+    includeMobile: true,
     rawHtmlOverride: "<html><head><title>Example</title></head><body><h1>Example</h1><p>Hello world</p></body></html>"
   });
   assert.equal(res.available, true);
@@ -89,6 +90,44 @@ test("runBrowserCheck uses snapshot quickAction for desktop HTML + screenshot an
   assert.equal(calls[0].action, "snapshot");
   assert.equal(calls[1].action, "snapshot");
   assert.equal(calls[1].viewport.width, 390);
+});
+
+test("runBrowserCheck handles dedicated mobile viewportMode and HTTP 429 cooldown cleanly", async () => {
+  const tinyJpegB64 = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]).toString("base64");
+  const mobileRes = await runBrowserCheck({
+    url: "https://example.com/",
+    viewportMode: "mobile",
+    env: {
+      BROWSER: {
+        async quickAction(action, opts) {
+          assert.equal(action, "snapshot");
+          assert.equal(opts.viewport.width, 390);
+          return new Response(JSON.stringify({ screenshot: `data:image/jpeg;base64,${tinyJpegB64}` }), {
+            status: 200,
+            headers: { "content-type": "application/json" }
+          });
+        }
+      }
+    }
+  });
+  assert.equal(mobileRes.available, true);
+  assert.equal(mobileRes.viewport, "mobile");
+  assert.ok(mobileRes.screenshots.mobile?.startsWith("data:image/jpeg;base64,"));
+
+  const cooldownRes = await runBrowserCheck({
+    url: "https://example.com/",
+    viewportMode: "mobile",
+    env: {
+      BROWSER: {
+        async quickAction() {
+          return new Response("Too many requests", { status: 429 });
+        }
+      }
+    }
+  });
+  assert.equal(cooldownRes.available, false);
+  assert.equal(cooldownRes.status, "cooldown");
+  assert.match(cooldownRes.reason, /10 seconds/i);
 });
 
 test("runBrowserCheck falls back to content + screenshot when snapshot fails", async () => {
