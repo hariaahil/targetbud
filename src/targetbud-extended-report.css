@@ -1313,15 +1313,20 @@
   .tb-report-nav-group { display: contents; }
   .tb-report-shell.tb-site-report-shell > .tb-report-nav button {
     width: 100%;
-    min-height: 34px;
-    padding: 5px 6px;
-    flex-direction: row;
-    gap: 4px;
+    min-height: 44px;
+    padding: 6px 4px;
+    flex-direction: column;
+    gap: 2px;
     justify-content: center;
     text-align: center;
     white-space: normal;
     font-size: 11px;
     line-height: 1.2;
+  }
+  .tb-report-shell.tb-site-report-shell > .tb-report-nav .tb-nav-label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
   }
   .tb-report-shell.tb-site-report-shell .tb-site-audit-overview,
   .tbe-kpi-strip,
