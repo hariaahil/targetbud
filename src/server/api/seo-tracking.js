@@ -27,7 +27,7 @@ if(!supa||!anon||!service)return res.status(503).json({error:"Configure Supabase
 try{
 if(req.method==="GET"&&hasCronBearer(req,process.env.CRON_SECRET)){
 if(!process.env.CRON_SECRET||req.headers.authorization!=="Bearer "+process.env.CRON_SECRET)return res.status(401).json({error:"Unauthorized cron request."});
-if(!process.env.SEARXNG_BASE_URL)return res.status(503).json({error:"SEARXNG_BASE_URL is required for free scheduled rank tracking."});
+
 const items=await supaFetch("seo_tracked_keywords?active=eq.true&select=*&order=created_at.asc");
 const dailyLimit=Math.max(1,Math.min(500,Number(process.env.SEO_TRACKING_DAILY_LIMIT||50)));
 let checked=0,failed=0;
