@@ -19,7 +19,7 @@ test("SERP uses only free SearXNG and returns normalized results",async()=>{
   const {default:handler}=await import("./serp.js?free-only="+Date.now());
   const result=await invoke(handler,{query:"example keyword",country:"in",language:"en",device:"desktop",targetDomain:"example.com",allowPaidProvider:true});
   assert.equal(result.status,200);assert.equal(result.body.provider,"SearXNG");assert.equal(result.body.matchedPosition,1);
-  assert.equal(calls.length,1);assert.match(calls[0],/search\\.example\\/search/);
+  assert.equal(calls.length,1);assert.ok(calls[0].includes("search.example/search"));
  });
 });
 
