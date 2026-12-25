@@ -568,3 +568,27 @@
 .seo-position-advanced summary{cursor:pointer;font-size:12px;font-weight:650;color:#344054}
 .seo-position-advanced>small{display:block;margin-top:10px}
 @media(max-width:680px){.seo-position-panel{padding:15px}.seo-position-head{flex-direction:column}.seo-position-count{grid-template-columns:auto 1fr;align-items:center;text-align:left;min-width:0}.seo-position-form{grid-template-columns:1fr}.seo-position-form button{width:100%}}
+
+/* Keyword discovery and SERP position workspace */
+.seo-position-workspace{display:grid;gap:16px}
+.seo-position-discovery{padding:15px;border:1px solid var(--seo-border,#eaecf0);border-radius:10px;background:#fff}
+.seo-position-section-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.seo-position-section-title b{font-size:13px;color:#344054}
+.seo-position-section-title p{margin:4px 0 0;color:#667085;font-size:11px;line-height:1.5}
+.seo-position-section-title>span{flex:0 0 auto;padding:4px 8px;border-radius:20px;background:#f2f4f7;color:#475467;font-size:10px;font-weight:650}
+.seo-position-suggestion-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seo-position-suggestion{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:10px;border:1px solid #eaecf0;border-radius:8px}
+.seo-position-suggestion>div{display:grid;gap:4px;min-width:0}
+.seo-position-suggestion b{font-size:12px;color:#344054;overflow-wrap:anywhere}
+.seo-position-suggestion small{font-size:10px;color:#667085}
+.seo-position-suggestion button,.seo-track-actions button{flex:0 0 auto;border:1px solid #d0d5dd;border-radius:6px;background:#fff;color:#344054;padding:6px 9px;font-size:10px;font-weight:650;cursor:pointer}
+.seo-position-suggestion button:hover,.seo-track-actions button:hover{background:#f8fafc}
+.seo-position-suggestion button:disabled,.seo-track-actions button:disabled{opacity:.5;cursor:not-allowed}
+.seo-position-form select{box-sizing:border-box;width:100%;min-width:0;min-height:40px;padding:9px 11px;border:1px solid #d0d5dd;border-radius:7px;background:#fff;color:#344054;font:inherit;font-size:13px}
+.seo-position-paid-optin{display:flex;align-items:flex-start;gap:8px;color:#475467;font-size:11px;line-height:1.5}
+.seo-position-paid-optin input{margin:2px 0 0}
+.seo-position-notice{margin:0;padding:9px 11px;border-radius:7px;background:#ecfdf3;color:#027a48;font-size:12px}
+.seo-track-actions{display:flex;flex-wrap:wrap;gap:5px;min-width:210px}
+.seo-position-history{display:grid;gap:6px;padding:7px 2px;color:#475467;font-size:11px}
+.seo-position-history b{color:#344054}
+@media(max-width:680px){.seo-position-suggestion-list{grid-template-columns:1fr}.seo-position-suggestion{align-items:flex-start}.seo-position-suggestion button{white-space:nowrap}.seo-position-section-title{flex-direction:column}}
