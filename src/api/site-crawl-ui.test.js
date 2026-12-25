@@ -39,9 +39,10 @@ test("website crawl report displays aggregate findings and per-page SEO checks",
 });
 
 
-test("single-page report provides a print-to-PDF download action", async () => {
+test("website-crawl report provides a print-to-PDF download action", async () => {
   const source = await readFile(new URL("../TargetBudHome.jsx", import.meta.url), "utf8");
-  const report = source.slice(source.indexOf("const checks = Array.isArray(result.checks)"), source.indexOf("const legal = {"));
+  const report = source.slice(source.indexOf("function ReportPage()"), source.indexOf("const legal = {"));
   assert.match(report, /Save as PDF/);
   assert.match(report, /window\.print\(\)/);
+  assert.doesNotMatch(report, /Page SEO Audit Report|PAGE CHECK SCORE|singleSection/);
 });
