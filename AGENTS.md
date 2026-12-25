@@ -40,17 +40,17 @@ The user expects the assistant to own the work end-to-end: inspect the current i
 For Phase 1, the core anonymous journey is:
 
 1. Visitor opens `https://targetbud.com/`.
-2. Visitor chooses exactly one mode: Crawl Single Page or Crawl Website.
-3. Visitor enters one URL/domain and presses the single Search action.
-4. The homepage navigates to `/report` with the selected mode and submitted URL; it does not run the audit itself.
-5. The report page validates the input, runs the correct first-party API, and shows loading, cancellation, errors, results and crawl coverage.
+2. Visitor uses the sole audit mode: Check my website (website crawl).
+3. Visitor enters one website URL/domain and presses the single Search action.
+4. The homepage navigates to `/report?mode=sitemap` with the submitted URL; it does not run the audit itself.
+5. The report page validates the input, runs the first-party website-crawl API, and shows loading, cancellation, errors, results and crawl coverage.
 6. Visitor can search/filter page results, inspect evidence, export website results to CSV, or print/save the report as PDF.
 
 Preserve the no-login flow for Phases 1, 2 and 4. Add authenticated projects, saved reports, history or integrations only in the roadmap phase that explicitly introduces them. Do not replace the public audit flow with an Insights dashboard or decorative search form.
 
 ## 5. Public audit and report design principles
 
-- Keep the homepage focused on its one audit task: two crawl modes, one shared input and one Search action.
+- Keep the homepage focused on one audit task: website crawl only, one shared website URL input and one Search action.
 - Keep report navigation, coverage metrics, issue groups and page-by-page evidence easy to scan.
 - Explain crawl limits, Googlebot robots-policy simulation, un-fetched external links and JavaScript-rendered discovery limitations in plain language.
 - Do not show internal setup instructions, environment variable names, SQL commands or backend warnings to visitors.
@@ -142,18 +142,26 @@ Use screenshots the user supplies as visual references when a specific screen ne
 - Do not promote or link from the public homepage to SiteForge, Browser MCP, marketing utilities, keyword research, rank tracking, backlink tools, competitor tools, or other future products.
 - Do not advertise roadmap or coming-soon products on the public homepage.
 - Keep Phase 1 work scoped to `targetbud.com` and its numbered roadmap. Do not expand the task into other subdomains or products. When touching shared Worker code, avoid unrelated changes and run regression checks for shared behavior.
-- Keep the two audit modes accurately described: Direct URL Analysis checks one URL; Website Crawl discovers pages from the homepage, same-origin internal links and available sitemaps. Disclose crawl limits and un-fetched external links.
+- The only public audit mode is Website Crawl: discover pages from the homepage, same-origin internal links and available sitemaps. Disclose crawl limits and un-fetched external links. Do not expose a standalone single-page audit mode.
 - Keep About, Contact, Privacy and Terms pages reachable. Keep the sitemap limited to real, reachable public pages; never include redirected tool routes, API endpoints, temporary reports, or separate subdomains.
 - Keep the public audit free and usable without login. Preserve public-only scanning and the existing request/rate/SSRF protections.
 
 
-## 13A. Homepage audit mode selector
+## 13A. Homepage website-crawl entry
 
-- Place exactly two mutually exclusive radio options above the single URL/domain input: **Crawl Single Page** and **Crawl Website**.
-- Keep one shared input and one **Search** action. The selected radio mode determines which existing audit endpoint runs.
-- Single Page mode submits the exact entered URL to the page analyzer and shows the page report. Website mode submits the domain to the homepage/internal-link/sitemap crawler and shows the aggregate website report with page-by-page and discovery findings.
-- Do not expose separate sitemap preview/crawl buttons in the homepage primary flow; one Search action must execute the selected mode.
-- Keep mode labels, input label/placeholder, loading state, errors and result report aligned with the selected mode, including mobile layout and keyboard-accessible native radio controls.
+- Keep one checked native radio option above the shared URL/domain input: **Check my website**. Do not expose a single-page option or a mode selector.
+- Keep one website URL input and one **Run free SEO audit** action. Every homepage submission must navigate to `/report?mode=sitemap` and invoke the website crawler.
+- Use website-specific input label, placeholder, helper text, loading state and report language.
+- Keep the single radio option keyboard-accessible and responsive; it is a fixed indication of the only supported public audit mode, not a user-selectable choice.
+- Do not expose separate sitemap preview/crawl buttons in the homepage primary flow.
+
+## 13B. Audit report ownership
+
+- Keep the homepage focused on the single website-crawl entry: one checked **Check my website** radio option, one shared website URL input and one Search action.
+- The homepage must not execute audit API requests or render audit loading, error, score, aggregate, or page-by-page result states.
+- Search opens `/report?mode=sitemap` with the entered website URL. The report page owns input validation, website-crawl execution, loading/error states, and all aggregate website-crawl report output.
+- Treat legacy report URLs with `mode=single` as website-crawl requests; do not expose the standalone single-page report flow.
+
 
 ## 13. Public sitemap crawl contract
 
@@ -185,7 +193,7 @@ Use screenshots the user supplies as visual references when a specific screen ne
 
 ## 13C. Report page UX and responsive design
 
-- Treat `/report` as the complete customer-facing audit experience for both single-page and sitemap modes.
+- Treat `/report` as the complete customer-facing website-crawl audit experience.
 - Design desktop and mobile together. Mobile reports must avoid horizontal page scrolling, keep controls touch-friendly, and present tables/lists as readable stacked content.
 - Lead with a clear overview, explain the meaning of each status in plain language, and prioritize errors before warnings and passed checks.
 - Provide report-section navigation, crawl-discovery metrics and searchable/filterable page results for website crawls. For website-crawl reports, navigation switches the main panel between focused Overview, Discovery, Issues (when present), Technical SEO, Internal Links and Pages views; do not stack every report section into one long page. Keep the section switcher visible while scrolling on desktop and mobile. Include CSV export and browser print-to-PDF for the website report.
