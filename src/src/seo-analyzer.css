@@ -648,3 +648,11 @@
 .seo-gsc-down{color:#b42318;font-weight:700}
 .seo-gsc-disclaimer{font-size:11px;color:#667085;line-height:1.5;margin:0}
 @media(max-width:700px){.seo-gsc-heading{display:grid}.seo-gsc-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.seo-gsc-updated{margin-left:0;width:100%}.seo-gsc-section-title{align-items:flex-start}.seo-gsc-toolbar{align-items:stretch}.seo-gsc-toolbar label,.seo-gsc-toolbar select,.seo-gsc-toolbar input{width:100%}}
+
+/* Keep the Insights header within narrow mobile viewports. */
+@media(max-width:560px){
+ .seo-insights .seo-nav.seo-insights-topbar{grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 14px}
+ .seo-insights .seo-top-search{grid-column:1;grid-row:2;width:100%;max-width:none;min-width:0}
+ .seo-insights .seo-top-actions{grid-column:1;grid-row:1;justify-self:end;min-width:0}
+ .seo-insights .seo-sidebar{max-width:100%;overflow-x:auto;overflow-y:hidden}
+}
