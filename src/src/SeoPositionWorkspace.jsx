@@ -1,102 +1,137 @@
 import React, { useEffect, useMemo, useState } from "react";
 import "./seo-analyzer.css";
 
-const COUNTRIES = [{code:"in",name:"India"},{code:"us",name:"United States"},{code:"gb",name:"United Kingdom"},{code:"au",name:"Australia"},{code:"ca",name:"Canada"}];
-const STOP = new Set("about after again against all also and any are around because been before being between both but can could did does doing down each few for from further get got had has have having here how into its just more most much must near not now off once only other our out over own same she should some such than that the their them then there these they this those through too under until use using very was were what when where which while who why will with would your you website web page pages online service services company best".split(" "));
-function hostOf(value){try{return new URL(/^https?:\/\//i.test(value)?value:"https://"+value).hostname.toLowerCase().replace(/^www\./,"")}catch{return""}}
-function discoverFromAudit(audit){
- const pages=[audit?.page,...(audit?.deep?.crawl?.pages||[])].filter(Boolean);
- const candidates=new Map();
- const add=(phrase,weight,source)=>{
-  const value=String(phrase||"").replace(/\s+/g," ").trim().replace(/^[^a-z0-9]+|[^a-z0-9]+$/gi,"");
-  const words=value.toLowerCase().split(/\s+/).filter(Boolean);
-  if(words.length<2||words.length>6||value.length<5||value.length>90||words.every(w=>STOP.has(w)))return;
-  const key=value.toLowerCase();
-  const old=candidates.get(key)||{keyword:value,score:0,sources:new Set()};
-  old.score+=weight;old.sources.add(source);candidates.set(key,old);
- };
- for(const page of pages){
-  add(page.title,5,"Page title");
-  for(const h of [...(page.h1||[]),...(page.h2||[]),...(page.headings||[])])add(typeof h==="string"?h:h?.text,4,"Heading");
-  for(const k of (page.keywords||[]).slice(0,12))add(k.word||k.keyword,3,"Page content");
-  add(page.description,2,"Meta description");
- }
- const rows=[...candidates.values()].sort((a,b)=>b.score-a.score).slice(0,20).map(x=>({...x,sources:[...x.sources]}));
- return rows;
+function projectKey(value) {
+  try {
+    const raw = String(value || "");
+    const parsed = new URL(raw.includes("://") ? raw : "https://" + raw);
+    return parsed.hostname.toLowerCase().replace(/^www[.]/, "");
+  } catch {
+    return "";
+  }
 }
-export default function SeoPositionWorkspace({audit,session,domain}){
- const [tracked,setTracked]=useState([]),[keyword,setKeyword]=useState(""),[country,setCountry]=useState("in"),[device,setDevice]=useState("desktop");
- const [busy,setBusy]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState(""),[history,setHistory]=useState({}),[results,setResults]=useState({});
- const suggestions=useMemo(()=>discoverFromAudit(audit),[audit]);
- const targetDomain=hostOf(domain||audit?.url||"");
- const headers=()=>({Authorization:"Bearer "+session?.access_token,"Content-Type":"application/json"});
- async function request(path,options={}){
-  const response=await fetch(path,{...options,headers:{...headers(),...(options.headers||{})}});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||"Request failed.");
-  return data;
- }
- async function loadTracked(){
-  if(!session?.access_token)return;
-  try{const data=await request("/api/seo-tracking");setTracked(data.items||[])}catch(e){setError(e.message)}
- }
- useEffect(()=>{loadTracked()},[session?.access_token]);
- async function addKeyword(value){
-  const phrase=String(value||keyword).trim();
-  if(!session?.access_token){setError("Sign in to save keywords and their ranking history.");return}
-  if(phrase.length<2){setError("Enter a keyword with at least 2 characters.");return}
-  setBusy("add");setError("");setNotice("");
-  try{
-   await request("/api/seo-tracking",{method:"POST",body:JSON.stringify({keyword:phrase,domain:targetDomain,country,device})});
-   setKeyword("");setNotice("Keyword added to Position Tracking.");await loadTracked();
-  }catch(e){setError(e.message)}finally{setBusy("")}
- }
- async function checkKeyword(item){
-  setBusy("check-"+item.id);setError("");setNotice("");
-  try{
-   const response=await fetch("/api/serp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:item.keyword,country:item.country||country,language:"en",device:item.device||device,targetDomain:item.domain})});
-   const data=await response.json();if(!response.ok)throw new Error(data.error||"SERP lookup failed.");
-   setResults(p=>({...p,[item.id]:data}));
-   if(data.observationComplete===false&&data.matchedPosition==null){setNotice(data.note||"Google scan incomplete; no ranking observation was saved.");return}
-   const observed={position:data.matchedPosition??null,ranking_url:data.matchedUrl??null,provider:data.provider,checked_at:data.checkedAt||new Date().toISOString()};
-   await request("/api/seo-tracking",{method:"POST",body:JSON.stringify({action:"record-check",id:item.id,...observed})});
-   setNotice("Google SERP observation saved to keyword history.");await loadTracked();
-  }catch(e){setError(e.message)}finally{setBusy("")}
- }
- async function loadHistory(id){
-  setBusy("history-"+id);setError("");
-  try{const data=await request("/api/seo-tracking?id="+encodeURIComponent(id));setHistory(p=>({...p,[id]:data.history||[]}))}
-  catch(e){setError(e.message)}finally{setBusy("")}
- }
- async function updateItem(item,patch){
-  setBusy("update-"+item.id);setError("");
-  try{await request("/api/seo-tracking",{method:"PATCH",body:JSON.stringify({id:item.id,...patch})});await loadTracked()}
-  catch(e){setError(e.message)}finally{setBusy("")}
- }
- async function removeItem(item){
-  setBusy("remove-"+item.id);setError("");
-  try{await request("/api/seo-tracking",{method:"DELETE",body:JSON.stringify({id:item.id})});await loadTracked()}
-  catch(e){setError(e.message)}finally{setBusy("")}
- }
- return <div className="seo-position-workspace">
-  <div className="seo-position-head"><div><span className="seo-position-eyebrow">KEYWORD DISCOVERY &amp; SERP</span><h4>Discover and track search positions</h4><p>Find keyword phrases from this website's actual titles, headings and page content. Check Google organic positions across up to 100 results and keep a history for tracked terms.</p></div><div className="seo-position-count"><strong>{tracked.length}</strong><span>Tracked keywords</span></div></div>
-  {!session&&<p className="seo-position-hint">Sign in to add keywords and save SERP observations.</p>}
-  <section className="seo-position-discovery"><div className="seo-position-section-title"><div><b>Keyword opportunities from your website</b><p>Content-derived ideas only. These are not search-volume or demand estimates.</p></div><span>{suggestions.length} found</span></div>
-   {suggestions.length?<div className="seo-position-suggestion-list">{suggestions.slice(0,12).map(item=><div className="seo-position-suggestion" key={item.keyword}><div><b>{item.keyword}</b><small>{item.sources.join(" · ")}</small></div><button type="button" disabled={!session||!!busy||tracked.some(t=>t.keyword.toLowerCase()===item.keyword.toLowerCase()&&t.domain===targetDomain)} onClick={()=>addKeyword(item.keyword)}>{tracked.some(t=>t.keyword.toLowerCase()===item.keyword.toLowerCase()&&t.domain===targetDomain)?"Added":"Track keyword"}</button></div>)}</div>:<p className="seo-position-empty"><strong>No keyword phrases could be extracted yet</strong><span>Run a website audit with page titles, headings and crawl content to discover relevant phrases.</span></p>}
-  </section>
-  <form className="seo-position-form" onSubmit={e=>{e.preventDefault();addKeyword()}}>
-   <label><span>Add your own keyword</span><input required minLength={2} maxLength={120} placeholder="e.g. website development Hyderabad" value={keyword} onChange={e=>setKeyword(e.target.value)}/></label>
-   <label><span>Country</span><select value={country} onChange={e=>setCountry(e.target.value)}>{COUNTRIES.map(c=><option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
-   <label><span>Device</span><select value={device} onChange={e=>setDevice(e.target.value)}><option value="desktop">Desktop</option><option value="mobile">Mobile</option></select></label>
-   <button disabled={!session||!!busy||!targetDomain}>{busy==="add"?"Adding…":"Add keyword"}</button>
-  </form>
-  <p className="seo-position-hint">Google only: manual checks use Google organic web results and scan up to the first 100 positions. No other search engines or paid SERP providers are used. Results may vary by location and device.</p>
-  {error&&<p className="seo-error" role="alert">{error}</p>}{notice&&<p className="seo-position-notice" role="status">{notice}</p>}
-  <div className="seo-position-table"><div className="seo-position-section-title"><div><b>Tracked keywords</b><p>Positions are saved after a Google result URL is resolved or the full top-100 scan completes.</p></div></div>
-   {tracked.length?<TablePlaceholder items={tracked} busy={busy} results={results} history={history} onCheck={checkKeyword} onHistory={loadHistory} onPause={updateItem} onRemove={removeItem}/>:<div className="seo-position-empty"><strong>No keywords tracked yet</strong><span>Add a discovered keyword or enter your own keyword above.</span></div>}
-  </div>
- </div>;
+function number(value) {
+  return new Intl.NumberFormat().format(Number(value) || 0);
 }
-function TablePlaceholder({items,busy,results,history,onCheck,onHistory,onPause,onRemove}){
- return <div className="seo-table-wrap"><table className="seo-data-table"><thead><tr><th>Keyword</th><th>Website</th><th>Latest position</th><th>Source</th><th>Last checked</th><th>Actions</th></tr></thead><tbody>{items.map(item=>{const result=results[item.id];return <React.Fragment key={item.id}><tr><td>{item.keyword}</td><td>{item.domain}</td><td>{item.last_position==null?(item.last_checked_at?"Not found in checked results":"Not checked"):"#"+item.last_position}</td><td>{result?.provider||item.last_provider||"—"}</td><td>{item.last_checked_at?new Date(item.last_checked_at).toLocaleString():"Pending"}</td><td><div className="seo-track-actions"><button type="button" disabled={!!busy} onClick={()=>onCheck(item)}>{busy==="check-"+item.id?"Checking…":"Check SERP"}</button><button type="button" className="seo-secondary" disabled={!!busy} onClick={()=>onHistory(item.id)}>History</button><button type="button" className="seo-secondary" disabled={!!busy} onClick={()=>onPause(item,{active:!item.active})}>{item.active?"Pause":"Resume"}</button><button type="button" className="seo-secondary" disabled={!!busy} onClick={()=>onRemove(item)}>Remove</button></div></td></tr>{result&&<tr><td colSpan="6"><div className="seo-position-result"><small>{result.provider} · {result.country?.toUpperCase()} · {result.device} · {result.matchedPosition==null?"Not found in checked results":"Observed position "+result.matchedPosition} · {result.note||"Observed SERP result; not a guaranteed or permanent ranking."}</small><details><summary>View returned search results ({result.results?.length||0})</summary>{result.results?.length?<div className="seo-position-serp-results">{result.results.slice(0,10).map((entry,index)=><div key={entry.url||index}><b>{entry.position}. <a href={entry.url} target="_blank" rel="noreferrer">{entry.title||entry.url}</a></b><small>{entry.domain}</small><p>{entry.snippet}</p></div>)}</div>:<p>No organic results were returned.</p>}{result.relatedSearches?.length>0&&<p><b>Related searches:</b> {result.relatedSearches.join(" · ")}</p>}{result.peopleAlsoAsk?.length>0&&<p><b>Related questions:</b> {result.peopleAlsoAsk.join(" · ")}</p>}</details></div></td></tr>}{history[item.id]&&<tr><td colSpan="6"><div className="seo-position-history"><b>Ranking history</b>{history[item.id].length?history[item.id].slice(0,10).map((entry,i)=><span key={entry.id||i}>{entry.position==null?"Not found":"#"+entry.position} · {entry.provider||"SERP"} · {new Date(entry.checked_at).toLocaleString()}</span>):<span>No observations recorded yet.</span>}</div></td></tr>}</React.Fragment>})}</tbody></table></div>;
+function position(value) {
+  return value == null || !Number.isFinite(Number(value)) ? "—" : Number(value).toFixed(1);
+}
+function exportRows(rows) {
+  if (!rows?.length) return;
+  const columns = ["query", "position", "previousPosition", "positionChange", "clicks", "impressions", "ctr"];
+  const quote = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+  const csv = [columns.map(quote).join(","), ...rows.map(row => columns.map(key => quote(key === "ctr" ? (Number(row[key] || 0) * 100).toFixed(2) + "%" : row[key])).join(","))].join("\r\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+  const href = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = href;
+  link.download = "targetbud-search-console-rankings.csv";
+  link.click();
+  URL.revokeObjectURL(href);
+}
+
+export default function SeoPositionWorkspace({ session, domain, onConnectSearchConsole }) {
+  const [days, setDays] = useState("28");
+  const [search, setSearch] = useState("");
+  const [data, setData] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const key = projectKey(domain);
+
+  async function loadRankings() {
+    if (!session?.access_token || !key) return;
+    setBusy(true);
+    setError("");
+    try {
+      const params = new URLSearchParams({ action: "rankings", service: "searchConsole", projectKey: key, days });
+      const response = await fetch("/api/seo-google?" + params.toString(), {
+        headers: { Authorization: "Bearer " + session.access_token }
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "Search Console rankings could not be loaded.");
+      setData(payload);
+    } catch (err) {
+      setError(err.message || "Search Console rankings could not be loaded.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    if (session?.access_token && key) loadRankings();
+  }, [session?.access_token, key, days]);
+
+  const rows = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return (data?.rows || []).filter(row => !query || row.query.toLowerCase().includes(query));
+  }, [data?.rows, search]);
+  const daily = data?.daily || [];
+  const totals = data?.totals || {};
+
+  return <div className="seo-gsc-position">
+    <div className="seo-gsc-heading">
+      <div>
+        <span className="seo-position-eyebrow">FREE · GOOGLE SEARCH CONSOLE</span>
+        <h4>Keyword positions from real search data</h4>
+        <p>See the queries your website actually appears for, with average position, clicks, impressions and historical changes.</p>
+      </div>
+      <div className="seo-gsc-actions">
+        <button type="button" className="seo-secondary" onClick={() => onConnectSearchConsole?.()}>Google settings</button>
+        <button type="button" disabled={busy || !session?.access_token || !key} onClick={loadRankings}>{busy ? "Refreshing…" : "Refresh data"}</button>
+      </div>
+    </div>
+
+    {!session?.access_token ? <div className="seo-gsc-connect">
+      <strong>Sign in to view Search Console rankings</strong>
+      <p>Position data is private to your connected Google account and selected project.</p>
+      <button type="button" onClick={() => onConnectSearchConsole?.()}>Open Google settings</button>
+    </div> : !key ? <div className="seo-gsc-connect">
+      <strong>Select a website project</strong>
+      <p>Choose a project with a valid website domain to load its Search Console data.</p>
+    </div> : data && data.configured === false ? <div className="seo-gsc-connect">
+      <strong>{data.connected ? "Choose a Search Console property" : "Connect Google Search Console"}</strong>
+      <p>{data.message || "Connect a verified Search Console property for this project."}</p>
+      <button type="button" onClick={() => onConnectSearchConsole?.()}>Connect Search Console</button>
+    </div> : <>
+      <div className="seo-gsc-toolbar">
+        <label><span>Date range</span><select value={days} onChange={event => setDays(event.target.value)}>
+          <option value="7">Last 7 days</option>
+          <option value="28">Last 28 days</option>
+          <option value="90">Last 90 days</option>
+        </select></label>
+        <label className="seo-gsc-search"><span>Filter keywords</span><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search queries…" /></label>
+        <span className="seo-gsc-updated">{data?.updatedThrough ? "Data through " + data.updatedThrough : ""}</span>
+      </div>
+      {error && <p className="seo-error" role="alert">{error}</p>}
+      {busy && !data ? <p>Loading Search Console data…</p> : <>
+        <div className="seo-gsc-metrics">
+          <article><span>Clicks</span><strong>{number(totals.clicks)}</strong></article>
+          <article><span>Impressions</span><strong>{number(totals.impressions)}</strong></article>
+          <article><span>Average position</span><strong>{position(totals.averagePosition)}</strong></article>
+          <article><span>Queries found</span><strong>{number(totals.queries)}</strong></article>
+        </div>
+        <div className="seo-gsc-section-title"><div><b>Search queries</b><p>Position change compares this period with the previous period of equal length. A positive change means improvement.</p></div>
+          <button type="button" className="seo-export" disabled={!rows.length} onClick={() => exportRows(rows)}>Export CSV</button>
+        </div>
+        {rows.length ? <div className="seo-table-wrap">
+          <table className="seo-data-table"><thead><tr><th>Keyword</th><th>Avg. position</th><th>Change</th><th>Clicks</th><th>Impressions</th><th>CTR</th></tr></thead>
+            <tbody>{rows.map(row => <tr key={row.query}>
+              <td>{row.query}</td><td>{position(row.position)}</td>
+              <td className={row.trend === "improved" ? "seo-gsc-up" : row.trend === "declined" ? "seo-gsc-down" : ""}>
+                {row.positionChange == null ? "—" : (row.positionChange > 0 ? "↑ " : row.positionChange < 0 ? "↓ " : "") + Math.abs(row.positionChange).toFixed(1)}
+              </td>
+              <td>{number(row.clicks)}</td><td>{number(row.impressions)}</td><td>{(Number(row.ctr || 0) * 100).toFixed(2)}%</td>
+            </tr>)}</tbody>
+          </table>
+        </div> : <div className="seo-gsc-empty"><strong>No query data for this period</strong><p>Search Console may not have enough impressions for this project or date range yet.</p></div>}
+
+        <div className="seo-gsc-section-title"><div><b>Daily ranking history</b><p>Google Search Console supplies daily average position and performance history. Recent dates are delayed by Google.</p></div></div>
+        {daily.length ? <div className="seo-table-wrap"><table className="seo-data-table"><thead><tr><th>Date</th><th>Average position</th><th>Clicks</th><th>Impressions</th><th>CTR</th></tr></thead>
+          <tbody>{daily.slice(-14).reverse().map(row => <tr key={row.date}><td>{row.date}</td><td>{position(row.position)}</td><td>{number(row.clicks)}</td><td>{number(row.impressions)}</td><td>{(Number(row.ctr || 0) * 100).toFixed(2)}%</td></tr>)}</tbody>
+        </table></div> : <p>No daily history is available for this period.</p>}
+      </>}
+      <p className="seo-gsc-disclaimer">Source: Google Search Console. Average position is not an exact live Google rank. Google typically delays finalized data by a few days; TargetBud does not estimate missing positions or use a paid SERP API for this view.</p>
+    </>}
+    {error && data?.configured === false && <p className="seo-error" role="alert">{error}</p>}
+  </div>;
 }
