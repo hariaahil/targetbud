@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "targetbud-insights",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-10",
+  "keep_vars": true,
+  "workers_dev": true,
+  "browser": { "binding": "BROWSER" },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": true },
+  "compatibility_flags": ["global_fetch_strictly_public", "nodejs_compat", "nodejs_compat_populate_process_env"],
+  "ratelimits": [
+    { "name": "SEO_RATE_LIMITER", "namespace_id": "2026122601", "simple": { "limit": 12, "period": 60 } }
+  ]
+}
