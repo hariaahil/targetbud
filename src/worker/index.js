@@ -3,7 +3,7 @@ import siteForgeAiHandler from "../server/api/siteforge-ai.js";
 
 const MAIN_HOST = "targetbud.com";
 // Insights is the only hostname that serves the SEO Analyzer.
-const SEO_HOSTS = new Set(["insights.targetbud.com"]);
+const SEO_HOSTS = new Set(["insights.targetbud.com", "targetbud-insights.thari6262.workers.dev"]);
 const SITEFORGE_HOSTS = new Set(["siteforge.targetbud.com", "siteforge-branding-preview-targetbud1.thari6262.workers.dev"]);
 const WORKERS_DEV_HOST = "targetbud1.thari6262.workers.dev";
 
@@ -299,7 +299,7 @@ export default {
     // Cloudflare Static Assets applies clean-URL redirects for HTML files.
     // Never rewrite "/" to "/index.html" or "/seo-analyzer" to
     // "/seo-analyzer.html", or the redirect returns to the same path forever.
-    const isSeoHost = hostname === "insights.targetbud.com";
+    const isSeoHost = SEO_HOSTS.has(hostname);
     const isMainSiteHost = hostname === MAIN_HOST || hostname === "www.targetbud.com";
     const assetUrl = new URL(request.url);
     const isUnknownMainRoute = isDocumentNavigation(request) && isMainSiteHost &&
