@@ -618,3 +618,41 @@
 .seo-insights .seo-keyword-discovery-table th{font-size:10px;color:#667085;font-weight:650;white-space:nowrap}
 .seo-insights .seo-keyword-discovery-table td{color:#344054;overflow-wrap:anywhere}
 .seo-insights .seo-keyword-discovery-table td:nth-child(2),.seo-insights .seo-keyword-discovery-table td:nth-child(3){white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* Insights free Search Console rank tracking */
+.seo-gsc-position{display:grid;gap:18px;min-width:0}
+.seo-gsc-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px}
+.seo-gsc-heading h4{margin:7px 0 6px;font-size:20px;color:#101828}
+.seo-gsc-heading p,.seo-gsc-section-title p,.seo-gsc-connect p,.seo-gsc-empty p{margin:0;color:#667085;font-size:13px;line-height:1.55}
+.seo-gsc-actions{display:flex;gap:8px;flex-wrap:wrap}
+.seo-gsc-actions button,.seo-gsc-connect button{border:1px solid #10294b;background:#10294b;color:#fff;border-radius:7px;padding:9px 13px;font-weight:650;cursor:pointer}
+.seo-gsc-actions button.seo-secondary{background:#fff;color:#10294b;border-color:#d0d5dd}
+.seo-gsc-actions button:disabled{opacity:.55;cursor:not-allowed}
+.seo-gsc-connect,.seo-gsc-empty{padding:20px;border:1px solid #eaecf0;border-radius:10px;background:#f8f9fb;display:grid;gap:8px}
+.seo-gsc-connect strong,.seo-gsc-empty strong{color:#101828}
+.seo-gsc-connect button{justify-self:start;margin-top:4px}
+.seo-gsc-toolbar{display:flex;align-items:end;gap:14px;flex-wrap:wrap}
+.seo-gsc-toolbar label{display:grid;gap:5px;font-size:12px;font-weight:650;color:#344054}
+.seo-gsc-toolbar select,.seo-gsc-toolbar input{min-width:160px;border:1px solid #d0d5dd;border-radius:7px;padding:9px 10px;background:#fff;color:#101828}
+.seo-gsc-toolbar .seo-gsc-search{flex:1;min-width:190px}
+.seo-gsc-toolbar .seo-gsc-search input{width:100%}
+.seo-gsc-updated{margin-left:auto;color:#667085;font-size:12px}
+.seo-gsc-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.seo-gsc-metrics article{border:1px solid #eaecf0;border-radius:9px;padding:13px;background:#fff;display:grid;gap:7px}
+.seo-gsc-metrics span{font-size:12px;color:#667085}
+.seo-gsc-metrics strong{font-size:23px;color:#101828;letter-spacing:-.5px}
+.seo-gsc-section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:4px}
+.seo-gsc-section-title b{font-size:14px;color:#101828}
+.seo-gsc-section-title p{margin-top:3px}
+.seo-gsc-up{color:#067647;font-weight:700}
+.seo-gsc-down{color:#b42318;font-weight:700}
+.seo-gsc-disclaimer{font-size:11px;color:#667085;line-height:1.5;margin:0}
+@media(max-width:700px){.seo-gsc-heading{display:grid}.seo-gsc-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.seo-gsc-updated{margin-left:0;width:100%}.seo-gsc-section-title{align-items:flex-start}.seo-gsc-toolbar{align-items:stretch}.seo-gsc-toolbar label,.seo-gsc-toolbar select,.seo-gsc-toolbar input{width:100%}}
+
+/* Keep the Insights header within narrow mobile viewports. */
+@media(max-width:560px){
+ .seo-insights .seo-nav.seo-insights-topbar{grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 14px}
+ .seo-insights .seo-top-search{grid-column:1;grid-row:2;width:100%;max-width:none;min-width:0}
+ .seo-insights .seo-top-actions{grid-column:1;grid-row:1;justify-self:end;min-width:0}
+ .seo-insights .seo-sidebar{max-width:100%;overflow-x:auto;overflow-y:hidden}
+}

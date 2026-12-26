@@ -253,3 +253,15 @@ Every phase is a separate production release. Finish its scope, tests, security 
 - Keep the TargetBud logo, navy/orange brand treatment, animated coming-soon banner, page title, canonical URL and noindex policy on `site.targetbud.com`.
 - Do not delete or modify SiteForge accounts, Supabase rows, storage objects, APIs, AI provider configuration, or user-created website data when clearing the public UI.
 - Any future change to this holding page must remain host-scoped and include regression tests proving all other TargetBud hosts and SiteForge aliases remain unchanged.
+
+
+## 16. Explicitly reopened TargetBud Insights — free Position Tracking
+
+On 2026-12-26 the user explicitly reopened the legacy Insights product for a free Position Tracking release. This is a narrowly scoped exception to the earlier public-site-only work scope.
+
+- Apply this feature only to `https://insights.targetbud.com/`; the public `https://targetbud.com/` website, its routes, APIs, styles, authentication and deployment must remain untouched.
+- The free Position Tracking source is the user's authorized Google Search Console property. Display Search Console's **average position**, clicks, impressions, CTR, query trends and daily history. Never label average position as an exact live SERP rank.
+- Google Search Console provides historical daily data and updates it with a normal reporting delay (typically a few days). Fetch its retained daily history on demand; do not add a paid SERP API, extra scheduled crawler, or duplicate rank-history database for this feature.
+- Search Console OAuth is an explicitly authorized free-plan exception for Insights Position Tracking only. It does not change the anonymous public audit's no-third-party-integration rule or make other third-party SEO modules free.
+- If no Search Console account/property is connected and mapped to the active project, show a clear connect/configure state. Never fabricate query or position data.
+- Deploy Insights only to a separately verified Worker whose custom domain is `insights.targetbud.com`. The existing `targetbud1` Worker also serves `targetbud.com` and `www.targetbud.com`; never deploy Insights changes to it.
