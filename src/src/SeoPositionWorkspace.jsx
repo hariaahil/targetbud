@@ -125,7 +125,7 @@ export default function SeoPositionWorkspace({ session, domain, onConnectSearchC
           </table>
         </div> : <div className="seo-gsc-empty"><strong>No query data for this period</strong><p>Search Console may not have enough impressions for this project or date range yet.</p></div>}
 
-        <div className="seo-gsc-section-title"><div><b>Daily ranking history</b><p>Google Search Console supplies daily average position and performance history. Recent dates are delayed by Google.</p></div></div>
+        <div className="seo-gsc-section-title"><div><b>Daily site performance</b><p>Site-wide average position and search performance by day. Google delays finalized data for recent dates.</p></div></div>
         {daily.length ? <div className="seo-table-wrap"><table className="seo-data-table"><thead><tr><th>Date</th><th>Average position</th><th>Clicks</th><th>Impressions</th><th>CTR</th></tr></thead>
           <tbody>{daily.slice(-14).reverse().map(row => <tr key={row.date}><td>{row.date}</td><td>{position(row.position)}</td><td>{number(row.clicks)}</td><td>{number(row.impressions)}</td><td>{(Number(row.ctr || 0) * 100).toFixed(2)}%</td></tr>)}</tbody>
         </table></div> : <p>No daily history is available for this period.</p>}
