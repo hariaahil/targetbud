@@ -6,6 +6,10 @@
 This section takes priority over older or conflicting planning notes elsewhere in this README. Every new ChatGPT conversation, AI coding tool or developer must read this section and the latest handoff/status below before making changes.
 
 
+## Explicitly reopened Insights release — 2026-12-26
+
+The user reopened TargetBud Insights specifically for a free Search Console-based Position Tracking workspace. This does not reopen or change the public TargetBud website scope. The Position Tracking workspace reads the active project's authorized Google Search Console property and displays real query metrics, average position, period-over-period changes and daily history. Google Search Console itself retains the daily history, so the feature does not need a paid SERP provider or a duplicate scheduled rank database. Search Console average position must never be described as an exact live SERP rank; recent data is subject to Google's normal reporting delay. Deployment must use a dedicated, verified Insights Worker, never `targetbud1`, which also serves the public TargetBud domains.
+
 ## Historical TargetBud Insights handoff — legacy, not current phase scope
 
 The notes in this section document older Insights work. They are not the active product roadmap and must not redirect current work away from `https://targetbud.com/`.
