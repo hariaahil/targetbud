@@ -256,6 +256,151 @@ async function dashboardMetrics(userId, service, projectKey) {
       ctr: Number(r.ctr || 0), position: Number(r.position || 0)
     })) };
 }
+
+export function getSearchConsoleDateRanges(days = 28, now = new Date()) {
+  const span = [7, 28, 90].includes(Number(days)) ? Number(days) : 28;
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const end = new Date(today - 3 * 86400000);
+  const start = new Date(end);
+  start.setUTCDate(start.getUTCDate() - span + 1);
+  const previousEnd = new Date(start);
+  previousEnd.setUTCDate(previousEnd.getUTCDate() - 1);
+  const previousStart = new Date(previousEnd);
+  previousStart.setUTCDate(previousStart.getUTCDate() - span + 1);
+  const format = value => value.toISOString().slice(0, 10);
+  return {
+    days: span,
+    startDate: format(start),
+    endDate: format(end),
+    previousStartDate: format(previousStart),
+    previousEndDate: format(previousEnd)
+  };
+}
+
+export function aggregateSearchConsoleQueryRows(rows = []) {
+  const grouped = new Map();
+  for (const row of rows) {
+    const query = String(row?.keys?.[0] || "").trim();
+    if (!query) continue;
+    const clicks = Math.max(0, Number(row.clicks) || 0);
+    const impressions = Math.max(0, Number(row.impressions) || 0);
+    const position = Math.max(0, Number(row.position) || 0);
+    const current = grouped.get(query) || {
+      query, clicks: 0, impressions: 0, weightedPosition: 0, positionWeight: 0
+    };
+    current.clicks += clicks;
+    current.impressions += impressions;
+    if (impressions > 0 && position > 0) {
+      current.weightedPosition += position * impressions;
+      current.positionWeight += impressions;
+    }
+    grouped.set(query, current);
+  }
+  return [...grouped.values()].map(row => ({
+    query: row.query,
+    clicks: row.clicks,
+    impressions: row.impressions,
+    ctr: row.impressions ? row.clicks / row.impressions : 0,
+    position: row.positionWeight ? row.weightedPosition / row.positionWeight : null
+  })).sort((a, b) => b.impressions - a.impressions || b.clicks - a.clicks);
+}
+
+async function searchConsoleRankings(userId, projectKey, days) {
+  const key = String(projectKey || "").toLowerCase().replace(/^www[.]/, "").slice(0, 253);
+  if (!key || !/^[a-z0-9.-]+$/.test(key)) {
+    return { connected: false, configured: false, message: "Choose a valid website project to view Search Console rankings." };
+  }
+  const mappings = await db("seo_google_project_properties?user_id=eq." + encodeURIComponent(userId) +
+    "&project_key=eq." + encodeURIComponent(key) + "&service=eq.searchConsole" +
+    "&select=connection_id,selected_property&limit=1");
+  if (!mappings.length || !mappings[0].selected_property) {
+    const existing = await db("seo_google_connections_v2?user_id=eq." + encodeURIComponent(userId) +
+      "&service=eq.searchConsole&select=id&limit=1");
+    return {
+      connected: existing.length > 0,
+      configured: false,
+      message: existing.length
+        ? "Select a Search Console property for this project in Google settings."
+        : "Connect Google Search Console to start free keyword position tracking."
+    };
+  }
+  const mapping = mappings[0];
+  const connections = await db("seo_google_connections_v2?user_id=eq." + encodeURIComponent(userId) +
+    "&id=eq." + encodeURIComponent(mapping.connection_id) + "&select=account_email&limit=1");
+  if (!connections.length) {
+    return { connected: false, configured: false, message: "Reconnect the Google account mapped to this project." };
+  }
+  const token = await tokenFor(userId, "searchConsole", mapping.connection_id);
+  const ranges = getSearchConsoleDateRanges(days);
+  const property = mapping.selected_property;
+  const queryRows = async (startDate, endDate, dimensions) => {
+    const payload = await google("https://www.googleapis.com/webmasters/v3/sites/" +
+      encodeURIComponent(property) + "/searchAnalytics/query", token, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          startDate, endDate, dimensions, rowLimit: 25000,
+          dataState: "final", type: "web"
+        })
+      });
+    return payload.rows || [];
+  };
+  const [currentRows, previousRows, dailyRows] = await Promise.all([
+    queryRows(ranges.startDate, ranges.endDate, ["query"]),
+    queryRows(ranges.previousStartDate, ranges.previousEndDate, ["query"]),
+    queryRows(ranges.startDate, ranges.endDate, ["date"])
+  ]);
+  const current = aggregateSearchConsoleQueryRows(currentRows);
+  const previous = new Map(aggregateSearchConsoleQueryRows(previousRows).map(row => [row.query, row]));
+  const rows = current.map(row => {
+    const previousRow = previous.get(row.query);
+    const previousPosition = previousRow?.position ?? null;
+    const positionChange = previousPosition == null || row.position == null
+      ? null : previousPosition - row.position;
+    return {
+      ...row,
+      previousPosition,
+      positionChange,
+      trend: positionChange == null ? "new" :
+        positionChange > 0.05 ? "improved" : positionChange < -0.05 ? "declined" : "stable"
+    };
+  });
+  const daily = dailyRows.map(row => ({
+    date: row.keys?.[0] || "",
+    clicks: Math.max(0, Number(row.clicks) || 0),
+    impressions: Math.max(0, Number(row.impressions) || 0),
+    ctr: Math.max(0, Number(row.ctr) || 0),
+    position: Number.isFinite(Number(row.position)) ? Number(row.position) : null
+  })).filter(row => row.date).sort((a, b) => a.date.localeCompare(b.date));
+  const totals = daily.reduce((acc, row) => {
+    acc.clicks += row.clicks;
+    acc.impressions += row.impressions;
+    if (row.impressions > 0 && row.position != null) {
+      acc.weightedPosition += row.position * row.impressions;
+      acc.positionWeight += row.impressions;
+    }
+    return acc;
+  }, { clicks: 0, impressions: 0, weightedPosition: 0, positionWeight: 0 });
+  return {
+    connected: true,
+    configured: true,
+    service: "searchConsole",
+    property,
+    accountEmail: connections[0].account_email,
+    ...ranges,
+    updatedThrough: ranges.endDate,
+    totals: {
+      clicks: totals.clicks,
+      impressions: totals.impressions,
+      ctr: totals.impressions ? totals.clicks / totals.impressions : 0,
+      averagePosition: totals.positionWeight ? totals.weightedPosition / totals.positionWeight : null,
+      queries: rows.length
+    },
+    rows,
+    daily
+  };
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -297,6 +442,10 @@ export default async function handler(req, res) {
     }
     if (req.method === "GET" && url.searchParams.get("action") === "metrics") {
       return res.status(200).json(await dashboardMetrics(user.id, service, url.searchParams.get("projectKey")));
+    }
+    if (req.method === "GET" && url.searchParams.get("action") === "rankings") {
+      if (service !== "searchConsole") return res.status(400).json({ error: "Rank tracking uses Google Search Console." });
+      return res.status(200).json(await searchConsoleRankings(user.id, url.searchParams.get("projectKey"), url.searchParams.get("days")));
     }
     if (req.method === "POST" && req.body?.action === "save") {
       const row = await saveSelection(user.id, service, req.body);
