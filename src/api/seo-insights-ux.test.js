@@ -26,6 +26,7 @@ test("Insights pages show saved audit state and avoid duplicated or unrelated co
   assert.match(analyzer, /seoToolDescriptions\[activeView\]/);
   assert.match(panel, /\(tool==="all"\|\|tool==="suite"\)&&<h3>Advanced SEO workspace<\/h3>/);
   assert.match(panel, /Keyword metrics/);
+  assert.match(analyzer, /isInsightsHost\?"Site Audit"/);
   assert.match(panel, /seo-integration-unavailable/);
   const gbp = await read("../server/api/seo-gbp.js");
   assert.match(gbp, /configured:false,message:"Google Business Profile is not configured for this deployment/);

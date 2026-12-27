@@ -1082,3 +1082,48 @@
 .seo-insights .seo-suite-group-heading h2 { margin:0 0 4px; color:var(--tb-navy); font-size:14px; }
 .seo-insights .seo-suite-group-heading p { margin:0; color:var(--tb-muted); font-size:11px; line-height:1.5; }
 .seo-insights .seo-integration-unavailable { padding:10px 12px; border:1px solid #f1d7c9; border-radius:8px; background:#fff7f2; color:#9b3e1b!important; }
+
+
+/* Give the Insights Site Audit view a clear title and useful crawl controls. */
+.seo-insights.seo-view-audit .seo-hero {
+  max-width:900px;
+  margin:0 auto 28px;
+  padding:20px;
+  text-align:left;
+  background:#fff;
+  border:1px solid var(--tb-line);
+  border-radius:14px;
+}
+.seo-insights.seo-view-audit .seo-hero .seo-kicker,
+.seo-insights.seo-view-audit .seo-hero>h1,
+.seo-insights.seo-view-audit .seo-hero>p,
+.seo-insights.seo-view-audit .seo-hero .seo-crawl-options,
+.seo-insights.seo-view-audit .seo-hero>.seo-note { display:block; }
+.seo-insights.seo-view-audit .seo-hero h1 {
+  color:var(--tb-navy);
+  margin:10px 0 8px;
+  font-size:clamp(28px,4vw,40px);
+  line-height:1.15;
+  letter-spacing:-1px;
+}
+.seo-insights.seo-view-audit .seo-hero h1 i {
+  color:var(--tb-orange);
+  font-family:inherit;
+  font-style:normal;
+}
+.seo-insights.seo-view-audit .seo-hero>p {
+  max-width:720px;
+  margin:0;
+  color:var(--tb-muted);
+  font-size:13px;
+  line-height:1.6;
+}
+.seo-insights.seo-view-audit .seo-hero .seo-form {
+  max-width:none;
+  margin:18px 0 10px;
+}
+.seo-insights.seo-view-audit .seo-hero .seo-crawl-options {
+  display:flex;
+  justify-content:flex-start;
+  margin:12px 0;
+}
