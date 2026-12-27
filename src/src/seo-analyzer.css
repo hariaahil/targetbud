@@ -1201,3 +1201,38 @@
 .seo-ga4-bar-column time{color:#667085;font-size:9px;line-height:1.2;white-space:nowrap}
 .seo-ga4-note{max-width:none!important;margin:13px 0 0!important;color:#667085!important;font-size:11px!important;text-align:left}
 @media(max-width:640px){.seo-ga4-summary{grid-template-columns:1fr}.seo-ga4-summary article{padding:11px 13px}.seo-ga4-summary strong{font-size:21px}.seo-ga4-charts{gap:10px}.seo-ga4-chart{padding:12px 8px}.seo-ga4-bars{gap:2px}.seo-ga4-bar-value{font-size:7px}.seo-ga4-bar-column time{font-size:8px;transform:rotate(-35deg);transform-origin:top center;margin-top:3px}.seo-ga4-bar-column{height:140px}.seo-ga4-bar-track{height:82px}}
+
+/* Insights Site Audit workspace: clearer report navigation and a data-led overview. */
+.seo-insights .seo-audit-workspace-nav{position:sticky;top:0;z-index:20;display:flex;gap:5px;overflow-x:auto;margin:22px 0 8px;padding:8px 0;background:#f6f5f1;border-bottom:1px solid #dedfd8;scrollbar-width:thin}
+.seo-insights .seo-audit-workspace-nav a{flex:0 0 auto;padding:10px 13px;border-radius:7px;color:#5c6558;text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap}
+.seo-insights .seo-audit-workspace-nav a:hover,.seo-insights .seo-audit-workspace-nav a:focus-visible{background:#e9ede5;color:#263323;outline-offset:2px}
+.seo-insights .seo-audit-workspace-nav a.active{background:#263323;color:#fff}
+.seo-insights .seo-results{max-width:1180px;margin:0 auto 48px}
+.seo-insights .seo-audit-overview-panel{margin:20px 0 25px;padding:22px;border:1px solid #e3e6df;border-radius:11px;background:#fbfcf9}
+.seo-insights .seo-audit-overview-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.seo-insights .seo-audit-overview-heading small{font-size:10px;font-weight:800;letter-spacing:1.5px;color:#6a795f}
+.seo-insights .seo-audit-overview-heading h3{margin:6px 0;font-size:20px;color:#263323}
+.seo-insights .seo-audit-overview-heading p{margin:0;color:#687064;font-size:12px;line-height:1.6}
+.seo-insights .seo-audit-overview-heading>a{flex:0 0 auto;color:#344c30;font-size:12px;font-weight:700;text-decoration:none}
+.seo-insights .seo-audit-overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.seo-insights .seo-audit-overview-grid article{display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid #e6e9e2;border-radius:8px;background:#fff;min-width:0}
+.seo-insights .seo-audit-overview-grid article>span{font-size:11px;color:#687064}
+.seo-insights .seo-audit-overview-grid article>strong{font-size:29px;line-height:1.1;color:#263323}
+.seo-insights .seo-audit-overview-grid article>strong small{font-size:13px;color:#7b8277}
+.seo-insights .seo-audit-overview-grid article>strong em{display:block;margin-top:7px;font-size:11px;font-style:normal;font-weight:500;color:#687064}
+.seo-insights .seo-audit-top-issues{border-top:1px solid #e6e9e2;padding-top:14px}
+.seo-insights .seo-audit-top-issues h4{margin:0 0 8px;font-size:14px;color:#263323}
+.seo-insights .seo-audit-issue-row{display:grid;grid-template-columns:78px minmax(0,1fr) 16px;align-items:start;gap:12px;padding:12px 3px;border-bottom:1px solid #eceee9;color:#263323;text-decoration:none}
+.seo-insights .seo-audit-issue-row>span:nth-child(2){min-width:0}
+.seo-insights .seo-audit-issue-row b{display:block;font-size:12px}
+.seo-insights .seo-audit-issue-row small{display:block;margin-top:4px;color:#687064;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.seo-insights .seo-audit-severity{display:inline-flex;justify-content:center;padding:5px 7px;border-radius:5px;background:#f0f1ed;color:#60665d;font-size:10px;font-weight:800}
+.seo-insights .seo-audit-severity.error,.seo-insights .seo-audit-severity.bad{background:#fbe9e6;color:#9d392f}
+.seo-insights .seo-audit-severity.warning,.seo-insights .seo-audit-severity.warn{background:#fff2dc;color:#8c5d16}
+.seo-insights .seo-audit-issue-row:hover{background:#f4f6f1}
+.seo-insights .seo-audit-no-issues{padding:14px;color:#687064;font-size:12px}
+.seo-insights .seo-audit-shortcuts{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.seo-insights .seo-audit-shortcuts a{padding:8px 10px;border:1px solid #dfe4da;border-radius:6px;color:#40533b;font-size:11px;font-weight:700;text-decoration:none;background:#fff}
+.seo-insights #seo-checks,.seo-insights #seo-technical,.seo-insights #seo-deep-crawl,.seo-insights #seo-audit-history,.seo-insights #seo-advanced,.seo-insights #seo-page-details{scroll-margin-top:86px}
+@media(max-width:680px){.seo-insights .seo-audit-workspace-nav{margin-inline:-16px;padding-inline:16px}.seo-insights .seo-audit-overview-panel{padding:15px}.seo-insights .seo-audit-overview-heading{flex-direction:column}.seo-insights .seo-audit-overview-grid{grid-template-columns:1fr;gap:8px}.seo-insights .seo-audit-overview-grid article{padding:13px}.seo-insights .seo-audit-issue-row{grid-template-columns:68px minmax(0,1fr) 12px;gap:8px}}
+@media print{.seo-insights .seo-audit-workspace-nav,.seo-insights .seo-audit-shortcuts{display:none!important}}
