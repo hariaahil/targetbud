@@ -1077,3 +1077,8 @@
   }
   .seo-insights .seo-suite-card form button { flex:0 0 auto; min-height:42px; }
 }
+
+.seo-insights .seo-suite-group-heading { margin:18px 0 8px; padding:12px 0 0; border-top:1px solid var(--tb-line); }
+.seo-insights .seo-suite-group-heading h2 { margin:0 0 4px; color:var(--tb-navy); font-size:14px; }
+.seo-insights .seo-suite-group-heading p { margin:0; color:var(--tb-muted); font-size:11px; line-height:1.5; }
+.seo-insights .seo-integration-unavailable { padding:10px 12px; border:1px solid #f1d7c9; border-radius:8px; background:#fff7f2; color:#9b3e1b!important; }
