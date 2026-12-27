@@ -26,6 +26,9 @@ test("Insights pages show saved audit state and avoid duplicated or unrelated co
   assert.match(analyzer, /seoToolDescriptions\[activeView\]/);
   assert.match(panel, /\(tool==="all"\|\|tool==="suite"\)&&<h3>Advanced SEO workspace<\/h3>/);
   assert.match(panel, /Keyword metrics/);
+  assert.match(panel, /seo-table-empty/);
+  assert.match(panel, /Historical monitoring/);
+  assert.match(css, /Swipe horizontally to see more columns/);
   assert.match(analyzer, /isInsightsHost\?"Site Audit"/);
   assert.match(panel, /seo-integration-unavailable/);
   const gbp = await read("../server/api/seo-gbp.js");
