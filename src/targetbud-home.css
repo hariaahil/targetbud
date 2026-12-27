@@ -393,7 +393,7 @@
 .tb-stage-plain-language{max-width:1280px;margin:0 auto;padding:76px 36px;border-top:1px solid #eaecf0}
 .tb-stage-explainer-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .tb-stage-explainer-card{min-height:205px;padding:23px;border:1px solid #eaecf0;border-radius:13px;background:#fff}
-.tb-stage-explainer-card>span{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#fff1eb;color:#c43b15;font-size:10px;font-weight:750}
+.tb-stage-explainer-card>span{display:inline-flex;align-items:center;padding:5px 11px;border-radius:999px;background:#fff1eb;color:#c43b15;font-size:10.5px;font-weight:750;letter-spacing:.3px}
 .tb-stage-explainer-card h3{margin:18px 0 8px;color:#101828;font-size:15px;letter-spacing:-.2px}
 .tb-stage-explainer-card p{margin:0;color:#475467;font-size:11px;line-height:1.75}
 @media(max-width:760px){

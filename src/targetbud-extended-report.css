@@ -1304,23 +1304,23 @@
   .tb-report-shell.tb-site-report-shell { width: calc(100% - 20px); }
   .tb-report-shell.tb-site-report-shell > .tb-report-nav.tb-report-nav-grouped {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5px;
-    padding: 6px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px;
     overflow: visible;
   }
   .tb-report-nav-group { display: contents; }
   .tb-report-shell.tb-site-report-shell > .tb-report-nav button {
     width: 100%;
-    min-height: 44px;
-    padding: 6px 4px;
-    flex-direction: column;
-    gap: 2px;
-    justify-content: center;
-    text-align: center;
+    min-height: 38px;
+    padding: 7px 10px;
+    flex-direction: row;
+    gap: 6px;
+    justify-content: space-between;
+    text-align: left;
     white-space: normal;
     font-size: 11px;
-    line-height: 1.2;
+    line-height: 1.25;
   }
   .tb-report-shell.tb-site-report-shell > .tb-report-nav .tb-nav-label {
     white-space: normal;
