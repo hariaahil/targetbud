@@ -4,6 +4,7 @@ import {
   normalizePublicDomain,
   matchDomainHost,
   parseGoogleSerpHtml,
+  normalizeSerperResults,
   discoverOrganicKeywords
 } from "./organic-keywords.js";
 import { handleSeoApi } from "./seo-api.js";
@@ -173,4 +174,73 @@ test("handleSeoApi enforces rate limit and validation on /api/organic-keywords",
     { SEO_RATE_LIMITER: { async limit() { return { success: true }; } } }
   );
   assert.equal(invalid.status, 400);
+});
+
+test("normalizeSerperResults extracts organic Top 10 and excludes google-owned hosts", () => {
+  const normalized = normalizeSerperResults({
+    organic: [
+      { title: "Google Maps", link: "https://maps.google.com/?q=target", position: 1 },
+      { title: "Target India", link: "https://india.target.com/", position: 1 },
+      { title: "Target", link: "https://www.target.com/", position: 2 }
+    ],
+    relatedSearches: [{ query: "target online" }]
+  });
+  assert.equal(normalized.results.length, 2);
+  assert.deepEqual(normalized.results.map((r) => ({ pos: r.position, url: r.url })), [
+    { pos: 1, url: "https://india.target.com/" },
+    { pos: 2, url: "https://www.target.com/" }
+  ]);
+  assert.deepEqual(normalized.suggestions, ["target online"]);
+});
+
+test("discoverOrganicKeywords verifies candidates via Serper API and fails clearly when SERPER_API_KEY is missing", async () => {
+  await assert.rejects(
+    () => discoverOrganicKeywords({ domain: "target.com", country: "in", device: "desktop" }, {}),
+    /missing SERPER_API_KEY/i
+  );
+
+  const originalFetch = globalThis.fetch;
+  const serperCalls = [];
+  try {
+    globalThis.fetch = async (input, init = {}) => {
+      const url = new URL(String(input));
+      if (url.hostname === "suggestqueries.google.com") {
+        return new Response(JSON.stringify(["target", ["target", "target india"]]), {
+          status: 200,
+          headers: { "content-type": "application/json" }
+        });
+      }
+      if (url.hostname === "google.serper.dev" && url.pathname === "/search") {
+        assert.equal(init.headers["X-API-KEY"], "serper-test-key");
+        const body = JSON.parse(init.body);
+        serperCalls.push(body);
+        if (body.q === "target") {
+          return new Response(
+            JSON.stringify({
+              organic: [{ title: "Target India", link: "https://india.target.com/", position: 1 }]
+            }),
+            { status: 200, headers: { "content-type": "application/json" } }
+          );
+        }
+        return new Response(JSON.stringify({ organic: [] }), {
+          status: 200,
+          headers: { "content-type": "application/json" }
+        });
+      }
+      return new Response("", { status: 404 });
+    };
+
+    const res = await discoverOrganicKeywords(
+      { domain: "target.com", country: "in", device: "desktop" },
+      { SERPER_API_KEY: "serper-test-key" }
+    );
+    assert.ok(serperCalls.length > 0);
+    assert.equal(serperCalls[0].gl, "in");
+    assert.equal(res.results.length, 1);
+    assert.equal(res.results[0].keyword, "target");
+    assert.equal(res.results[0].position, 1);
+    assert.equal(res.results[0].rankingUrl, "https://india.target.com/");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

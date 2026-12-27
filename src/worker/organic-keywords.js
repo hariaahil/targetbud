@@ -1,9 +1,9 @@
 const MAX_INPUT_LENGTH = 2048;
 const MAX_RESULTS = 10;
 const MAX_CANDIDATES = 14;
-const SERP_CONCURRENCY = 2;
+const SERP_CONCURRENCY = 3;
 const CACHE_TTL_HOURS = 24;
-const FETCH_TIMEOUT_MS = 3_500;
+const FETCH_TIMEOUT_MS = 6_000;
 const AUTOCOMPLETE_TIMEOUT_MS = 4_000;
 const METADATA_TIMEOUT_MS = 4_000;
 const MAX_METADATA_BYTES = 200_000;
@@ -22,17 +22,6 @@ const MULTI_PART_TLDS = new Set([
   "com.au", "net.au", "org.au",
   "co.nz", "co.jp", "com.br", "com.sg"
 ]);
-
-const MOBILE_USER_AGENT =
-  "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
-
-class GoogleBlockedError extends Error {
-  constructor(message) {
-    super(message);
-    this.name = "GoogleBlockedError";
-    this.status = 503;
-  }
-}
 
 export function normalizePublicDomain(raw) {
   if (typeof raw !== "string" || !raw.trim() || raw.trim().length > MAX_INPUT_LENGTH) {
@@ -439,50 +428,94 @@ async function queryGatewaySerp(keyword, country, env, signal) {
   return normalized;
 }
 
-async function queryBrowserSerp(keyword, country, device, env) {
-  if (!env?.BROWSER || typeof env.BROWSER.quickAction !== "function") {
-    throw new Error("Google search verification browser is not available in this environment.");
-  }
-  const searchUrl = new URL("https://www.google.com/search");
-  searchUrl.searchParams.set("q", keyword);
-  searchUrl.searchParams.set("gl", country);
-  searchUrl.searchParams.set("hl", "en");
-  searchUrl.searchParams.set("num", "10");
-  searchUrl.searchParams.set("pws", "0");
+export function normalizeSerperResults(data) {
+  const rows = Array.isArray(data?.organic) ? data.organic : [];
+  const results = [];
+  const seenUrls = new Set();
 
-  const options = {
-    url: searchUrl.toString(),
-    gotoOptions: { waitUntil: "load", timeout: 8_000 },
-    rejectResourceTypes: ["media", "font"]
+  for (const row of rows) {
+    const link = row?.link || row?.url;
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(link);
+    } catch {
+      continue;
+    }
+    if (!["http:", "https:"].includes(parsedUrl.protocol)) continue;
+    if (isGoogleOwnedHost(parsedUrl.hostname)) continue;
+
+    const cleanUrl = parsedUrl.toString().slice(0, 2048);
+    if (seenUrls.has(cleanUrl)) continue;
+    seenUrls.add(cleanUrl);
+
+    const rawPosition = Number(row?.position);
+    const position = Number.isInteger(rawPosition) && rawPosition >= 1 && rawPosition <= 10
+      ? rawPosition
+      : results.length + 1;
+
+    results.push({
+      position,
+      url: cleanUrl,
+      hostname: parsedUrl.hostname.toLowerCase(),
+      title: String(row?.title || "").slice(0, 300)
+    });
+
+    if (results.length >= 10) break;
+  }
+
+  const suggestions = Array.isArray(data?.relatedSearches)
+    ? data.relatedSearches.map(item => String(item?.query || "").trim()).filter(Boolean).slice(0, 10)
+    : [];
+
+  return { results, suggestions };
+}
+
+async function querySerperSerp(keyword, country, device, env, signal) {
+  const apiKey = String(env?.SERPER_API_KEY || "").trim();
+  if (!apiKey) {
+    const err = new Error("Serper API is not configured yet (missing SERPER_API_KEY on the Worker).");
+    err.status = 503;
+    throw err;
+  }
+
+  const timeout = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  const body = {
+    q: keyword,
+    gl: country,
+    hl: "en",
+    num: 10
   };
   if (device === "mobile") {
-    options.userAgent = MOBILE_USER_AGENT;
+    body.device = "mobile";
   }
 
-  const response = await env.BROWSER.quickAction("content", options);
-  if (response?.ok === false || Number(response?.status) >= 400) {
-    throw new Error(`Google search render returned status ${response?.status || 502}.`);
-  }
-  let payload = response;
-  if (typeof response?.text === "function") {
-    const raw = await response.text();
-    try {
-      payload = JSON.parse(raw);
-    } catch {
-      payload = raw;
+  const response = await fetch("https://google.serper.dev/search", {
+    method: "POST",
+    headers: {
+      "X-API-KEY": apiKey,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(body),
+    signal: combined
+  });
+
+  if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      const err = new Error("Serper API authentication failed. Check SERPER_API_KEY on the Worker.");
+      err.status = 503;
+      throw err;
     }
+    if (response.status === 429) {
+      const err = new Error("Serper API rate or credit limit reached. Please try again later.");
+      err.status = 429;
+      throw err;
+    }
+    throw new Error(`Serper API returned HTTP ${response.status}.`);
   }
-  const html = typeof payload === "string"
-    ? payload
-    : payload?.html || payload?.content || payload?.result?.html || payload?.result?.content || payload?.result || payload?.data?.html || payload?.data?.content || "";
 
-  const parsed = parseGoogleSerpHtml(html);
-  if (parsed.blocked) {
-    throw new GoogleBlockedError(
-      "Google temporarily blocked automated verification with a CAPTCHA or unusual-traffic check. Please try again later."
-    );
-  }
-  return { results: parsed.results, suggestions: [] };
+  const data = await response.json();
+  return normalizeSerperResults(data);
 }
 
 function getSupabaseConfig(env) {
@@ -609,32 +642,29 @@ export async function discoverOrganicKeywords(
   const verified = [];
   const checkedCandidates = [];
   const cacheRows = [];
-  let gatewayHealthy = Boolean(env?.INSIGHTS_SEARXNG_BASE_URL);
+  const hasSerper = Boolean(String(env?.SERPER_API_KEY || "").trim());
+  const hasGateway = Boolean(String(env?.INSIGHTS_SEARXNG_BASE_URL || "").trim());
+  if (!hasSerper && !hasGateway) {
+    const err = new Error("Serper API is not configured yet (missing SERPER_API_KEY on the Worker).");
+    err.status = 503;
+    throw err;
+  }
+
   let serpFailures = 0;
   let lastError = null;
-  let blockedByGoogle = null;
 
   const verifyOne = async (keyword) => {
     let serp;
-    if (gatewayHealthy) {
-      try {
+    try {
+      if (hasSerper) {
+        serp = await querySerperSerp(keyword, normalizedCountry, normalizedDevice, env, signal);
+      } else {
         serp = await queryGatewaySerp(keyword, normalizedCountry, env, signal);
-      } catch (err) {
-        gatewayHealthy = false;
-        lastError = err;
       }
-    }
-    if (!serp) {
-      try {
-        serp = await queryBrowserSerp(keyword, normalizedCountry, normalizedDevice, env);
-      } catch (err) {
-        if (err instanceof GoogleBlockedError) {
-          blockedByGoogle = err;
-        }
-        serpFailures += 1;
-        lastError = err;
-        return;
-      }
+    } catch (err) {
+      serpFailures += 1;
+      lastError = err;
+      return;
     }
 
     checkedCandidates.push(keyword);
@@ -679,27 +709,21 @@ export async function discoverOrganicKeywords(
     }
   };
 
-  const startedAt = Date.now();
-  let index = 0;
-  while (index < candidates.length) {
+  for (let i = 0; i < candidates.length; i += SERP_CONCURRENCY) {
     if (signal?.aborted) throw new Error("Request cancelled.");
-    if (verified.length >= MAX_RESULTS || blockedByGoogle) break;
-    if (Date.now() - startedAt > 30_000 && checkedCandidates.length > 0) break;
-    const step = gatewayHealthy ? SERP_CONCURRENCY : 1;
-    const batch = candidates.slice(index, index + step);
-    index += step;
+    if (verified.length >= MAX_RESULTS) break;
+    const batch = candidates.slice(i, i + SERP_CONCURRENCY);
     await Promise.all(batch.map(verifyOne));
-  }
-
-  if (blockedByGoogle && verified.length === 0) {
-    throw blockedByGoogle;
+    if (checkedCandidates.length === 0 && serpFailures > 0) break;
   }
 
   if (checkedCandidates.length === 0 && serpFailures > 0) {
-    throw new Error(
+    const err = new Error(
       lastError?.message ||
         "Google organic search results could not be retrieved right now. Please try again shortly."
     );
+    if (lastError?.status) err.status = lastError.status;
+    throw err;
   }
 
   await writeCachedKeywords(cacheRows, env);
