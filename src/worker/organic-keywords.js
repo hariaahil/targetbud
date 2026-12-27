@@ -162,26 +162,30 @@ export function parseGoogleSerpHtml(html) {
     .replace(/<noscript\b[\s\S]*?<\/noscript>/gi, " ")
     .replace(/<svg\b[\s\S]*?<\/svg>/gi, " ");
 
-  // Remove known ad containers and AI overview / People Also Ask sections before scanning organic links.
-  cleaned = cleaned
-    .replace(/<div\b[^>]*id=["'](?:tads|tadsb|bottomads)["'][^>]*>[\s\S]*?<\/div>\s*<\/div>/gi, " ")
-    .replace(/<div\b[^>]*data-text-ad[^>]*>[\s\S]*?<\/div>/gi, " ")
-    .replace(/<div\b[^>]*data-attrid=["'][^"']*ai_overview[^"']*["'][^>]*>[\s\S]*?<\/div>/gi, " ")
-    .replace(/<div\b[^>]*class=["'][^"']*related-question-pair[^"']*["'][^>]*>[\s\S]*?<\/div>/gi, " ");
-
   const rsoIndex = cleaned.search(/id=["']rso["']/i);
   const searchIndex = cleaned.search(/id=["']search["']/i);
   const startIndex = rsoIndex !== -1 ? rsoIndex : searchIndex !== -1 ? searchIndex : 0;
-  const scoped = cleaned.slice(startIndex);
+  let scoped = cleaned.slice(startIndex);
+
+  const bottomAdsIndex = scoped.search(/id=["'](?:bottomads|botstuff|foot)["']/i);
+  if (bottomAdsIndex > 0) {
+    scoped = scoped.slice(0, bottomAdsIndex);
+  }
 
   const results = [];
   const seenUrls = new Set();
 
   // Standard Google organic results wrap an <h3> inside an <a href="https://...">
-  const linkPattern = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const linkPattern = /<a\b([^>]*)href=["']([^"']+)["']([^>]*)>([\s\S]*?)<\/a>/gi;
   for (const match of scoped.matchAll(linkPattern)) {
-    const rawHref = decodeHtmlEntities(match[1]);
-    const innerHtml = match[2];
+    const attrs = `${match[1]} ${match[3]}`;
+    const rawHref = decodeHtmlEntities(match[2]);
+    const innerHtml = match[4];
+    if (/data-ae=|data-text-ad|adurl=/i.test(attrs)) continue;
+    const contextBefore = scoped.slice(Math.max(0, (match.index || 0) - 250), match.index || 0);
+    const lastClose = contextBefore.lastIndexOf("</div>");
+    const openContext = lastClose >= 0 ? contextBefore.slice(lastClose) : contextBefore;
+    if (/data-attrid=["'][^"']*ai_overview|related-question-pair|data-text-ad/i.test(openContext)) continue;
     const h3Match = innerHtml.match(/<h3\b[^>]*>([\s\S]*?)<\/h3>/i);
     if (!h3Match) continue;
 
@@ -444,8 +448,8 @@ async function queryBrowserSerp(keyword, country, device, env) {
 
   const options = {
     url: searchUrl.toString(),
-    gotoOptions: { waitUntil: "domcontentloaded", timeout: 10_000 },
-    rejectResourceTypes: ["image", "media", "font", "stylesheet"]
+    gotoOptions: { waitUntil: "networkidle2", timeout: 10_000 },
+    rejectResourceTypes: ["media", "font"]
   };
   if (device === "mobile") {
     options.userAgent = MOBILE_USER_AGENT;
@@ -671,10 +675,15 @@ export async function discoverOrganicKeywords(
     }
   };
 
-  for (let i = 0; i < candidates.length; i += SERP_CONCURRENCY) {
+  const startedAt = Date.now();
+  let index = 0;
+  while (index < candidates.length) {
     if (signal?.aborted) throw new Error("Request cancelled.");
     if (verified.length >= MAX_RESULTS || blockedByGoogle) break;
-    const batch = candidates.slice(i, i + SERP_CONCURRENCY);
+    if (Date.now() - startedAt > 24_000 && checkedCandidates.length > 0) break;
+    const step = gatewayHealthy ? SERP_CONCURRENCY : 1;
+    const batch = candidates.slice(index, index + step);
+    index += step;
     await Promise.all(batch.map(verifyOne));
   }
 
