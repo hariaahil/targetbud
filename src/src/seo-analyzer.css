@@ -1180,3 +1180,24 @@
   .seo-insights .seo-top-actions .seo-free-pill,
   .seo-insights .seo-top-actions .seo-back { display: none; }
 }
+
+
+/* Google Analytics: readable daily traffic charts and plain-language summaries. */
+.seo-ga4-report{width:100%;max-width:1080px;margin:4px auto 0;text-align:left}
+.seo-ga4-period{max-width:none!important;margin:0 0 14px!important;text-align:center}
+.seo-ga4-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.seo-ga4-summary article{min-width:0;padding:14px 16px;border:1px solid #e5e7eb;border-radius:9px;background:#fff;text-align:left}
+.seo-ga4-summary span,.seo-ga4-summary small{display:block;color:#667085;font-size:12px;line-height:1.45}
+.seo-ga4-summary strong{display:block;margin-top:5px;color:#202939;font-size:24px;line-height:1.2;font-weight:700}
+.seo-ga4-summary small{margin-top:5px;font-size:10px}
+.seo-ga4-charts{display:grid;grid-template-columns:1fr;gap:14px}
+.seo-ga4-chart{min-width:0;padding:15px 14px 12px;border:1px solid #e5e7eb;border-radius:9px;background:#fff}
+.seo-ga4-chart h4{margin:0 0 14px;color:#344054;font-size:13px;font-weight:650;text-align:left}
+.seo-ga4-bars{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px;align-items:end;min-height:132px}
+.seo-ga4-bar-column{display:flex;min-width:0;height:132px;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px}
+.seo-ga4-bar-value{display:block;min-height:12px;max-width:100%;overflow:hidden;color:#667085;font-size:9px;line-height:1.2;text-overflow:clip;white-space:nowrap}
+.seo-ga4-bar-track{display:flex;width:100%;height:88px;align-items:flex-end;overflow:hidden;border-radius:4px 4px 0 0;background:#f2f4f7}
+.seo-ga4-bar-track i{display:block;width:100%;min-height:2px;border-radius:4px 4px 0 0;background:#5875d9}
+.seo-ga4-bar-column time{color:#667085;font-size:9px;line-height:1.2;white-space:nowrap}
+.seo-ga4-note{max-width:none!important;margin:13px 0 0!important;color:#667085!important;font-size:11px!important;text-align:left}
+@media(max-width:640px){.seo-ga4-summary{grid-template-columns:1fr}.seo-ga4-summary article{padding:11px 13px}.seo-ga4-summary strong{font-size:21px}.seo-ga4-charts{gap:10px}.seo-ga4-chart{padding:12px 8px}.seo-ga4-bars{gap:2px}.seo-ga4-bar-value{font-size:7px}.seo-ga4-bar-column time{font-size:8px;transform:rotate(-35deg);transform-origin:top center;margin-top:3px}.seo-ga4-bar-column{height:140px}.seo-ga4-bar-track{height:82px}}
