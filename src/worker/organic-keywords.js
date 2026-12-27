@@ -3,7 +3,7 @@ const MAX_RESULTS = 10;
 const MAX_CANDIDATES = 14;
 const SERP_CONCURRENCY = 2;
 const CACHE_TTL_HOURS = 24;
-const FETCH_TIMEOUT_MS = 6_000;
+const FETCH_TIMEOUT_MS = 3_500;
 const AUTOCOMPLETE_TIMEOUT_MS = 4_000;
 const METADATA_TIMEOUT_MS = 4_000;
 const MAX_METADATA_BYTES = 200_000;
@@ -432,7 +432,11 @@ async function queryGatewaySerp(keyword, country, env, signal) {
     throw new Error(`SERP gateway returned HTTP ${response.status}.`);
   }
   const data = await response.json();
-  return normalizeGatewayResults(data);
+  const normalized = normalizeGatewayResults(data);
+  if (normalized.results.length === 0) {
+    throw new Error("SERP gateway returned no Google organic results.");
+  }
+  return normalized;
 }
 
 async function queryBrowserSerp(keyword, country, device, env) {
@@ -448,7 +452,7 @@ async function queryBrowserSerp(keyword, country, device, env) {
 
   const options = {
     url: searchUrl.toString(),
-    gotoOptions: { waitUntil: "networkidle2", timeout: 10_000 },
+    gotoOptions: { waitUntil: "load", timeout: 8_000 },
     rejectResourceTypes: ["media", "font"]
   };
   if (device === "mobile") {
@@ -470,7 +474,7 @@ async function queryBrowserSerp(keyword, country, device, env) {
   }
   const html = typeof payload === "string"
     ? payload
-    : payload?.content || payload?.html || payload?.result?.content || payload?.data?.content || "";
+    : payload?.html || payload?.content || payload?.result?.html || payload?.result?.content || payload?.result || payload?.data?.html || payload?.data?.content || "";
 
   const parsed = parseGoogleSerpHtml(html);
   if (parsed.blocked) {
