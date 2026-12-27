@@ -61,5 +61,6 @@ export default function SeoSuitePanel({audit,session,tool="all",onConnectSearchC
  {showCard("agency")&&<div className="seo-suite-group-heading"><h2>Agency workspace</h2><p>Manage client websites and branded reporting.</p></div>}
  {showCard("agency")&&<SeoAgencyWorkspace session={session}/>}
  </div>
+ </div>
  </section>
 }
