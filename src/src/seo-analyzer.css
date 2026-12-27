@@ -1127,3 +1127,23 @@
   justify-content:flex-start;
   margin:12px 0;
 }
+
+
+@media (max-width:720px) {
+  .seo-insights .seo-table-wrap::before {
+    content:"Swipe horizontally to see more columns →";
+    display:block;
+    padding:0 0 8px;
+    color:var(--tb-muted);
+    font-size:10px;
+    line-height:1.4;
+  }
+}
+.seo-insights .seo-table-empty {
+  padding:14px;
+  border:1px dashed var(--tb-line);
+  border-radius:9px;
+  background:#fbfcfe;
+}
+.seo-insights .seo-table-empty strong { color:var(--tb-navy); font-size:12px; }
+.seo-insights .seo-table-empty p { margin:5px 0 0; color:var(--tb-muted); font-size:11px; line-height:1.5; }
