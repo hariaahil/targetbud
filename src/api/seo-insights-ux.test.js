@@ -1,0 +1,60 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const read = (path) => readFile(resolve(here, path), "utf8");
+import gbpHandler from "../server/api/seo-gbp.js";
+
+test("Insights responsive navigation and tool forms remain usable on mobile", async () => {
+  const css = await read("../src/seo-analyzer.css");
+  assert.match(css, /\.seo-insights \.seo-sidebar\s*\{[\s\S]*?flex-direction:\s*row/);
+  assert.match(css, /\.seo-insights \.seo-sidebar \.seo-side-label\s*\{[\s\S]*?display:\s*inline-flex/);
+  assert.match(css, /\.seo-insights \.seo-suite-card form input[^\{]*\{[\s\S]*?height:\s*42px/);
+  assert.match(css, /\.seo-insights \.seo-suite-card form textarea\s*\{[\s\S]*?min-height:\s*112px/);
+});
+
+test("Insights pages show saved audit state and avoid duplicated or unrelated content", async () => {
+  const analyzer = await read("../src/SeoAnalyzer.jsx");
+  const panel = await read("../src/SeoSuitePanel.jsx");
+  assert.match(analyzer, /selectedAuditHistory \? <div className="seo-dashboard-setup seo-domain-saved-audit">/);
+  assert.match(analyzer, /<span>1 of 4<\/span>/);
+  assert.match(analyzer, /Website project/);
+  assert.match(analyzer, /\(!isInsightsHost\|\|activeView==="audit"\)/);
+  assert.match(analyzer, /seoToolDescriptions\[activeView\]/);
+  assert.match(panel, /\(tool==="all"\|\|tool==="suite"\)&&<h3>Advanced SEO workspace<\/h3>/);
+  assert.match(panel, /Keyword metrics/);
+  assert.match(panel, /seo-integration-unavailable/);
+  const gbp = await read("../server/api/seo-gbp.js");
+  assert.match(gbp, /configured:false,message:"Google Business Profile is not configured for this deployment/);
+  assert.match(gbp, /configured:true,updatedAt/);
+});
+
+test("Google Business Profile status is a normal unconfigured state when OAuth is absent", async () => {
+  const keys = ["SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "GBP_CLIENT_ID", "GBP_CLIENT_SECRET", "GBP_REDIRECT_URI", "GBP_TOKEN_ENCRYPTION_KEY"];
+  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  let statusCode = 0;
+  let body = null;
+  const response = {
+    setHeader() {},
+    status(code) { statusCode = code; return this; },
+    json(value) { body = value; return this; },
+  };
+  try {
+    process.env.SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_ANON_KEY = "test-anon";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service";
+    for (const key of keys.slice(3)) delete process.env[key];
+    await gbpHandler({ method: "GET", url: "/api/seo-gbp?action=status", headers: {} }, response);
+    assert.equal(statusCode, 200);
+    assert.equal(body.configured, false);
+    assert.match(body.message, /Google Business Profile is not configured/);
+  } finally {
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
+});
