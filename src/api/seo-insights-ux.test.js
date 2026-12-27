@@ -6,6 +6,7 @@ import { dirname, resolve } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (path) => readFile(resolve(here, path), "utf8");
+import gbpHandler from "../server/api/seo-gbp.js";
 
 test("Insights responsive navigation and tool forms remain usable on mobile", async () => {
   const css = await read("../src/seo-analyzer.css");
@@ -29,4 +30,31 @@ test("Insights pages show saved audit state and avoid duplicated or unrelated co
   const gbp = await read("../server/api/seo-gbp.js");
   assert.match(gbp, /configured:false,message:"Google Business Profile is not configured for this deployment/);
   assert.match(gbp, /configured:true,updatedAt/);
+});
+
+test("Google Business Profile status is a normal unconfigured state when OAuth is absent", async () => {
+  const keys = ["SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "GBP_CLIENT_ID", "GBP_CLIENT_SECRET", "GBP_REDIRECT_URI", "GBP_TOKEN_ENCRYPTION_KEY"];
+  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  let statusCode = 0;
+  let body = null;
+  const response = {
+    setHeader() {},
+    status(code) { statusCode = code; return this; },
+    json(value) { body = value; return this; },
+  };
+  try {
+    process.env.SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_ANON_KEY = "test-anon";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service";
+    for (const key of keys.slice(3)) delete process.env[key];
+    await gbpHandler({ method: "GET", url: "/api/seo-gbp?action=status", headers: {} }, response);
+    assert.equal(statusCode, 200);
+    assert.equal(body.configured, false);
+    assert.match(body.message, /Google Business Profile is not configured/);
+  } finally {
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
 });
