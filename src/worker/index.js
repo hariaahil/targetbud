@@ -17,7 +17,8 @@ const PUBLIC_SITEMAP_PATHS = [
   "/blog/how-to-write-seo-friendly-blog-posts",
   "/blog/title-tags-meta-descriptions-headings-guide",
   "/free-tools",
-  "/free-tools/roi-calculator"
+  "/free-tools/roi-calculator",
+  "/free-tools/organic-keyword-explorer"
 ];
 
 const PUBLIC_PAGE_META = {
@@ -61,6 +62,14 @@ const PUBLIC_PAGE_META = {
     title: "Free Marketing ROI Calculator | TargetBud",
     description: "Calculate marketing return on investment with simple ROI and campaign estimates using ad spend, leads, conversion rate and average sale value."
   },
+  "/free-tools/organic-keyword-explorer": {
+    title: "Organic Keyword Explorer | TargetBud",
+    description: "Discover keywords where any website ranks in Google's organic search results. Free public tool, no login required."
+  },
+  "/organic-keyword-explorer": {
+    title: "Organic Keyword Explorer | TargetBud",
+    description: "Discover keywords where any website ranks in Google's organic search results. Free public tool, no login required."
+  },
   "/blog": {
     title: "SEO Blog: Practical SEO Guides and Tutorials | TargetBud",
     description: "Learn practical SEO with TargetBud guides on website audits, technical SEO, content writing, titles, meta descriptions and headings."
@@ -89,6 +98,8 @@ const PUBLIC_PAGE_H1 = {
   "/cookie-policy": "Cookie policy.",
   "/free-tools": "Free marketing tools to help you make better decisions.",
   "/free-tools/roi-calculator": "Calculate your marketing return on investment.",
+  "/free-tools/organic-keyword-explorer": "Organic Keyword Explorer",
+  "/organic-keyword-explorer": "Organic Keyword Explorer",
   "/blog": "Practical SEO guides to help your website grow.",
   "/blog/seo-audit-checklist-for-small-business-websites": "SEO Audit Checklist for Small Business Websites: 15 Checks That Matter",
   "/blog/how-to-write-seo-friendly-blog-posts": "How to Write SEO-Friendly Blog Posts: A Practical Step-by-Step Guide",
@@ -102,6 +113,7 @@ const PUBLIC_PAGE_LINKS = [
   ["/blog", "Blogs"],
   ["/free-tools", "Free tools"],
   ["/free-tools/roi-calculator", "ROI calculator"],
+  ["/free-tools/organic-keyword-explorer", "Organic Keyword Explorer"],
   ["/privacy-policy", "Privacy Policy"],
   ["/terms", "Terms"],
   ["/disclaimer", "Disclaimer"],
@@ -111,6 +123,7 @@ const PUBLIC_PAGE_LINKS = [
 const KNOWN_MAIN_PATHS = new Set([
   ...PUBLIC_SITEMAP_PATHS,
   ...NOINDEX_PUBLIC_PATHS,
+  "/organic-keyword-explorer",
   "/report",
   "/tools"
 ]);

@@ -5,6 +5,7 @@ import { crawlTargetBud } from "./site-crawl.js";
 import { parseRobotsRules, isRobotsAllowed as robotsAllows } from "./robots.js";
 import { buildExtendedReport, runOriginProbes } from "./extended-checks.js";
 import { runBrowserCheck } from "./browser-checks.js";
+import { discoverOrganicKeywords } from "./organic-keywords.js";
 const MAX_URL_LENGTH = 2048;
 const MAX_HTML_BYTES = 1_500_000;
 const MAX_REDIRECTS = 4;
@@ -317,7 +318,7 @@ async function runSinglePageAnalysis(targetUrl, requestSignal, { extended = fals
 
 export async function handleSeoApi(request, env, ctx) {
   const url = new URL(request.url);
-  if (url.pathname !== "/api/analyze" && url.pathname !== "/api/technical" && url.pathname !== "/api/sitemap-discovery" && url.pathname !== "/api/site-crawl" && url.pathname !== "/api/browser-check") {
+  if (url.pathname !== "/api/analyze" && url.pathname !== "/api/technical" && url.pathname !== "/api/sitemap-discovery" && url.pathname !== "/api/site-crawl" && url.pathname !== "/api/browser-check" && url.pathname !== "/api/organic-keywords") {
     return handleLegacyApi(request, env, ctx);
   }
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
@@ -326,6 +327,16 @@ export async function handleSeoApi(request, env, ctx) {
   catch (error) { return json({ error: error.message }, error.status || 400); }
   try {
     if (!await checkRateLimit(request, env, url.pathname)) return json({ error: "Too many requests. Please wait and try again." }, 429);
+    if (url.pathname === "/api/organic-keywords") {
+      const result = await discoverOrganicKeywords({
+        domain: body?.domain ?? body?.url,
+        country: body?.country || "in",
+        device: body?.device || "desktop",
+        searchEngine: body?.searchEngine || "google",
+        refresh: Boolean(body?.refresh)
+      }, env, request.signal);
+      return json(result);
+    }
     if (url.pathname === "/api/browser-check") {
       const target = parseTarget(body?.url);
       const result = await runBrowserCheck({
@@ -390,7 +401,7 @@ export async function handleSeoApi(request, env, ctx) {
     const message = error?.name === "TimeoutError" || error?.name === "AbortError"
       ? "The website took too long to respond. Please try again."
       : error.message || "Unable to analyze this website.";
-    const status = /publicly accessible|Only public|standard ports|public HTTP\(S\) domains|website domain|valid domain|complete URL|valid website URL|canonical https|No valid same-domain URLs|credentials|redirected too many|HTTP \d+|did not return an HTML|exceeds the analysis size|unsupported URL/i.test(message) ? 400 : 502;
+    const status = /publicly accessible|Only public|Only standard|Only Google search|Enter a valid|standard ports|public HTTP\(S\) domains|website domain|valid domain|complete URL|valid website URL|canonical https|No valid same-domain URLs|credentials|redirected too many|HTTP \d+|did not return an HTML|exceeds the analysis size|unsupported URL/i.test(message) ? 400 : 502;
     return json({ error: message }, status);
   }
 }

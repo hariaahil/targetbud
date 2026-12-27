@@ -25,6 +25,7 @@ import "./targetbud-report.css";
 import "./targetbud-extended-report.css";
 import { BlogHome, BlogArticle, getBlogArticle } from "./TargetBudBlog.jsx";
 import { ToolsLandingPage, RoiCalculatorPage } from "./TargetBudTools.jsx";
+import { OrganicKeywordExplorerPage } from "./OrganicKeywordExplorer.jsx";
 
 function Brand() {
   return <a className="brand" href="/" aria-label="TargetBud home"><img className="brand-logo" src="/favicon.svg" alt="" width="36" height="36" /><span>Target<span className="brand-accent">Bud</span></span></a>;
@@ -43,6 +44,7 @@ function Header() {
       <a href="/contact" onClick={closeMenu}>Contact us</a>
       <a href="/blog" onClick={closeMenu}>Blogs</a>
       <a href="/free-tools" onClick={closeMenu}>Free tools</a>
+      <a href="/free-tools/organic-keyword-explorer" onClick={closeMenu}>Keyword explorer</a>
     </nav>
     <a className="nav-cta" href="/#analyze">Run free audit <span>↗</span></a>
   </header>;
@@ -68,6 +70,7 @@ function Footer() {
         <span>© {new Date().getFullYear()} TargetBud</span>
         <a href="/about">About</a>
         <a href="/contact">Contact</a>
+        <a href="/free-tools/organic-keyword-explorer">Keyword Explorer</a>
         <a href="/privacy-policy">Privacy</a>
         <a href="/terms">Terms</a>
         <a href="/disclaimer">Disclaimer</a>
@@ -759,6 +762,7 @@ export default function TargetBudHome() {
   else if (path === "/report") page = <ReportPage />;
   else if (path === "/free-tools") page = <ToolsLandingPage />;
   else if (path === "/free-tools/roi-calculator") page = <RoiCalculatorPage />;
+  else if (path === "/free-tools/organic-keyword-explorer" || path === "/organic-keyword-explorer") page = <OrganicKeywordExplorerPage />;
   else if (["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy", "/about", "/contact"].includes(path)) page = <ContentPage type={path.slice(1)} />;
   else if (isLegacyRedirect) page = <Home />;
   else page = <main id="main-content" className="inner-page"><div className="section-kicker">404 · PAGE NOT FOUND</div><h1>We couldn't find that page.</h1><p className="inner-lead">The URL you opened does not exist on TargetBud. Run a free SEO audit or return to the homepage.</p><a className="button button-primary" href="/">Back to TargetBud home ↗</a></main>;

@@ -32,7 +32,8 @@ export function ToolsLandingPage() {
       <h1>Practical marketing tools.<br /><em>Free to use.</em></h1>
       <p>Use simple, useful tools to understand your website and make more informed digital marketing decisions. No account or signup required.</p>
       <div className="tb-tools-hero-actions">
-        <a className="button button-primary" href="/free-tools/roi-calculator">Calculate marketing ROI <span>↗</span></a>
+        <a className="button button-primary" href="/free-tools/organic-keyword-explorer">Explore organic keywords <span>↗</span></a>
+        <a className="button button-quiet" href="/free-tools/roi-calculator">Calculate marketing ROI <span>↗</span></a>
         <a className="button button-quiet" href="/#analyze">Run SEO audit <span>↗</span></a>
       </div>
     </section>
@@ -46,6 +47,14 @@ export function ToolsLandingPage() {
       </div>
       <div className="tb-tools-grid">
         <article className="tb-tool-card tb-tool-card-featured">
+          <div className="tb-tool-card-top"><ToolBrandIcon>🔎</ToolBrandIcon><span className="tb-tool-live">AVAILABLE NOW</span></div>
+          <span className="tb-tool-category">Search visibility</span>
+          <h3>Organic Keyword Explorer</h3>
+          <p>Discover keywords where any website ranks in Google&apos;s organic Top 10 search results.</p>
+          <ul><li>Works for any public domain</li><li>Live Google Top 10 position &amp; URL verification</li><li>Country &amp; device selection with CSV export</li></ul>
+          <a className="tb-tool-card-link" href="/free-tools/organic-keyword-explorer">Open Organic Keyword Explorer <span>↗</span></a>
+        </article>
+        <article className="tb-tool-card">
           <div className="tb-tool-card-top"><ToolBrandIcon>↗</ToolBrandIcon><span className="tb-tool-live">AVAILABLE NOW</span></div>
           <span className="tb-tool-category">Marketing performance</span>
           <h3>Marketing ROI Calculator</h3>
