@@ -31,7 +31,15 @@ test("Insights pages show saved audit state and avoid duplicated or unrelated co
   assert.match(panel, /Historical monitoring/);
   assert.match(css, /Swipe horizontally to see more columns/);
   assert.match(analyzer, /isInsightsHost\?"Site Audit"/);
+  assert.match(analyzer, /seo-audit-explainer/);
+  assert.match(analyzer, /<label>Organic search<\/label>/);
+  assert.doesNotMatch(analyzer, /<label>Authority score<\/label>/);
+  assert.match(analyzer, /<span>Search data<\/span>/);
+  assert.doesNotMatch(analyzer, /<span>Organic Keywords<\/span>/);
   assert.match(panel, /seo-integration-unavailable/);
+  assert.match(panel, /reportDeliveryReady===false&&subscriptions.length===0/);
+  assert.match(panel, /gbp.configured===false&&!gbp.connected/);
+  assert.match(panel, /tool==="backlinks"&&<div className="seo-suite-group-heading"><h2>Backlink profile/);
   const gbp = await read("../server/api/seo-gbp.js");
   assert.match(gbp, /configured:false,message:"Google Business Profile is not configured for this deployment/);
   assert.match(gbp, /configured:true,updatedAt/);
@@ -62,4 +70,11 @@ test("Google Business Profile status is a normal unconfigured state when OAuth i
       else process.env[key] = previous[key];
     }
   }
+});
+
+
+test("Insights tablet header prevents the URL analyzer from colliding with account controls", async () => {
+  const css = await read("../src/seo-analyzer.css");
+  assert.match(css, /@media\s*\(min-width:\s*901px\)\s*and\s*\(max-width:\s*1100px\)[\s\S]*?\.seo-top-search\s*\{\s*display:\s*none\s*!important/);
+  assert.match(css, /\.seo-top-actions\s*\{\s*grid-column:\s*2/);
 });
