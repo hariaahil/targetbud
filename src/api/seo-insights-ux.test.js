@@ -91,3 +91,18 @@ test("Insights Google Analytics dashboard renders readable real-data charts", as
   assert.match(css, /\.seo-ga4-bars\s*\{/);
   assert.match(css, /@media\(max-width:640px\)\{\.seo-ga4-summary/);
 });
+
+
+test("Insights Site Audit has a clear workspace navigation and data-backed overview", async () => {
+  const analyzer = await read("../src/SeoAnalyzer.jsx");
+  const css = await read("../src/seo-analyzer.css");
+  for (const label of ["Overview","Issues","Crawled Pages","Statistics &amp; Technical","Compare &amp; History","AI &amp; Advanced","Page Details"]) assert.ok(analyzer.includes(label), "Missing audit navigation: " + label);
+  assert.match(analyzer, /seo-audit-overview-panel/);
+  assert.match(analyzer, /Top findings/);
+  assert.match(analyzer, /auditSummary\.errors\+auditSummary\.warnings\+auditSummary\.notices/);
+  assert.match(analyzer, /href="#seo-audit-history"/);
+  assert.match(analyzer, /id="seo-audit-history"/);
+  assert.match(css, /\.seo-insights \.seo-audit-workspace-nav/);
+  assert.match(css, /\.seo-insights \.seo-audit-overview-grid/);
+  assert.match(css, /@media\(max-width:680px\)\{\.seo-insights \.seo-audit-workspace-nav/);
+});
