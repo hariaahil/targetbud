@@ -609,7 +609,7 @@ export async function discoverOrganicKeywords(
   const verified = [];
   const checkedCandidates = [];
   const cacheRows = [];
-  let gatewayHealthy = true;
+  let gatewayHealthy = Boolean(env?.INSIGHTS_SEARXNG_BASE_URL);
   let serpFailures = 0;
   let lastError = null;
   let blockedByGoogle = null;
@@ -684,7 +684,7 @@ export async function discoverOrganicKeywords(
   while (index < candidates.length) {
     if (signal?.aborted) throw new Error("Request cancelled.");
     if (verified.length >= MAX_RESULTS || blockedByGoogle) break;
-    if (Date.now() - startedAt > 24_000 && checkedCandidates.length > 0) break;
+    if (Date.now() - startedAt > 30_000 && checkedCandidates.length > 0) break;
     const step = gatewayHealthy ? SERP_CONCURRENCY : 1;
     const batch = candidates.slice(index, index + step);
     index += step;

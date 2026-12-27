@@ -129,6 +129,7 @@ test("discoverOrganicKeywords verifies candidates against Google Top 10 and uses
     };
 
     const env = {
+      INSIGHTS_SEARXNG_BASE_URL: "https://api.targetbud.com/serp",
       SUPABASE_URL: "https://supabase.example.co",
       SUPABASE_SERVICE_ROLE_KEY: "service-role-test-key"
     };
