@@ -29,13 +29,8 @@ export function ToolsLandingPage() {
   return <main className="tb-tools-page">
     <section className="tb-tools-hero">
       <span className="tb-tools-kicker">TARGETBUD FREE TOOLS</span>
-      <h1>Practical marketing tools.<br /><em>Free to use.</em></h1>
-      <p>Use simple, useful tools to understand your website and make more informed digital marketing decisions. No account or signup required.</p>
-      <div className="tb-tools-hero-actions">
-        <a className="button button-primary" href="/free-tools/organic-keyword-explorer">Explore organic keywords <span>↗</span></a>
-        <a className="button button-quiet" href="/free-tools/roi-calculator">Calculate marketing ROI <span>↗</span></a>
-        <a className="button button-quiet" href="/#analyze">Run SEO audit <span>↗</span></a>
-      </div>
+      <h1>Practical SEO &amp; marketing tools. <em>Free to use.</em></h1>
+      <p>Understand your search visibility, audit technical SEO, and estimate campaign return—with no account or signup required.</p>
     </section>
 
     <AdBand placement="free-tools-top" />
@@ -47,28 +42,43 @@ export function ToolsLandingPage() {
       </div>
       <div className="tb-tools-grid">
         <article className="tb-tool-card tb-tool-card-featured">
-          <div className="tb-tool-card-top"><ToolBrandIcon>🔎</ToolBrandIcon><span className="tb-tool-live">AVAILABLE NOW</span></div>
+          <div className="tb-tool-card-top">
+            <ToolBrandIcon>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
+            </ToolBrandIcon>
+            <span className="tb-tool-live">NEW · FREE</span>
+          </div>
           <span className="tb-tool-category">Search visibility</span>
           <h3>Organic Keyword Explorer</h3>
           <p>Discover keywords where any website ranks in Google&apos;s organic Top 10 search results.</p>
           <ul><li>Works for any public domain</li><li>Live Google Top 10 position &amp; URL verification</li><li>Country &amp; device selection with CSV export</li></ul>
-          <a className="tb-tool-card-link" href="/free-tools/organic-keyword-explorer">Open Organic Keyword Explorer <span>↗</span></a>
+          <a className="tb-tool-card-link" href="/free-tools/organic-keyword-explorer">Open Keyword Explorer <span>→</span></a>
         </article>
         <article className="tb-tool-card">
-          <div className="tb-tool-card-top"><ToolBrandIcon>↗</ToolBrandIcon><span className="tb-tool-live">AVAILABLE NOW</span></div>
+          <div className="tb-tool-card-top">
+            <ToolBrandIcon>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
+            </ToolBrandIcon>
+            <span className="tb-tool-live">AVAILABLE NOW</span>
+          </div>
+          <span className="tb-tool-category">Website SEO</span>
+          <h3>Free SEO Audit</h3>
+          <p>Crawl up to 100 pages on any website to find on-page, technical, and internal-link issues.</p>
+          <ul><li>Page titles and meta descriptions</li><li>Technical &amp; AI readiness checks</li><li>Internal links and sitemap coverage</li></ul>
+          <a className="tb-tool-card-link" href="/#analyze">Run Free SEO Audit <span>→</span></a>
+        </article>
+        <article className="tb-tool-card">
+          <div className="tb-tool-card-top">
+            <ToolBrandIcon>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18" /><path d="m19 9-5 5-4-4-3 3" /></svg>
+            </ToolBrandIcon>
+            <span className="tb-tool-live">AVAILABLE NOW</span>
+          </div>
           <span className="tb-tool-category">Marketing performance</span>
           <h3>Marketing ROI Calculator</h3>
           <p>Estimate revenue, net return and return on investment from your ad spend or marketing campaign.</p>
           <ul><li>Simple ROI calculation</li><li>Marketing ROI using leads and conversions</li><li>Instant results with no signup</li></ul>
-          <a className="tb-tool-card-link" href="/free-tools/roi-calculator">Open ROI Calculator <span>↗</span></a>
-        </article>
-        <article className="tb-tool-card">
-          <div className="tb-tool-card-top"><ToolBrandIcon>⌕</ToolBrandIcon><span className="tb-tool-live">AVAILABLE NOW</span></div>
-          <span className="tb-tool-category">Website SEO</span>
-          <h3>Free SEO Audit</h3>
-          <p>Check a single page or crawl your website to find common on-page and technical SEO issues.</p>
-          <ul><li>Page titles and meta descriptions</li><li>Technical and indexing checks</li><li>Internal links and sitemap coverage</li></ul>
-          <a className="tb-tool-card-link" href="/#analyze">Run Free SEO Audit <span>↗</span></a>
+          <a className="tb-tool-card-link" href="/free-tools/roi-calculator">Open ROI Calculator <span>→</span></a>
         </article>
       </div>
       <ToolAd placement="free-tools-inline-rectangle" width={300} height={250} adKey={AD_KEYS.rectangle} />
@@ -76,8 +86,8 @@ export function ToolsLandingPage() {
     </section>
 
     <section className="tb-tools-bottom-cta">
-      <div><span className="section-kicker">NEED HELP GROWING?</span><h2>Turn your marketing numbers into your next move.</h2><p>Explore TargetBud's digital marketing services and find a practical next step for your business.</p></div>
-      <a className="button button-primary" href="/contact">Talk to TargetBud <span>↗</span></a>
+      <div><span className="section-kicker">NEED HELP GROWING?</span><h2>Turn your marketing numbers into your next move.</h2><p>Explore TargetBud&apos;s digital marketing services and find a practical next step for your business.</p></div>
+      <a className="button button-primary" href="/contact">Talk to TargetBud <span>→</span></a>
     </section>
     <AdBand placement="free-tools-bottom" />
   </main>;

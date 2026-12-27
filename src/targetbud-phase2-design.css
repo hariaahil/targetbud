@@ -38,7 +38,7 @@
 .tb-stage-hero {
   position: relative; isolation: isolate; overflow: visible;
   background: none; border-bottom: 0;
-  padding: clamp(48px,6vw,76px) clamp(20px,4vw,42px) clamp(48px,6vw,72px);
+  padding: clamp(32px,4.5vw,52px) clamp(20px,4vw,42px) clamp(32px,4.5vw,52px);
 }
 .tb-stage-hero:after { display: none; }
 .tb-stage-hero-copy { max-width: 650px; margin: 0; }
@@ -429,7 +429,7 @@
 @media (max-width: 560px) {
   .tb-report-shell.tb-site-report-shell > .tb-report-nav {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
     overflow: visible;
     white-space: normal;
@@ -437,11 +437,11 @@
   .tb-site-report-shell > .tb-report-nav button {
     width: 100%;
     min-width: 0;
-    min-height: 42px;
-    padding: 8px 6px;
-    justify-content: center;
+    min-height: 38px;
+    padding: 7px 10px;
+    justify-content: space-between;
     white-space: normal;
-    text-align: center;
+    text-align: left;
     font-size: 11px;
     line-height: 1.25;
   }

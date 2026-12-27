@@ -137,6 +137,170 @@ export function RadialGauge({ value, label, sublabel, size = 108, stroke = 10 })
   );
 }
 
+export function SiteIssueBarChart({ issues = [], onOpenIssues }) {
+  const flagged = useMemo(
+    () =>
+      (issues || [])
+        .filter((item) => (item.warn || 0) + (item.bad || 0) > 0)
+        .slice()
+        .sort((a, b) => (b.bad * 100 + b.warn) - (a.bad * 100 + a.warn))
+        .slice(0, 6),
+    [issues]
+  );
+
+  if (!flagged.length) {
+    return (
+      <div className="tbe-chart-card is-clean">
+        <div className="tbe-chart-head">
+          <div>
+            <span className="section-kicker">SITE-WIDE ISSUE DISTRIBUTION</span>
+            <h3>All tested check types passed</h3>
+          </div>
+          <span className="tbe-chart-badge is-ok">0 flagged</span>
+        </div>
+        <p className="tbe-chart-empty">Every check evaluated across the crawled pages passed without warnings or errors.</p>
+      </div>
+    );
+  }
+
+  return (
+    <section className="tbe-chart-card" aria-label="Site-wide issue distribution chart">
+      <div className="tbe-chart-head">
+        <div>
+          <span className="section-kicker">WHERE TO FOCUS FIRST · SITE-WIDE</span>
+          <h3>Top flagged checks across crawled pages</h3>
+        </div>
+        {onOpenIssues && (
+          <button type="button" className="tbe-toolbar-btn" onClick={onOpenIssues}>
+            View all issues →
+          </button>
+        )}
+      </div>
+      <div className="tbe-hbar-list">
+        {flagged.map((item) => {
+          const total = Math.max(1, item.checked || (item.good + item.warn + item.bad));
+          const passPct = Math.round((item.good / total) * 100);
+          const warnPct = Math.round((item.warn / total) * 100);
+          const badPct = Math.max(0, 100 - passPct - warnPct);
+          return (
+            <div key={item.issueKey || item.name} className="tbe-hbar-row">
+              <div className="tbe-hbar-meta">
+                <strong>{item.name}</strong>
+                <span>
+                  {item.bad > 0 && <b className="is-bad">{item.bad} failed</b>}
+                  {item.bad > 0 && item.warn > 0 && " · "}
+                  {item.warn > 0 && <b className="is-warn">{item.warn} warning{item.warn === 1 ? "" : "s"}</b>}
+                  {" "}({item.good}/{total} passed)
+                </span>
+              </div>
+              <div className="tbe-hbar-track" role="img" aria-label={`${item.name}: ${item.good} passed, ${item.warn} warnings, ${item.bad} failed out of ${total}`}>
+                {passPct > 0 && <i className="is-pass" style={{ width: `${passPct}%` }} />}
+                {warnPct > 0 && <i className="is-warn" style={{ width: `${warnPct}%` }} />}
+                {badPct > 0 && <i className="is-bad" style={{ width: `${badPct}%` }} />}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export function CrawlDepthChart({ crawlDepth = [], summary = {} }) {
+  const buckets = useMemo(() => {
+    const counts = { d0: 0, d1: 0, d2: 0, d3: 0, unknown: 0 };
+    for (const page of crawlDepth || []) {
+      if (page.depth === 0) counts.d0++;
+      else if (page.depth === 1) counts.d1++;
+      else if (page.depth === 2) counts.d2++;
+      else if (typeof page.depth === "number" && page.depth >= 3) counts.d3++;
+      else counts.unknown++;
+    }
+    return [
+      { key: "d0", label: "Depth 0 (Homepage)", count: counts.d0, tone: "is-navy" },
+      { key: "d1", label: "Depth 1 (1 click)", count: counts.d1, tone: "is-pass" },
+      { key: "d2", label: "Depth 2 (2 clicks)", count: counts.d2, tone: "is-pass" },
+      { key: "d3", label: "Depth 3+ (Deep)", count: counts.d3, tone: "is-warn" },
+      { key: "unknown", label: "Sitemap / Unlinked", count: counts.unknown, tone: "is-muted" }
+    ].filter((b) => b.count > 0);
+  }, [crawlDepth]);
+
+  const maxCount = Math.max(1, ...buckets.map((b) => b.count));
+  const discovered = summary.discovered || 0;
+  const analyzed = summary.analyzed ?? summary.crawled ?? 0;
+  const blocked = summary.blocked || 0;
+  const failed = summary.failed || 0;
+  const skipped = summary.skipped || 0;
+  const coveragePct = discovered > 0 ? Math.min(100, Math.round((analyzed / discovered) * 100)) : 0;
+
+  if (!buckets.length && !discovered) return null;
+
+  return (
+    <div className="tbe-discovery-charts">
+      {discovered > 0 && (
+        <section className="tbe-chart-card" aria-label="Crawl coverage breakdown">
+          <div className="tbe-chart-head">
+            <div>
+              <span className="section-kicker">CRAWL COVERAGE</span>
+              <h3>{analyzed} of {discovered} discovered URLs analyzed ({coveragePct}%)</h3>
+            </div>
+          </div>
+          <div className="tbe-hbar-track is-tall" role="img" aria-label={`${analyzed} analyzed out of ${discovered} discovered`}>
+            <i className="is-pass" style={{ width: `${coveragePct}%` }} />
+            {blocked > 0 && <i className="is-warn" style={{ width: `${Math.round((blocked / discovered) * 100)}%` }} />}
+            {failed > 0 && <i className="is-bad" style={{ width: `${Math.round((failed / discovered) * 100)}%` }} />}
+          </div>
+          <div className="tbe-chart-legend">
+            <span><i className="is-pass" />Analyzed: <b>{analyzed}</b></span>
+            <span><i className="is-warn" />Robots blocked: <b>{blocked}</b></span>
+            <span><i className="is-bad" />Failed: <b>{failed}</b></span>
+            <span><i className="is-muted" />Skipped (non-HTML): <b>{skipped}</b></span>
+          </div>
+        </section>
+      )}
+      {buckets.length > 0 && (
+        <section className="tbe-chart-card" aria-label="Crawl depth distribution">
+          <div className="tbe-chart-head">
+            <div>
+              <span className="section-kicker">SITE ARCHITECTURE</span>
+              <h3>Page depth from homepage</h3>
+            </div>
+          </div>
+          <div className="tbe-hbar-list">
+            {buckets.map((bucket) => (
+              <div key={bucket.key} className="tbe-hbar-row">
+                <div className="tbe-hbar-meta">
+                  <strong>{bucket.label}</strong>
+                  <span><b>{bucket.count}</b> page{bucket.count === 1 ? "" : "s"}</span>
+                </div>
+                <div className="tbe-hbar-track">
+                  <i className={bucket.tone} style={{ width: `${Math.max(4, Math.round((bucket.count / maxCount) * 100))}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export function TechnicalStatusChart({ counts = {} }) {
+  const total = (counts.passed || 0) + (counts.warnings || 0) + (counts.errors || 0) + (counts.notMeasured || 0);
+  if (!total) return null;
+  const pct = (n) => Math.round((n / total) * 100);
+  return (
+    <div className="tbe-tech-meter" aria-label="Technical check status distribution">
+      <div className="tbe-hbar-track is-tall" role="img" aria-label={`${counts.passed} passed, ${counts.warnings} warnings, ${counts.errors} errors, ${counts.notMeasured} not measured`}>
+        {counts.passed > 0 && <i className="is-pass" style={{ width: `${pct(counts.passed)}%` }} />}
+        {counts.warnings > 0 && <i className="is-warn" style={{ width: `${pct(counts.warnings)}%` }} />}
+        {counts.errors > 0 && <i className="is-bad" style={{ width: `${pct(counts.errors)}%` }} />}
+        {counts.notMeasured > 0 && <i className="is-muted" style={{ width: `${pct(counts.notMeasured)}%` }} />}
+      </div>
+    </div>
+  );
+}
+
 export function BusinessSummaryBanner({ summaryData, developerBrief, onOpenActionPlan, actionPlanLabel = "View Action Plan →" }) {
   if (!summaryData) return null;
   return (
@@ -474,7 +638,7 @@ export function ActionPlanPanel({ url, actionPlan = [], stack, onJumpCategory, s
               <summary>How to fix</summary>
               <div className="tbe-check-body">
                 {item.whyItMatters && <p className="tbe-why-line"><strong>Why it matters:</strong> {item.whyItMatters}</p>}
-                <p>{item.howToFix}</p>
+                <p className="tbe-fix-line"><strong>How to fix:</strong> {item.howToFix}</p>
                 {item.codeSnippet && (
                   <div className="tbe-code-wrap">
                     <CopyButton text={item.codeSnippet} />
@@ -507,6 +671,10 @@ export function AiReadinessPanel({ aiReadiness, scopeNote = "" }) {
           <h3>{aiReadiness.score >= 80 ? "Strong AI crawler visibility" : aiReadiness.score >= 55 ? "Partial AI visibility" : "Needs SSR & AI crawler improvements"}</h3>
           <p>{aiReadiness.spaShell ? `Raw server HTML contains only ${aiReadiness.rawWordCount} words (JS app shell detected). Many AI bots read initial HTML without executing JavaScript.` : `${aiReadiness.rawWordCount} words available directly in server HTML without requiring JavaScript execution.`}</p>
           {scopeNote && <p className="tbe-scope-note">{scopeNote}</p>}
+          <div className="tbe-ai-readability-label">
+            <strong>Content readability without JavaScript</strong>
+            <span>Whether AI bots that skip JS can read your text in initial HTML (separate from robots.txt access below):</span>
+          </div>
           <div className="tbe-engine-pills">
             {(aiReadiness.engines || []).map(engine => (
               <span key={engine.name} className={`tbe-engine-pill ${engine.ok ? "is-ok" : "is-blocked"}`}>
