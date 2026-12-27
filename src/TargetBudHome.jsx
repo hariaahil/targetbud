@@ -29,6 +29,18 @@ import "./targetbud-extended-report.css";
 import { BlogHome, BlogArticle, getBlogArticle } from "./TargetBudBlog.jsx";
 import { ToolsLandingPage, RoiCalculatorPage } from "./TargetBudTools.jsx";
 import { OrganicKeywordExplorerPage } from "./OrganicKeywordExplorer.jsx";
+import {
+  MetaTagCheckerPage,
+  KeywordDensityCheckerPage,
+  SerpSnippetPreviewPage,
+  RobotsTxtTesterPage,
+  SitemapGeneratorPage,
+  HeadingAnalyzerPage,
+  CanonicalCheckerPage,
+  InternalLinkAnalyzerPage,
+  RedirectCheckerPage,
+  SchemaGeneratorPage
+} from "./SeoFreeTools.jsx";
 
 function Brand() {
   return <a className="brand" href="/" aria-label="TargetBud home"><img className="brand-logo" src="/favicon.svg" alt="" width="36" height="36" /><span>Target<span className="brand-accent">Bud</span></span></a>;
@@ -765,6 +777,16 @@ export default function TargetBudHome() {
   else if (path === "/free-tools") page = <ToolsLandingPage />;
   else if (path === "/free-tools/roi-calculator") page = <RoiCalculatorPage />;
   else if (path === "/free-tools/organic-keyword-explorer" || path === "/organic-keyword-explorer") page = <OrganicKeywordExplorerPage />;
+  else if (path === "/free-tools/meta-tag-checker") page = <MetaTagCheckerPage />;
+  else if (path === "/free-tools/keyword-density-checker") page = <KeywordDensityCheckerPage />;
+  else if (path === "/free-tools/serp-snippet-preview") page = <SerpSnippetPreviewPage />;
+  else if (path === "/free-tools/robots-txt-tester") page = <RobotsTxtTesterPage />;
+  else if (path === "/free-tools/sitemap-generator") page = <SitemapGeneratorPage />;
+  else if (path === "/free-tools/heading-analyzer") page = <HeadingAnalyzerPage />;
+  else if (path === "/free-tools/canonical-checker") page = <CanonicalCheckerPage />;
+  else if (path === "/free-tools/internal-link-analyzer") page = <InternalLinkAnalyzerPage />;
+  else if (path === "/free-tools/redirect-checker") page = <RedirectCheckerPage />;
+  else if (path === "/free-tools/schema-generator") page = <SchemaGeneratorPage />;
   else if (["/privacy-policy", "/terms", "/disclaimer", "/cookie-policy", "/about", "/contact"].includes(path)) page = <ContentPage type={path.slice(1)} />;
   else if (isLegacyRedirect) page = <Home />;
   else page = <main id="main-content" className="inner-page"><div className="section-kicker">404 · PAGE NOT FOUND</div><h1>We couldn't find that page.</h1><p className="inner-lead">The URL you opened does not exist on TargetBud. Run a free SEO audit or return to the homepage.</p><a className="button button-primary" href="/">Back to TargetBud home ↗</a></main>;

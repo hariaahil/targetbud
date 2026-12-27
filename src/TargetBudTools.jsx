@@ -25,12 +25,91 @@ function ToolBrandIcon({ children }) {
   return <span className="tb-tool-card-icon" aria-hidden="true">{children}</span>;
 }
 
+const SEO_TOOL_CARDS = [
+  {
+    href: "/free-tools/meta-tag-checker",
+    category: "On-Page SEO",
+    title: "Meta Tag Checker",
+    description: "Inspect title tags, meta descriptions, robots directives, Open Graph and Twitter Card tags on any URL.",
+    bullets: ["Title & description length checks", "Robots & X-Robots-Tag inspection", "Full <meta> tag table"]
+  },
+  {
+    href: "/free-tools/keyword-density-checker",
+    category: "Content & SERP",
+    title: "Keyword Density Checker",
+    description: "Analyze 1-word, 2-word and 3-word keyword frequency and density from a live URL or pasted text.",
+    bullets: ["1, 2 & 3-word n-gram density", "Stop-word filter toggle", "Target keyword placement check"]
+  },
+  {
+    href: "/free-tools/serp-snippet-preview",
+    category: "Content & SERP",
+    title: "SERP Snippet Preview",
+    description: "Preview how your title tag, URL breadcrumb and meta description appear on desktop and mobile search.",
+    bullets: ["Desktop & mobile SERP cards", "Optional live URL prefill", "Copyable HTML meta snippet"]
+  },
+  {
+    href: "/free-tools/robots-txt-tester",
+    category: "Technical SEO",
+    title: "Robots.txt Tester",
+    description: "Fetch any domain's robots.txt or paste custom rules to test Googlebot, Bingbot and AI crawler access.",
+    bullets: ["Live fetch or custom paste mode", "Shows exact matching rule", "AI & search crawler matrix"]
+  },
+  {
+    href: "/free-tools/sitemap-generator",
+    category: "Technical SEO",
+    title: "Sitemap Generator",
+    description: "Generate a valid XML sitemap by crawling up to 100 public pages or converting a list of URLs.",
+    bullets: ["Auto-crawl or manual URL list", "Configurable changefreq & priority", "Copy or download sitemap.xml"]
+  },
+  {
+    href: "/free-tools/heading-analyzer",
+    category: "On-Page SEO",
+    title: "Heading Analyzer",
+    description: "Inspect H1–H6 heading hierarchy, structure, skipped levels and word counts on any webpage.",
+    bullets: ["Visual H1–H6 outline tree", "Missing or multiple H1 detection", "Skipped heading level alerts"]
+  },
+  {
+    href: "/free-tools/canonical-checker",
+    category: "Technical SEO",
+    title: "Canonical Checker",
+    description: "Detect HTML canonical link tags and HTTP Link canonical headers, self-referencing status and conflicts.",
+    bullets: ["HTML & HTTP Link header check", "Self-referencing vs cross-domain", "Multiple canonical detection"]
+  },
+  {
+    href: "/free-tools/internal-link-analyzer",
+    category: "On-Page SEO",
+    title: "Internal Link Analyzer",
+    description: "Analyze internal vs external links, anchor text quality and rel=nofollow attributes on any page.",
+    bullets: ["Internal vs external breakdown", "Empty & nofollow link filters", "One-click CSV export"]
+  },
+  {
+    href: "/free-tools/redirect-checker",
+    category: "Technical SEO",
+    title: "Redirect Checker",
+    description: "Trace HTTP 301, 302, 307 and 308 redirect chains, hop counts, cross-domain redirects and loops.",
+    bullets: ["Step-by-step hop timeline", "Redirect loop detection", "Cross-domain hop alerts"]
+  },
+  {
+    href: "/free-tools/schema-generator",
+    category: "Structured Data",
+    title: "Schema Generator",
+    description: "Generate valid JSON-LD structured data for Article, FAQPage, Product, LocalBusiness and Organization.",
+    bullets: ["6 common Schema.org types", "Live JSON-LD script output", "Copy script or download JSON"]
+  }
+];
+
 export function ToolsLandingPage() {
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const categories = ["All", "On-Page SEO", "Technical SEO", "Content & SERP", "Structured Data"];
+  const visibleNewTools = selectedCategory === "All"
+    ? SEO_TOOL_CARDS
+    : SEO_TOOL_CARDS.filter(t => t.category === selectedCategory);
+
   return <main className="tb-tools-page">
     <section className="tb-tools-hero">
       <span className="tb-tools-kicker">TARGETBUD FREE TOOLS</span>
       <h1>Practical SEO &amp; marketing tools. <em>Free to use.</em></h1>
-      <p>Understand your search visibility, audit technical SEO, and estimate campaign return—with no account or signup required.</p>
+      <p>Understand your search visibility, audit technical SEO, and optimize your pages—with no account or signup required.</p>
     </section>
 
     <AdBand placement="free-tools-top" />
@@ -38,51 +117,80 @@ export function ToolsLandingPage() {
     <section className="tb-tools-list-section">
       <div className="tb-tools-section-head">
         <div><span className="section-kicker">AVAILABLE TOOLS</span><h2>Choose a tool to get started.</h2></div>
-        <span className="tb-tools-free-note">Free · No login</span>
+        <span className="tb-tools-free-note">13 Free Tools · No login</span>
+      </div>
+      <div className="tb-tools-filter-bar" role="tablist" aria-label="Filter tools by category">
+        {categories.map(cat => (
+          <button
+            key={cat}
+            type="button"
+            className={`tb-tools-filter-btn ${selectedCategory === cat ? "is-active" : ""}`}
+            onClick={() => setSelectedCategory(cat)}
+          >
+            {cat}
+          </button>
+        ))}
       </div>
       <div className="tb-tools-grid">
-        <article className="tb-tool-card tb-tool-card-featured">
-          <div className="tb-tool-card-top">
-            <ToolBrandIcon>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
-            </ToolBrandIcon>
-            <span className="tb-tool-live">NEW · FREE</span>
-          </div>
-          <span className="tb-tool-category">Search visibility</span>
-          <h3>Organic Keyword Explorer</h3>
-          <p>Discover keywords where any website ranks in Google&apos;s organic Top 10 search results.</p>
-          <ul><li>Works for any public domain</li><li>Live Google Top 10 position &amp; URL verification</li><li>Country &amp; device selection with CSV export</li></ul>
-          <a className="tb-tool-card-link" href="/free-tools/organic-keyword-explorer">Open Keyword Explorer <span>→</span></a>
-        </article>
-        <article className="tb-tool-card">
-          <div className="tb-tool-card-top">
-            <ToolBrandIcon>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
-            </ToolBrandIcon>
-            <span className="tb-tool-live">AVAILABLE NOW</span>
-          </div>
-          <span className="tb-tool-category">Website SEO</span>
-          <h3>Free SEO Audit</h3>
-          <p>Crawl up to 100 pages on any website to find on-page, technical, and internal-link issues.</p>
-          <ul><li>Page titles and meta descriptions</li><li>Technical &amp; AI readiness checks</li><li>Internal links and sitemap coverage</li></ul>
-          <a className="tb-tool-card-link" href="/#analyze">Run Free SEO Audit <span>→</span></a>
-        </article>
-        <article className="tb-tool-card">
-          <div className="tb-tool-card-top">
-            <ToolBrandIcon>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18" /><path d="m19 9-5 5-4-4-3 3" /></svg>
-            </ToolBrandIcon>
-            <span className="tb-tool-live">AVAILABLE NOW</span>
-          </div>
-          <span className="tb-tool-category">Marketing performance</span>
-          <h3>Marketing ROI Calculator</h3>
-          <p>Estimate revenue, net return and return on investment from your ad spend or marketing campaign.</p>
-          <ul><li>Simple ROI calculation</li><li>Marketing ROI using leads and conversions</li><li>Instant results with no signup</li></ul>
-          <a className="tb-tool-card-link" href="/free-tools/roi-calculator">Open ROI Calculator <span>→</span></a>
-        </article>
+        {selectedCategory === "All" && <>
+          <article className="tb-tool-card tb-tool-card-featured">
+            <div className="tb-tool-card-top">
+              <ToolBrandIcon>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
+              </ToolBrandIcon>
+              <span className="tb-tool-live">FEATURED · FREE</span>
+            </div>
+            <span className="tb-tool-category">Search visibility</span>
+            <h3>Organic Keyword Explorer</h3>
+            <p>Discover keywords where any website ranks in Google&apos;s organic Top 10 search results.</p>
+            <ul><li>Works for any public domain</li><li>Live Google Top 10 position &amp; URL verification</li><li>Country &amp; device selection with CSV export</li></ul>
+            <a className="tb-tool-card-link" href="/free-tools/organic-keyword-explorer">Open Keyword Explorer <span>→</span></a>
+          </article>
+          <article className="tb-tool-card">
+            <div className="tb-tool-card-top">
+              <ToolBrandIcon>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
+              </ToolBrandIcon>
+              <span className="tb-tool-live">AVAILABLE NOW</span>
+            </div>
+            <span className="tb-tool-category">Website SEO</span>
+            <h3>Free SEO Audit</h3>
+            <p>Crawl up to 100 pages on any website to find on-page, technical, and internal-link issues.</p>
+            <ul><li>Page titles and meta descriptions</li><li>Technical &amp; AI readiness checks</li><li>Internal links and sitemap coverage</li></ul>
+            <a className="tb-tool-card-link" href="/#analyze">Run Free SEO Audit <span>→</span></a>
+          </article>
+          <article className="tb-tool-card">
+            <div className="tb-tool-card-top">
+              <ToolBrandIcon>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18" /><path d="m19 9-5 5-4-4-3 3" /></svg>
+              </ToolBrandIcon>
+              <span className="tb-tool-live">AVAILABLE NOW</span>
+            </div>
+            <span className="tb-tool-category">Marketing performance</span>
+            <h3>Marketing ROI Calculator</h3>
+            <p>Estimate revenue, net return and return on investment from your ad spend or marketing campaign.</p>
+            <ul><li>Simple ROI calculation</li><li>Marketing ROI using leads and conversions</li><li>Instant results with no signup</li></ul>
+            <a className="tb-tool-card-link" href="/free-tools/roi-calculator">Open ROI Calculator <span>→</span></a>
+          </article>
+        </>}
+        {visibleNewTools.map(tool => (
+          <article className="tb-tool-card" key={tool.href}>
+            <div className="tb-tool-card-top">
+              <ToolBrandIcon>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="m9 12 2 2 4-4" /></svg>
+              </ToolBrandIcon>
+              <span className="tb-tool-live">NEW · FREE</span>
+            </div>
+            <span className="tb-tool-category">{tool.category}</span>
+            <h3>{tool.title}</h3>
+            <p>{tool.description}</p>
+            <ul>{tool.bullets.map(b => <li key={b}>{b}</li>)}</ul>
+            <a className="tb-tool-card-link" href={tool.href}>Open {tool.title} <span>→</span></a>
+          </article>
+        ))}
       </div>
       <ToolAd placement="free-tools-inline-rectangle" width={300} height={250} adKey={AD_KEYS.rectangle} />
-      <p className="tb-tools-roadmap">More free marketing tools will be added here. Check back as the collection grows.</p>
+      <p className="tb-tools-roadmap">All TargetBud free tools run on demand with no login required.</p>
     </section>
 
     <section className="tb-tools-bottom-cta">

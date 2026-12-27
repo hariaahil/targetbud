@@ -166,7 +166,7 @@ test("public content routes receive unique server-rendered titles, descriptions 
     ["/terms", "Terms of Service | TargetBud"],
     ["/disclaimer", "Disclaimer | TargetBud"],
     ["/cookie-policy", "Cookie Policy | TargetBud"],
-    ["/free-tools", "Free Marketing Tools and ROI Calculator | TargetBud"],
+    ["/free-tools", "Free SEO &amp; Marketing Tools | TargetBud"],
     ["/free-tools/roi-calculator", "Free Marketing ROI Calculator | TargetBud"]
   ];
   for (const [path, title] of routes) {
@@ -339,7 +339,7 @@ test("canonical TargetBud domain remains indexable", async () => {
 
 test("free tools routes are indexable and included in the public sitemap", async () => {
   for (const [path, title] of [
-    ["/free-tools", "Free Marketing Tools and ROI Calculator | TargetBud"],
+    ["/free-tools", "Free SEO &amp; Marketing Tools | TargetBud"],
     ["/free-tools/roi-calculator", "Free Marketing ROI Calculator | TargetBud"]
   ]) {
     const response = await worker.fetch(request("targetbud.com", path), { ASSETS: htmlAssetsStub() });

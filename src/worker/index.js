@@ -18,7 +18,17 @@ const PUBLIC_SITEMAP_PATHS = [
   "/blog/title-tags-meta-descriptions-headings-guide",
   "/free-tools",
   "/free-tools/roi-calculator",
-  "/free-tools/organic-keyword-explorer"
+  "/free-tools/organic-keyword-explorer",
+  "/free-tools/meta-tag-checker",
+  "/free-tools/keyword-density-checker",
+  "/free-tools/serp-snippet-preview",
+  "/free-tools/robots-txt-tester",
+  "/free-tools/sitemap-generator",
+  "/free-tools/heading-analyzer",
+  "/free-tools/canonical-checker",
+  "/free-tools/internal-link-analyzer",
+  "/free-tools/redirect-checker",
+  "/free-tools/schema-generator"
 ];
 
 const PUBLIC_PAGE_META = {
@@ -55,8 +65,8 @@ const PUBLIC_PAGE_META = {
     description: "TargetBud Browser MCP utility."
   },
   "/free-tools": {
-    title: "Free Marketing Tools and ROI Calculator | TargetBud",
-    description: "Explore free TargetBud marketing tools, including a marketing ROI calculator and a free website SEO audit. No signup required."
+    title: "Free SEO & Marketing Tools | TargetBud",
+    description: "Explore free TargetBud SEO and marketing tools: meta tag checker, SERP snippet preview, robots.txt tester, sitemap generator, redirect checker, schema generator and more."
   },
   "/free-tools/roi-calculator": {
     title: "Free Marketing ROI Calculator | TargetBud",
@@ -69,6 +79,46 @@ const PUBLIC_PAGE_META = {
   "/organic-keyword-explorer": {
     title: "Organic Keyword Explorer | TargetBud",
     description: "Discover keywords where any website ranks in Google's organic search results. Free public tool, no login required."
+  },
+  "/free-tools/meta-tag-checker": {
+    title: "Free Meta Tag Checker | TargetBud",
+    description: "Analyze title tags, meta descriptions, robots directives, canonical links, Open Graph and Twitter Card tags on any public webpage."
+  },
+  "/free-tools/keyword-density-checker": {
+    title: "Free Keyword Density Checker | TargetBud",
+    description: "Analyze 1-word, 2-word and 3-word keyword frequency and density from any webpage URL or pasted text."
+  },
+  "/free-tools/serp-snippet-preview": {
+    title: "Free SERP Snippet Preview Tool | TargetBud",
+    description: "Preview how your title tag, URL and meta description appear on desktop and mobile Google search results."
+  },
+  "/free-tools/robots-txt-tester": {
+    title: "Free Robots.txt Tester | TargetBud",
+    description: "Test and validate robots.txt rules for Googlebot, Bingbot and AI crawlers against any path."
+  },
+  "/free-tools/sitemap-generator": {
+    title: "Free XML Sitemap Generator | TargetBud",
+    description: "Generate a valid XML sitemap by crawling a public website or converting a list of URLs."
+  },
+  "/free-tools/heading-analyzer": {
+    title: "Free Heading Analyzer (H1–H6) | TargetBud",
+    description: "Inspect H1–H6 heading hierarchy, structure, skipped levels and word counts on any webpage."
+  },
+  "/free-tools/canonical-checker": {
+    title: "Free Canonical URL Checker | TargetBud",
+    description: "Detect HTML canonical link tags and HTTP Link canonical headers, self-referencing status and conflicts."
+  },
+  "/free-tools/internal-link-analyzer": {
+    title: "Free Internal Link Analyzer | TargetBud",
+    description: "Analyze internal and external links, anchor text distribution and rel=nofollow attributes on any webpage."
+  },
+  "/free-tools/redirect-checker": {
+    title: "Free Redirect Chain Checker | TargetBud",
+    description: "Trace HTTP 301, 302, 307 and 308 redirect chains, hop counts, cross-domain redirects and loops."
+  },
+  "/free-tools/schema-generator": {
+    title: "Free JSON-LD Schema Generator | TargetBud",
+    description: "Generate valid JSON-LD structured data markup for Article, FAQPage, Product, LocalBusiness, Organization and BreadcrumbList."
   },
   "/blog": {
     title: "SEO Blog: Practical SEO Guides and Tutorials | TargetBud",
@@ -96,10 +146,20 @@ const PUBLIC_PAGE_H1 = {
   "/terms": "Terms of service.",
   "/disclaimer": "Important disclaimer.",
   "/cookie-policy": "Cookie policy.",
-  "/free-tools": "Free marketing tools to help you make better decisions.",
-  "/free-tools/roi-calculator": "Calculate your marketing return on investment.",
+  "/free-tools": "Practical SEO & marketing tools. Free to use.",
+  "/free-tools/roi-calculator": "Marketing ROI Calculator",
   "/free-tools/organic-keyword-explorer": "Organic Keyword Explorer",
   "/organic-keyword-explorer": "Organic Keyword Explorer",
+  "/free-tools/meta-tag-checker": "Meta Tag Checker",
+  "/free-tools/keyword-density-checker": "Keyword Density Checker",
+  "/free-tools/serp-snippet-preview": "SERP Snippet Preview",
+  "/free-tools/robots-txt-tester": "Robots.txt Tester",
+  "/free-tools/sitemap-generator": "XML Sitemap Generator",
+  "/free-tools/heading-analyzer": "Heading Analyzer (H1–H6)",
+  "/free-tools/canonical-checker": "Canonical URL Checker",
+  "/free-tools/internal-link-analyzer": "Internal Link Analyzer",
+  "/free-tools/redirect-checker": "Redirect Chain Checker",
+  "/free-tools/schema-generator": "JSON-LD Schema Generator",
   "/blog": "Practical SEO guides to help your website grow.",
   "/blog/seo-audit-checklist-for-small-business-websites": "SEO Audit Checklist for Small Business Websites: 15 Checks That Matter",
   "/blog/how-to-write-seo-friendly-blog-posts": "How to Write SEO-Friendly Blog Posts: A Practical Step-by-Step Guide",
@@ -114,6 +174,16 @@ const PUBLIC_PAGE_LINKS = [
   ["/free-tools", "Free tools"],
   ["/free-tools/roi-calculator", "ROI calculator"],
   ["/free-tools/organic-keyword-explorer", "Organic Keyword Explorer"],
+  ["/free-tools/meta-tag-checker", "Meta Tag Checker"],
+  ["/free-tools/keyword-density-checker", "Keyword Density Checker"],
+  ["/free-tools/serp-snippet-preview", "SERP Snippet Preview"],
+  ["/free-tools/robots-txt-tester", "Robots.txt Tester"],
+  ["/free-tools/sitemap-generator", "Sitemap Generator"],
+  ["/free-tools/heading-analyzer", "Heading Analyzer"],
+  ["/free-tools/canonical-checker", "Canonical Checker"],
+  ["/free-tools/internal-link-analyzer", "Internal Link Analyzer"],
+  ["/free-tools/redirect-checker", "Redirect Checker"],
+  ["/free-tools/schema-generator", "Schema Generator"],
   ["/privacy-policy", "Privacy Policy"],
   ["/terms", "Terms"],
   ["/disclaimer", "Disclaimer"],

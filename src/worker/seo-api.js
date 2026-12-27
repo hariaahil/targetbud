@@ -6,6 +6,7 @@ import { parseRobotsRules, isRobotsAllowed as robotsAllows } from "./robots.js";
 import { buildExtendedReport, runOriginProbes } from "./extended-checks.js";
 import { runBrowserCheck } from "./browser-checks.js";
 import { discoverOrganicKeywords } from "./organic-keywords.js";
+import { inspectPageData, traceRedirects, testRobotsTxt, generateSitemapData } from "./seo-tools.js";
 const MAX_URL_LENGTH = 2048;
 const MAX_HTML_BYTES = 1_500_000;
 const MAX_REDIRECTS = 4;
@@ -318,7 +319,7 @@ async function runSinglePageAnalysis(targetUrl, requestSignal, { extended = fals
 
 export async function handleSeoApi(request, env, ctx) {
   const url = new URL(request.url);
-  if (url.pathname !== "/api/analyze" && url.pathname !== "/api/technical" && url.pathname !== "/api/sitemap-discovery" && url.pathname !== "/api/site-crawl" && url.pathname !== "/api/browser-check" && url.pathname !== "/api/organic-keywords") {
+  if (url.pathname !== "/api/analyze" && url.pathname !== "/api/technical" && url.pathname !== "/api/sitemap-discovery" && url.pathname !== "/api/site-crawl" && url.pathname !== "/api/browser-check" && url.pathname !== "/api/organic-keywords" && url.pathname !== "/api/seo-tool") {
     return handleLegacyApi(request, env, ctx);
   }
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
@@ -327,6 +328,34 @@ export async function handleSeoApi(request, env, ctx) {
   catch (error) { return json({ error: error.message }, error.status || 400); }
   try {
     if (!await checkRateLimit(request, env, url.pathname)) return json({ error: "Too many requests. Please wait and try again." }, 429);
+    if (url.pathname === "/api/seo-tool") {
+      const action = String(body?.action || "").trim();
+      if (action === "inspect-page") {
+        const raw = /^https?:\/\//i.test(String(body?.url || "").trim())
+          ? String(body.url).trim()
+          : `https://${String(body?.url || "").trim()}`;
+        const page = await safeGet(raw, MAX_HTML_BYTES, request.signal);
+        return json(inspectPageData(page.html, page.url, page.headers, page.status));
+      }
+      if (action === "redirect-check") {
+        const raw = /^https?:\/\//i.test(String(body?.url || "").trim())
+          ? String(body.url).trim()
+          : `https://${String(body?.url || "").trim()}`;
+        return json(await traceRedirects(raw, request.signal, { parseTargetImpl: parseTarget }));
+      }
+      if (action === "robots-test") {
+        return json(await testRobotsTxt({
+          domain: body?.domain ?? body?.url,
+          userAgent: body?.userAgent || "Googlebot",
+          testPath: body?.testPath || "/",
+          customRobotsTxt: body?.customRobotsTxt || ""
+        }, request.signal, { parseTargetImpl: parseTarget }));
+      }
+      if (action === "sitemap-generate") {
+        return json(await generateSitemapData(body?.domain ?? body?.url, request.signal));
+      }
+      return json({ error: "Unsupported SEO tool action." }, 400);
+    }
     if (url.pathname === "/api/organic-keywords") {
       const result = await discoverOrganicKeywords({
         domain: body?.domain ?? body?.url,
