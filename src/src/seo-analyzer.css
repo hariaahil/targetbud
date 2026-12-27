@@ -221,6 +221,10 @@
  .seo-insights .seo-top-search{display:none!important}
  .seo-insights-topbar .seo-top-actions{display:flex;align-items:center;justify-self:end;gap:10px}
  .seo-insights-topbar .seo-free-pill,.seo-insights-topbar .seo-back{display:none}
+}
+/* Keep the full vertical sidebar through tablet widths; collapse it to a
+   horizontally scrollable navigation only when the compact layout is needed. */
+@media(max-width:900px){
  .seo-workspace{display:block!important}
  .seo-sidebar{position:relative;top:auto;height:auto;min-height:0;display:flex;flex-direction:row;overflow-x:auto;overflow-y:hidden;white-space:nowrap;padding:8px 12px;margin:0;border-right:0;border-bottom:1px solid #e5e7eb}
  .seo-side-brand{display:none}
