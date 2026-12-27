@@ -78,3 +78,16 @@ test("Insights tablet header prevents the URL analyzer from colliding with accou
   assert.match(css, /@media\s*\(min-width:\s*901px\)\s*and\s*\(max-width:\s*1100px\)[\s\S]*?\.seo-top-search\s*\{\s*display:\s*none\s*!important/);
   assert.match(css, /\.seo-top-actions\s*\{\s*grid-column:\s*2/);
 });
+
+
+test("Insights Google Analytics dashboard renders readable real-data charts", async () => {
+  const analyzer = await read("../src/SeoAnalyzer.jsx");
+  const css = await read("../src/seo-analyzer.css");
+  assert.match(analyzer, /seo-ga4-summary/);
+  assert.match(analyzer, /seo-ga4-charts/);
+  assert.match(analyzer, /googleMetrics\.rows\|\|\[\]/);
+  assert.match(analyzer, /Daily average, not a unique period total/);
+  assert.match(analyzer, /same person can visit on multiple days/);
+  assert.match(css, /\.seo-ga4-bars\s*\{/);
+  assert.match(css, /@media\(max-width:640px\)\{\.seo-ga4-summary/);
+});
