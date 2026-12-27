@@ -71,3 +71,10 @@ test("Google Business Profile status is a normal unconfigured state when OAuth i
     }
   }
 });
+
+
+test("Insights tablet header prevents the URL analyzer from colliding with account controls", async () => {
+  const css = await read("../src/seo-analyzer.css");
+  assert.match(css, /@media\s*\(min-width:\s*901px\)\s*and\s*\(max-width:\s*1100px\)[\s\S]*?\.seo-top-search\s*\{\s*display:\s*none\s*!important/);
+  assert.match(css, /\.seo-top-actions\s*\{\s*grid-column:\s*2/);
+});
