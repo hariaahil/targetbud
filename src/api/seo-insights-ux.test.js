@@ -21,7 +21,7 @@ test("Insights pages show saved audit state and avoid duplicated or unrelated co
   const panel = await read("../src/SeoSuitePanel.jsx");
   const css = await read("../src/seo-analyzer.css");
   assert.match(analyzer, /selectedAuditHistory \? <div className="seo-dashboard-setup seo-domain-saved-audit">/);
-  assert.match(analyzer, /<span>1 of 4<\/span>/);
+  assert.match(analyzer, /seo-dashboard-kpi-grid/);
   assert.match(analyzer, /Website project/);
   assert.match(analyzer, /\(!isInsightsHost\|\|activeView==="audit"\)/);
   assert.match(analyzer, /seoToolDescriptions\[activeView\]/);
@@ -32,10 +32,10 @@ test("Insights pages show saved audit state and avoid duplicated or unrelated co
   assert.match(css, /Swipe horizontally to see more columns/);
   assert.match(analyzer, /isInsightsHost\?"Site Audit"/);
   assert.match(analyzer, /seo-audit-explainer/);
-  assert.match(analyzer, /<label>Organic search<\/label>/);
+  assert.match(analyzer, /<span>Organic Traffic<\/span>/);
   assert.doesNotMatch(analyzer, /<label>Authority score<\/label>/);
   assert.match(analyzer, /<span>Search data<\/span>/);
-  assert.doesNotMatch(analyzer, /<span>Organic Keywords<\/span>/);
+  assert.match(analyzer, /<span>Organic Keywords<\/span>/);
   assert.match(panel, /seo-integration-unavailable/);
   assert.match(panel, /reportDeliveryReady===false&&subscriptions.length===0/);
   assert.match(panel, /gbp.configured===false&&!gbp.connected/);
@@ -87,7 +87,7 @@ test("Insights Google Analytics dashboard renders readable real-data charts", as
   assert.match(analyzer, /seo-ga4-charts/);
   assert.match(analyzer, /googleMetrics\.rows\|\|\[\]/);
   assert.match(analyzer, /Daily average, not a unique period total/);
-  assert.match(analyzer, /same person can visit on multiple days/);
+  assert.match(analyzer, /users are shown as an average per day/);
   assert.match(css, /\.seo-ga4-bars\s*\{/);
   assert.match(css, /@media\(max-width:640px\)\{\.seo-ga4-summary/);
 });
@@ -116,4 +116,23 @@ test("Insights Site Audit workspace navigation is available before the first rep
   assert.match(analyzer, /href="#seo-audit-history">Compare &amp; History/);
   assert.match(css, /\.seo-audit-workspace-nav a\[aria-disabled="true"\]/);
   assert.match(css, /Semrush-inspired Site Audit workspace shell/);
+});
+
+
+test("Insights project dashboard follows the Semrush dashboard visual hierarchy without fabricated metrics", async () => {
+  const analyzer = await read("../src/SeoAnalyzer.jsx");
+  const css = await read("../src/seo-analyzer.css");
+  assert.match(analyzer, /seo-semrush-project-dashboard/);
+  assert.match(analyzer, /Organic Traffic/);
+  assert.match(analyzer, /Organic Keywords/);
+  assert.match(analyzer, /Authority Score/);
+  assert.match(analyzer, /Referring Domains/);
+  assert.match(analyzer, /Site Performance/);
+  assert.match(analyzer, /Competitors/);
+  assert.match(analyzer, /Improvements/);
+  assert.match(analyzer, /Semrush-only metric/);
+  assert.match(analyzer, /Connect Google Analytics/);
+  assert.match(css, /\.seo-dashboard-kpi-grid/);
+  assert.match(css, /\.seo-dashboard-site-performance/);
+  assert.match(css, /@media\(max-width:680px\)/);
 });
