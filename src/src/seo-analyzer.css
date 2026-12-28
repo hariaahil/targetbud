@@ -1386,3 +1386,22 @@
 .seo-insights .tb-google-advanced select{min-height:38px;border:1px solid #d8e0e9;border-radius:5px;padding:7px;background:#fff;color:#26364d}
 .seo-insights .tb-google-modal-actions{position:sticky;bottom:-1px;background:#fff;padding-top:12px}
 @media(max-width:640px){.seo-insights .seo-ga4-summary{grid-template-columns:1fr 1fr}.seo-insights .seo-ga4-summary article:last-child{grid-column:1/-1}.seo-insights .seo-ga4-report-toolbar{align-items:flex-start;flex-direction:column}.seo-insights .seo-ga4-bars{gap:3px}.seo-insights .seo-google-source-panel{padding:12px}.seo-insights .tb-google-modal{padding:18px;max-height:90vh}}
+
+/* Semrush-style GA4 performance controls and multi-channel trend, scoped to Insights. */
+.seo-insights .seo-ga4-toolbar-actions{display:flex;align-items:center;gap:9px}
+.seo-insights .seo-ga4-date-label{display:flex;align-items:center;gap:8px;font-size:11px;color:#68758a}
+.seo-insights .seo-ga4-date-label select{height:34px;border:1px solid #d8e0e9;border-radius:5px;padding:0 9px;background:#fff;color:#26364d;font-size:11px}
+.seo-insights .seo-ga4-settings{width:35px;height:35px;border:1px solid #d8e0e9;border-radius:5px;background:#fff;color:#526176;font-size:18px;cursor:pointer}
+.seo-insights .seo-ga4-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seo-insights .seo-ga4-positive{color:#238451!important}.seo-insights .seo-ga4-negative{color:#c44c54!important}
+.seo-insights .seo-ga4-channel-filters{display:flex;flex-wrap:wrap;gap:9px 16px;padding:14px 0 8px}
+.seo-insights .seo-ga4-channel-filters label{display:inline-flex;align-items:center;gap:6px;font-size:10px;color:#58677b;cursor:pointer}
+.seo-insights .seo-ga4-channel-filters input{accent-color:#3679c8;width:13px;height:13px;margin:0}
+.seo-insights .seo-ga4-channel-filters i,.seo-insights .seo-ga4-chart-legend i{display:inline-block;width:8px;height:8px;border-radius:50%}
+.seo-insights .seo-ga4-line-chart{width:100%;overflow:hidden}
+.seo-insights .seo-ga4-line-chart svg{display:block;width:100%;height:205px;overflow:visible}
+.seo-insights .seo-ga4-line-chart line{stroke:#e9edf2;stroke-width:1}
+.seo-insights .seo-ga4-chart-dates{display:flex;justify-content:space-between;color:#8792a2;font-size:9px;padding:5px 4px}
+.seo-insights .seo-ga4-chart-legend{display:flex;flex-wrap:wrap;gap:8px 14px;padding-top:8px}
+.seo-insights .seo-ga4-chart-legend span{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:#68758a}
+@media(max-width:640px){.seo-insights .seo-ga4-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.seo-insights .seo-ga4-summary article:last-child{grid-column:auto}.seo-insights .seo-ga4-toolbar-actions{width:100%;justify-content:space-between}.seo-insights .seo-ga4-date-label{flex:1;justify-content:space-between}.seo-insights .seo-ga4-date-label select{max-width:150px}.seo-insights .seo-ga4-channel-filters{gap:8px 11px}}
