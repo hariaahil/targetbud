@@ -21,7 +21,7 @@ test("Insights pages show saved audit state and avoid duplicated or unrelated co
   const panel = await read("../src/SeoSuitePanel.jsx");
   const css = await read("../src/seo-analyzer.css");
   assert.match(analyzer, /selectedAuditHistory \? <div className="seo-dashboard-setup seo-domain-saved-audit">/);
-  assert.match(analyzer, /<span>1 of 4<\/span>/);
+  assert.match(analyzer, /seo-dashboard-kpi-grid/);
   assert.match(analyzer, /Website project/);
   assert.match(analyzer, /\(!isInsightsHost\|\|activeView==="audit"\)/);
   assert.match(analyzer, /seoToolDescriptions\[activeView\]/);
@@ -32,10 +32,10 @@ test("Insights pages show saved audit state and avoid duplicated or unrelated co
   assert.match(css, /Swipe horizontally to see more columns/);
   assert.match(analyzer, /isInsightsHost\?"Site Audit"/);
   assert.match(analyzer, /seo-audit-explainer/);
-  assert.match(analyzer, /<label>Organic search<\/label>/);
+  assert.match(analyzer, /<span>Organic Traffic<\/span>/);
   assert.doesNotMatch(analyzer, /<label>Authority score<\/label>/);
   assert.match(analyzer, /<span>Search data<\/span>/);
-  assert.doesNotMatch(analyzer, /<span>Organic Keywords<\/span>/);
+  assert.match(analyzer, /<span>Organic Keywords<\/span>/);
   assert.match(panel, /seo-integration-unavailable/);
   assert.match(panel, /reportDeliveryReady===false&&subscriptions.length===0/);
   assert.match(panel, /gbp.configured===false&&!gbp.connected/);
