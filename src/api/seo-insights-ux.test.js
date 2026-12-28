@@ -106,3 +106,14 @@ test("Insights Site Audit has a clear workspace navigation and data-backed overv
   assert.match(css, /\.seo-insights \.seo-audit-overview-grid/);
   assert.match(css, /@media\(max-width:680px\)\{\.seo-insights \.seo-audit-workspace-nav/);
 });
+
+
+test("Insights Site Audit workspace navigation is available before the first report and clearly disables report-only sections", async () => {
+  const analyzer = await read("../src/SeoAnalyzer.jsx");
+  const css = await read("../src/seo-analyzer.css");
+  assert.match(analyzer, /isInsightsHost&&<nav className="seo-audit-workspace-nav"/);
+  assert.match(analyzer, /aria-disabled={!audit}/);
+  assert.match(analyzer, /href="#seo-audit-history">Compare &amp; History/);
+  assert.match(css, /\.seo-audit-workspace-nav a\[aria-disabled="true"\]/);
+  assert.match(css, /Semrush-inspired Site Audit workspace shell/);
+});
