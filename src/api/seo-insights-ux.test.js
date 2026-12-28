@@ -136,3 +136,18 @@ test("Insights project dashboard follows the Semrush dashboard visual hierarchy 
   assert.match(css, /\.seo-dashboard-site-performance/);
   assert.match(css, /@media\(max-width:680px\)/);
 });
+
+
+test("Insights GA4 report and Google connection modal use consistent responsive reporting UI", async () => {
+  const analyzer = await read("../src/SeoAnalyzer.jsx");
+  const css = await read("../src/seo-analyzer.css");
+  assert.match(analyzer, /seo-ga4-report-toolbar/);
+  assert.match(analyzer, /seo-ga4-live-source/);
+  assert.match(analyzer, /Traffic trends/);
+  assert.match(analyzer, /Manage Analytics connection/);
+  assert.match(analyzer, /Choose properties/);
+  assert.match(analyzer, /row\.position==null\|\|!Number\.isFinite\(Number\(row\.position\)\)/);
+  assert.match(css, /\.seo-ga4-report-toolbar/);
+  assert.match(css, /\.tb-google-advanced/);
+  assert.match(css, /@media\(max-width:640px\)\{\.seo-insights \.seo-ga4-summary/);
+});
