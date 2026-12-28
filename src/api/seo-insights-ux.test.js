@@ -117,3 +117,22 @@ test("Insights Site Audit workspace navigation is available before the first rep
   assert.match(css, /\.seo-audit-workspace-nav a\[aria-disabled="true"\]/);
   assert.match(css, /Semrush-inspired Site Audit workspace shell/);
 });
+
+
+test("Insights project dashboard follows the Semrush dashboard visual hierarchy without fabricated metrics", async () => {
+  const analyzer = await read("../src/SeoAnalyzer.jsx");
+  const css = await read("../src/seo-analyzer.css");
+  assert.match(analyzer, /seo-semrush-project-dashboard/);
+  assert.match(analyzer, /Organic Traffic/);
+  assert.match(analyzer, /Organic Keywords/);
+  assert.match(analyzer, /Authority Score/);
+  assert.match(analyzer, /Referring Domains/);
+  assert.match(analyzer, /Site Performance/);
+  assert.match(analyzer, /Competitors/);
+  assert.match(analyzer, /Improvements/);
+  assert.match(analyzer, /Semrush-only metric/);
+  assert.match(analyzer, /Connect Google Analytics/);
+  assert.match(css, /\.seo-dashboard-kpi-grid/);
+  assert.match(css, /\.seo-dashboard-site-performance/);
+  assert.match(css, /@media\(max-width:680px\)/);
+});
