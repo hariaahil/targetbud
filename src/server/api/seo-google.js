@@ -233,7 +233,7 @@ async function dashboardMetrics(userId, service, projectKey, days = 30) {
   const fmt = d => d.toISOString().slice(0, 10);
   if (service === "analytics") {
     const endpoint = "https://analyticsdata.googleapis.com/v1beta/properties/" + encodeURIComponent(property) + ":runReport";
-    const metricNames = ["totalUsers", "sessions", "engagedSessions", "averageEngagementTime", "engagedSessionsPerUser", "engagementRate"];
+    const metricNames = ["totalUsers", "sessions", "engagedSessions", "userEngagementDuration", "engagedSessionsPerUser", "engagementRate"];
     const [summary, trend] = await Promise.all([
       google(endpoint, token, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
         dateRanges: [{ startDate: fmt(start), endDate: fmt(end) }, { startDate: fmt(previousStart), endDate: fmt(previousEnd) }],
