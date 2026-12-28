@@ -214,7 +214,7 @@ async function saveSelection(userId, service, body) {
   });
   return rows[0] || { selected_property: selection.property_id };
 }
-async function dashboardMetrics(userId, service, projectKey) {
+async function dashboardMetrics(userId, service, projectKey, days = 30) {
   const key = String(projectKey || "").toLowerCase().replace(/^www\./, "").slice(0, 253);
   if (!key || !/^[a-z0-9.-]+$/.test(key)) return { connected: false, configured: false, message: "Choose a project to view its Google data." };
   const rows = await db("seo_google_project_properties?user_id=eq." + encodeURIComponent(userId) +
@@ -225,25 +225,53 @@ async function dashboardMetrics(userId, service, projectKey) {
     "&id=eq." + encodeURIComponent(rows[0].connection_id) + "&select=account_email&limit=1");
   if (!connectionRows.length) return { connected: false, configured: false, message: "Reconnect the Google account mapped to this project." };
   const token = await tokenFor(userId, service, rows[0].connection_id), property = rows[0].selected_property;
-  const end = new Date(Date.now() - 3 * 86400000), start = new Date(Date.now() - 31 * 86400000);
+  const span = [7, 28, 30, 90].includes(Number(days)) ? Number(days) : 30;
+  const end = new Date(Date.now() - 3 * 86400000);
+  const start = new Date(end); start.setUTCDate(start.getUTCDate() - span + 1);
+  const previousEnd = new Date(start); previousEnd.setUTCDate(previousEnd.getUTCDate() - 1);
+  const previousStart = new Date(previousEnd); previousStart.setUTCDate(previousStart.getUTCDate() - span + 1);
   const fmt = d => d.toISOString().slice(0, 10);
   if (service === "analytics") {
-    const data = await google("https://analyticsdata.googleapis.com/v1beta/properties/" +
-      encodeURIComponent(property) + ":runReport", token, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          dateRanges: [{ startDate: fmt(start), endDate: fmt(end) }],
-          metrics: [{ name: "sessions" }, { name: "totalUsers" }, { name: "screenPageViews" }],
-          dimensions: [{ name: "date" }], orderBys: [{ dimension: { dimensionName: "date" } }]
-        })
-      });
+    const endpoint = "https://analyticsdata.googleapis.com/v1beta/properties/" + encodeURIComponent(property) + ":runReport";
+    const metricNames = ["totalUsers", "sessions", "engagedSessions", "averageEngagementTime", "engagedSessionsPerUser", "engagementRate"];
+    const [summary, trend] = await Promise.all([
+      google(endpoint, token, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        dateRanges: [{ startDate: fmt(start), endDate: fmt(end) }, { startDate: fmt(previousStart), endDate: fmt(previousEnd) }],
+        metrics: metricNames.map(name => ({ name }))
+      }) }),
+      google(endpoint, token, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        dateRanges: [{ startDate: fmt(start), endDate: fmt(end) }],
+        dimensions: [{ name: "date" }, { name: "sessionDefaultChannelGroup" }],
+        metrics: [{ name: "sessions" }],
+        orderBys: [{ dimension: { dimensionName: "date" } }], limit: 10000
+      }) })
+    ]);
+    const current = summary.rows?.find(row => String(row.dimensionValues?.[0]?.value || "").endsWith("0")) || summary.rows?.[0];
+    const previous = summary.rows?.find(row => String(row.dimensionValues?.[0]?.value || "").endsWith("1")) || null;
+    const val = (row, index) => { const n = Number(row?.metricValues?.[index]?.value); return Number.isFinite(n) ? n : null; };
+    const summaryMetrics = {};
+    metricNames.forEach((name, index) => {
+      const value = val(current, index), prior = val(previous, index);
+      summaryMetrics[name === "totalUsers" ? "users" : name] = {
+        value, previous: prior, change: value == null || prior == null || prior === 0 ? null : ((value - prior) / prior) * 100
+      };
+    });
+    const dateMap = new Map(), channelMap = new Map();
+    for (const row of trend.rows || []) {
+      const date = row.dimensionValues?.[0]?.value || "", raw = row.dimensionValues?.[1]?.value || "Unassigned";
+      if (!date) continue;
+      const channel = /direct/i.test(raw) ? "Direct" : /referral/i.test(raw) ? "Referral" : /organic search/i.test(raw) ? "Organic Search" : /organic social/i.test(raw) ? "Organic Social" : /paid search|cross-network/i.test(raw) ? "Paid Search" : /email/i.test(raw) ? "Email" : /affiliate/i.test(raw) ? "Affiliates" : /display/i.test(raw) ? "Display" : /organic.*(ai|assistant)|ai assistant/i.test(raw) ? "AI Assistant" : raw;
+      const sessions = Math.max(0, Number(row.metricValues?.[0]?.value) || 0);
+      if (!dateMap.has(date)) dateMap.set(date, { date });
+      const dateRow = dateMap.get(date); dateRow[channel] = (dateRow[channel] || 0) + sessions;
+      if (!channelMap.has(channel)) channelMap.set(channel, new Map());
+      channelMap.get(channel).set(date, (channelMap.get(channel).get(date) || 0) + sessions);
+    }
+    const daily = [...dateMap.values()].sort((a, b) => a.date.localeCompare(b.date));
+    const channels = [...channelMap.entries()].map(([name, values]) => ({ name, points: daily.map(row => ({ date: row.date, sessions: values.get(row.date) || 0 })) })).sort((a, b) => a.name.localeCompare(b.name));
     return { connected: true, configured: true, service, property, accountEmail: connectionRows[0].account_email,
-      startDate: fmt(start), endDate: fmt(end), rows: (data.rows || []).map(r => ({
-        date: r.dimensionValues?.[0]?.value || "",
-        sessions: Number(r.metricValues?.[0]?.value || 0),
-        users: Number(r.metricValues?.[1]?.value || 0),
-        pageViews: Number(r.metricValues?.[2]?.value || 0)
-      })) };
+      days: span, startDate: fmt(start), endDate: fmt(end), previousStartDate: fmt(previousStart), previousEndDate: fmt(previousEnd),
+      summary: summaryMetrics, rows: daily, channels };
   }
   const data = await google("https://www.googleapis.com/webmasters/v3/sites/" +
     encodeURIComponent(property) + "/searchAnalytics/query", token, {
@@ -441,7 +469,7 @@ export default async function handler(req, res) {
       return res.status(200).json(await resourceList(user.id, service, url.searchParams.get("connectionId")));
     }
     if (req.method === "GET" && url.searchParams.get("action") === "metrics") {
-      return res.status(200).json(await dashboardMetrics(user.id, service, url.searchParams.get("projectKey")));
+      return res.status(200).json(await dashboardMetrics(user.id, service, url.searchParams.get("projectKey"), url.searchParams.get("days")));
     }
     if (req.method === "GET" && url.searchParams.get("action") === "rankings") {
       if (service !== "searchConsole") return res.status(400).json({ error: "Rank tracking uses Google Search Console." });

@@ -80,18 +80,22 @@ test("Insights tablet header prevents the URL analyzer from colliding with accou
 });
 
 
-test("Insights Google Analytics dashboard renders readable real-data charts", async () => {
+test("Insights Google Analytics dashboard renders Semrush-style real-data channel trends", async () => {
   const analyzer = await read("../src/SeoAnalyzer.jsx");
   const css = await read("../src/seo-analyzer.css");
+  const api = await read("../server/api/seo-google.js");
   assert.match(analyzer, /seo-ga4-summary/);
-  assert.match(analyzer, /seo-ga4-charts/);
+  assert.match(analyzer, /seo-ga4-channel-filters/);
   assert.match(analyzer, /googleMetrics\.rows\|\|\[\]/);
-  assert.match(analyzer, /Daily average, not a unique period total/);
-  assert.match(analyzer, /users are shown as an average per day/);
-  assert.match(css, /\.seo-ga4-bars\s*\{/);
-  assert.match(css, /@media\(max-width:640px\)\{\.seo-ga4-summary/);
+  assert.match(analyzer, /Google Analytics date range/);
+  assert.match(analyzer, /Google Analytics settings/);
+  assert.match(analyzer, /Engaged Sessions Per User/);
+  assert.match(css, /\.seo-ga4-line-chart/);
+  assert.match(css, /\.seo-ga4-channel-filters/);
+  assert.match(api, /sessionDefaultChannelGroup/);
+  assert.match(api, /averageEngagementTime/);
+  assert.match(api, /previousStartDate/);
 });
-
 
 test("Insights Site Audit has a clear workspace navigation and data-backed overview", async () => {
   const analyzer = await read("../src/SeoAnalyzer.jsx");
@@ -142,9 +146,11 @@ test("Insights GA4 report and Google connection modal use consistent responsive 
   const analyzer = await read("../src/SeoAnalyzer.jsx");
   const css = await read("../src/seo-analyzer.css");
   assert.match(analyzer, /seo-ga4-report-toolbar/);
-  assert.match(analyzer, /seo-ga4-live-source/);
+  assert.match(analyzer, /seo-ga4-channel-filters/);
   assert.match(analyzer, /Traffic trends/);
-  assert.match(analyzer, /Manage Analytics connection/);
+  assert.match(analyzer, /Google Analytics date range/);
+  assert.match(analyzer, /Google Analytics settings/);
+  assert.match(analyzer, /Engaged Sessions Per User/);
   assert.match(analyzer, /Choose properties/);
   assert.match(analyzer, /row\.position==null\|\|!Number\.isFinite\(Number\(row\.position\)\)/);
   assert.match(css, /\.seo-ga4-report-toolbar/);
