@@ -1426,3 +1426,282 @@
 .seo-insights .seo-cluster-list{display:grid;gap:6px;margin:8px 0 12px}
 .seo-insights .seo-cluster-list p{margin:0;font-size:13px;color:#334155}
 @media(max-width:640px){.seo-insights .seo-gsc-distribution{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ==========================================================================
+   Semrush-faithful Dark Collapsible Sidebar, Accordion Groups & Card UI
+   ========================================================================== */
+.seo-insights .seo-workspace{
+  grid-template-columns:236px minmax(0,1fr);
+  transition:grid-template-columns .2s ease;
+  background:#f4f5f7;
+}
+.seo-insights.seo-sidebar-collapsed .seo-workspace{
+  grid-template-columns:64px minmax(0,1fr);
+}
+.seo-insights .seo-workspace-main{
+  background:#f4f5f7;
+  padding:24px 28px 56px;
+}
+
+/* Dark Navy Semrush Sidebar */
+.seo-insights .seo-sidebar{
+  background:#111827;
+  color:#cbd5e1;
+  border-right:1px solid #1f2937;
+  padding:14px 10px 18px;
+  gap:2px;
+  transition:width .2s ease,padding .2s ease;
+}
+.seo-insights .seo-sidebar-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:2px 6px 10px;
+  margin-bottom:4px;
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+.seo-insights .seo-sidebar-collapse-btn{
+  width:28px;
+  height:28px;
+  border-radius:6px;
+  border:1px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.06);
+  color:#e2e8f0;
+  font-size:14px;
+  line-height:1;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  transition:background .15s,border-color .15s;
+}
+.seo-insights .seo-sidebar-collapse-btn:hover{
+  background:rgba(255,255,255,.14);
+  border-color:rgba(255,255,255,.28);
+}
+.seo-insights .seo-sidebar .seo-side-label{
+  color:#94a3b8;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.08em;
+  margin:0;
+}
+.seo-insights .seo-side-group-toggle{
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:12px 8px 5px;
+  margin-top:6px;
+  border:0;
+  background:transparent;
+  cursor:pointer;
+  text-align:left;
+}
+.seo-insights .seo-side-group-toggle:hover .seo-side-label,
+.seo-insights .seo-side-group-toggle:hover .seo-side-chevron{
+  color:#f8fafc;
+}
+.seo-insights .seo-side-chevron{
+  color:#64748b;
+  font-size:11px;
+  transition:color .15s;
+}
+.seo-insights .seo-side-group-items{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.seo-insights .seo-sidebar>button:not(.seo-side-group-toggle):not(.seo-sidebar-collapse-btn),
+.seo-insights .seo-side-group-items>button{
+  width:100%;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:9px 10px;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:#cbd5e1;
+  font-size:12.5px;
+  font-weight:500;
+  text-align:left;
+  cursor:pointer;
+  position:relative;
+  transition:background .15s,color .15s;
+}
+.seo-insights .seo-sidebar>button:not(.seo-side-group-toggle):not(.seo-sidebar-collapse-btn):hover,
+.seo-insights .seo-side-group-items>button:hover{
+  background:rgba(255,255,255,.08);
+  color:#fff;
+}
+.seo-insights .seo-sidebar>button.active,
+.seo-insights .seo-side-group-items>button.active{
+  background:rgba(255,100,45,.16);
+  color:#fff;
+  font-weight:600;
+}
+.seo-insights .seo-sidebar>button.active::before,
+.seo-insights .seo-side-group-items>button.active::before{
+  content:"";
+  position:absolute;
+  left:0;
+  top:6px;
+  bottom:6px;
+  width:3px;
+  border-radius:0 3px 3px 0;
+  background:#ff642d;
+}
+.seo-insights .seo-nav-icon{
+  width:18px;
+  text-align:center;
+  font-size:14px;
+  flex-shrink:0;
+  opacity:.9;
+}
+.seo-insights .seo-nav-text{
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.seo-insights .seo-sidebar-foot{
+  margin-top:auto;
+  padding:12px 10px 4px;
+  border-top:1px solid rgba(255,255,255,.08);
+  color:#e2e8f0;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.04em;
+}
+.seo-insights .seo-sidebar-foot small{
+  display:block;
+  margin-top:3px;
+  font-weight:400;
+  color:#94a3b8;
+  font-size:10px;
+}
+
+/* Collapsed Desktop Sidebar State */
+.seo-insights.seo-sidebar-collapsed .seo-sidebar{
+  padding:14px 8px;
+  align-items:center;
+}
+.seo-insights.seo-sidebar-collapsed .seo-sidebar-head{
+  justify-content:center;
+  width:100%;
+  padding:2px 0 10px;
+}
+.seo-insights.seo-sidebar-collapsed .seo-sidebar-head .seo-side-label,
+.seo-insights.seo-sidebar-collapsed .seo-side-group-toggle,
+.seo-insights.seo-sidebar-collapsed .seo-nav-text,
+.seo-insights.seo-sidebar-collapsed .seo-sidebar-foot{
+  display:none;
+}
+.seo-insights.seo-sidebar-collapsed .seo-side-group-items{
+  width:100%;
+  align-items:center;
+}
+.seo-insights.seo-sidebar-collapsed .seo-sidebar>button:not(.seo-side-group-toggle):not(.seo-sidebar-collapse-btn),
+.seo-insights.seo-sidebar-collapsed .seo-side-group-items>button{
+  justify-content:center;
+  padding:10px 0;
+  width:44px;
+  height:40px;
+}
+.seo-insights.seo-sidebar-collapsed .seo-sidebar>button.active::before,
+.seo-insights.seo-sidebar-collapsed .seo-side-group-items>button.active::before{
+  left:-6px;
+}
+
+/* Semrush-style Cards, KPI Grid, Tool Cards & Data Tables */
+.seo-insights .seo-dashboard-kpi-grid article,
+.seo-insights .seo-dashboard-chart,
+.seo-insights .seo-dashboard-performance-card,
+.seo-insights .seo-dashboard-analysis-grid article,
+.seo-insights .seo-dashboard-improvement-grid article,
+.seo-insights .seo-dashboard-lower>article,
+.seo-insights .seo-suite-card,
+.seo-insights .seo-project-row{
+  background:#fff;
+  border:1px solid #e0e3eb;
+  border-radius:10px;
+  box-shadow:0 1px 3px rgba(17,24,39,.04);
+  transition:border-color .15s,box-shadow .15s;
+}
+.seo-insights .seo-dashboard-kpi-grid article:hover,
+.seo-insights .seo-suite-card:hover,
+.seo-insights .seo-dashboard-performance-card:hover,
+.seo-insights .seo-project-row:hover{
+  border-color:#c6cdd8;
+  box-shadow:0 4px 12px rgba(17,24,39,.06);
+}
+.seo-insights .seo-dashboard-kpi-grid article strong,
+.seo-insights .seo-gsc-metrics strong,
+.seo-insights .seo-gsc-distribution strong,
+.seo-insights .seo-ga4-summary strong{
+  font-variant-numeric:tabular-nums;
+}
+.seo-insights .seo-suite-card form button:not(.seo-secondary),
+.seo-insights .seo-create-project-button{
+  background:#ff642d;
+  border-color:#ff642d;
+  color:#fff;
+  font-weight:600;
+}
+.seo-insights .seo-suite-card form button:not(.seo-secondary):hover,
+.seo-insights .seo-create-project-button:hover{
+  background:#e8531e;
+}
+.seo-insights .seo-data-table thead th{
+  background:#f8f9fb;
+  color:#5b667a;
+  font-size:11px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  border-bottom:1px solid #e2e6ef;
+}
+.seo-insights .seo-data-table tbody tr:hover{
+  background:#f5f7fc;
+}
+
+@media(max-width:900px){
+  .seo-insights .seo-workspace,
+  .seo-insights.seo-sidebar-collapsed .seo-workspace{
+    display:block!important;
+  }
+  .seo-insights .seo-sidebar{
+    flex-direction:row!important;
+    overflow-x:auto;
+    overflow-y:hidden;
+    height:auto;
+    padding:8px 12px;
+    gap:6px;
+  }
+  .seo-insights .seo-sidebar-head,
+  .seo-insights .seo-side-group-toggle,
+  .seo-insights .seo-sidebar-foot{
+    display:none!important;
+  }
+  .seo-insights .seo-side-group-items{
+    flex-direction:row;
+    gap:4px;
+  }
+  .seo-insights .seo-sidebar .seo-nav-text{
+    display:inline!important;
+  }
+  .seo-insights .seo-sidebar>button:not(.seo-side-group-toggle):not(.seo-sidebar-collapse-btn),
+  .seo-insights .seo-side-group-items>button{
+    width:auto!important;
+    height:auto!important;
+    padding:7px 11px!important;
+    white-space:nowrap;
+  }
+  .seo-insights .seo-sidebar>button.active::before,
+  .seo-insights .seo-side-group-items>button.active::before{
+    display:none;
+  }
+  .seo-insights .seo-workspace-main{
+    padding:16px 12px 36px;
+  }
+}
