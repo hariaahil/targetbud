@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { getIssueGuidance } from "../report-guidance.js";
+import TargetBudLoader from "./TargetBudLoader.jsx";
 
 function SemiGauge({ value, tone = "purple", label }) {
   const pct = value == null || !Number.isFinite(Number(value)) ? 0 : Math.max(0, Math.min(100, Math.round(Number(value))));
@@ -488,12 +489,12 @@ export default function SeoSiteAuditWorkspace({
       )}
 
       {loading && (
-        <div className="sa-progress-banner" role="status">
-          <div className="sa-spinner" aria-hidden="true" />
-          <div>
-            <strong>Crawling {domain}…</strong>
-            <p>Discovering sitemaps, evaluating robots.txt, fetching same-origin pages, and running technical &amp; AI readiness checks.</p>
-          </div>
+        <div className="sa-card sa-loading-card">
+          <TargetBudLoader
+            title={`Crawling ${domain}…`}
+            subtitle="Discovering sitemaps, evaluating robots.txt, fetching same-origin pages, and running technical & AI readiness checks."
+            onCancel={onCancelAudit}
+          />
         </div>
       )}
 
