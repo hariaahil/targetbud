@@ -87,7 +87,7 @@ test("Insights Google Analytics dashboard renders readable real-data charts", as
   assert.match(analyzer, /seo-ga4-charts/);
   assert.match(analyzer, /googleMetrics\.rows\|\|\[\]/);
   assert.match(analyzer, /Daily average, not a unique period total/);
-  assert.match(analyzer, /same person can visit on multiple days/);
+  assert.match(analyzer, /users are shown as an average per day/);
   assert.match(css, /\.seo-ga4-bars\s*\{/);
   assert.match(css, /@media\(max-width:640px\)\{\.seo-ga4-summary/);
 });
