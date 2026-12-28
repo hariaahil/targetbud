@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { getIssueGuidance } from "../report-guidance.js";
 import TargetBudLoader from "./TargetBudLoader.jsx";
+import { compareCrawlRecords, normalizeAuditHost, parseSummaryLines } from "./site-audit-storage.js";
 
 function SemiGauge({ value, tone = "purple", label }) {
   const pct = value == null || !Number.isFinite(Number(value)) ? 0 : Math.max(0, Math.min(100, Math.round(Number(value))));
@@ -177,17 +178,38 @@ export default function SeoSiteAuditWorkspace({
 
   const domain = formatHost(siteCrawl?.origin || url);
   const domainHistory = useMemo(() => {
-    const host = domain.toLowerCase();
+    const host = normalizeAuditHost(siteCrawl?.origin || url);
+    if (!host) return [];
     return (history || [])
-      .filter(h => {
-        try {
-          return new URL(h.url).hostname.toLowerCase() === host;
-        } catch {
-          return false;
-        }
-      })
+      .filter(h => normalizeAuditHost(h.url) === host)
       .sort((a, b) => new Date(b.checkedAt) - new Date(a.checkedAt));
-  }, [history, domain]);
+  }, [history, siteCrawl?.origin, url]);
+
+  useEffect(() => {
+    if (domainHistory.length < 2) {
+      if (compareOlderIdx !== "") setCompareOlderIdx("");
+      if (compareNewerIdx !== "") setCompareNewerIdx("");
+      return;
+    }
+    const maxIdx = domainHistory.length - 1;
+    const olderValid = compareOlderIdx !== "" && Number(compareOlderIdx) >= 0 && Number(compareOlderIdx) <= maxIdx;
+    const newerValid = compareNewerIdx !== "" && Number(compareNewerIdx) >= 0 && Number(compareNewerIdx) <= maxIdx;
+    if (!olderValid && !newerValid) {
+      setCompareOlderIdx("1");
+      setCompareNewerIdx("0");
+    } else {
+      if (!olderValid) setCompareOlderIdx("");
+      if (!newerValid) setCompareNewerIdx("");
+    }
+  }, [domainHistory]);
+
+  const crawlComparison = useMemo(() => {
+    if (compareOlderIdx === "" || compareNewerIdx === "" || compareOlderIdx === compareNewerIdx) return null;
+    const a = domainHistory[Number(compareOlderIdx)];
+    const b = domainHistory[Number(compareNewerIdx)];
+    if (!a || !b) return null;
+    return compareCrawlRecords(a, b);
+  }, [domainHistory, compareOlderIdx, compareNewerIdx]);
 
   const previousHistoryScore = domainHistory.length >= 2 ? domainHistory[1].score : null;
   const scoreDelta = siteCrawl && previousHistoryScore != null ? score - previousHistoryScore : null;
@@ -420,7 +442,13 @@ export default function SeoSiteAuditWorkspace({
             <span>{domain}</span>
             <span>
               Updated:{" "}
-              <b>{siteCrawl?.checkedAt ? new Date(siteCrawl.checkedAt).toLocaleString() : "Not audited yet"}</b>
+              <b>
+                {siteCrawl?.checkedAt
+                  ? new Date(siteCrawl.checkedAt).toLocaleString()
+                  : domainHistory[0]?.checkedAt
+                    ? new Date(domainHistory[0].checkedAt).toLocaleString()
+                    : "Not audited yet"}
+              </b>
             </span>
             <span>
               Crawler: <b>TargetBudSEOAnalyzer/1.0</b>
@@ -440,7 +468,7 @@ export default function SeoSiteAuditWorkspace({
             </button>
           ) : (
             <button type="button" className="sa-btn-dark" onClick={onRunAudit} disabled={!url}>
-              {siteCrawl ? "↻ Rerun audit" : "Start Site Audit"}
+              {siteCrawl || domainHistory.length > 0 ? "↻ Rerun audit" : "Start Site Audit"}
             </button>
           )}
           <button type="button" className="sa-btn-secondary" disabled={!siteCrawl} onClick={() => window.print()}>
@@ -529,19 +557,68 @@ export default function SeoSiteAuditWorkspace({
         </button>
       </nav>
 
-      {/* Empty State when no audit has been run yet */}
+      {/* Empty or Last Saved Audit State when full crawl cache is absent */}
       {!siteCrawl && !loading && tab !== "compare" && tab !== "progress" && tab !== "js-impact" && (
-        <div className="sa-empty-state">
-          <div className="sa-empty-icon" aria-hidden="true">◉</div>
-          <h2>Run your first Site Audit for {domain}</h2>
-          <p>
-            TargetBud’s crawler scans up to 100 pages, inspects sitemaps and robots.txt, checks canonicals, redirects,
-            hreflang, structured data, internal linking, and AI bot access.
-          </p>
-          <button type="button" className="sa-btn-primary" onClick={onRunAudit} disabled={!url}>
-            Start Site Audit →
-          </button>
-        </div>
+        domainHistory.length > 0 ? (
+          <div className="sa-card sa-saved-audit-card">
+            <div className="sa-saved-audit-head">
+              <div>
+                <span className="sa-status-pill is-done">Last saved audit</span>
+                <h2>Site Audit: {domain}</h2>
+                <p className="sa-saved-audit-meta">
+                  Audited on <b>{new Date(domainHistory[0].checkedAt).toLocaleString()}</b>
+                </p>
+              </div>
+              <div className="sa-saved-audit-score">
+                <SemiGauge value={domainHistory[0].score} tone="purple" label={`Site Health ${domainHistory[0].score}%`} />
+                <span>Site Health</span>
+              </div>
+            </div>
+            {domainHistory[0].summary && (
+              <div className="sa-saved-audit-checks">
+                <h4>Recorded check summary</h4>
+                <ul>
+                  {parseSummaryLines(domainHistory[0].summary)
+                    .slice(0, 8)
+                    .map((item, idx) => (
+                      <li key={idx}>
+                        <strong>{item.title}</strong>
+                        {item.detail ? <span> — {item.detail}</span> : null}
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
+            <p className="sa-card-note">
+              Showing your last saved audit summary. Rerun the audit to load full page-by-page crawl, issues, and technical details in this browser.
+            </p>
+            <div className="sa-saved-audit-actions">
+              <button type="button" className="sa-btn-primary" onClick={onRunAudit} disabled={!url}>
+                ↻ Rerun Site Audit →
+              </button>
+              {domainHistory.length >= 2 && (
+                <button type="button" className="sa-btn-secondary" onClick={() => setTab("compare")}>
+                  Compare Crawls ({domainHistory.length})
+                </button>
+              )}
+              <button type="button" className="sa-btn-secondary" onClick={() => setTab("progress")}>
+                View Progress
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="sa-empty-state">
+            <div className="sa-empty-icon" aria-hidden="true">◉</div>
+            <h2>Run your first Site Audit for {domain}</h2>
+            <p>
+              TargetBud’s crawler scans up to 100 pages, inspects sitemaps and robots.txt, checks canonicals, redirects,
+              hreflang, structured data, internal linking, and AI bot access.
+            </p>
+            <button type="button" className="sa-btn-primary" onClick={onRunAudit} disabled={!url}>
+              Start Site Audit →
+            </button>
+          </div>
+        )
       )}
 
       {/* TAB 1: OVERVIEW (Matches Semrush Screenshot Structure) */}
@@ -1276,16 +1353,144 @@ export default function SeoSiteAuditWorkspace({
                   </select>
                 </label>
               </div>
-              {compareOlderIdx !== "" && compareNewerIdx !== "" && compareOlderIdx !== compareNewerIdx && (
+              {compareOlderIdx !== "" && compareNewerIdx !== "" && compareOlderIdx === compareNewerIdx && (
+                <p className="sa-compare-notice" role="status">
+                  You selected the same crawl in both dropdowns. Choose two different crawl dates to compare.
+                </p>
+              )}
+              {crawlComparison && (
                 <div className="sa-compare-result">
-                  <strong>
-                    Site Health change:{" "}
-                    {domainHistory[Number(compareNewerIdx)].score - domainHistory[Number(compareOlderIdx)].score >= 0 ? "+" : ""}
-                    {domainHistory[Number(compareNewerIdx)].score - domainHistory[Number(compareOlderIdx)].score} points
-                  </strong>
-                  <p>
-                    Earlier: {domainHistory[Number(compareOlderIdx)].score}/100 · Later: {domainHistory[Number(compareNewerIdx)].score}/100
-                  </p>
+                  <div className="sa-compare-banner">
+                    <span>
+                      Comparing <b>{new Date(crawlComparison.older.checkedAt).toLocaleString()}</b> →{" "}
+                      <b>{new Date(crawlComparison.newer.checkedAt).toLocaleString()}</b>
+                    </span>
+                    <span
+                      className={
+                        "sa-delta " +
+                        (crawlComparison.scoreDelta > 0
+                          ? "is-up"
+                          : crawlComparison.scoreDelta < 0
+                            ? "is-down"
+                            : "is-flat")
+                      }
+                    >
+                      {crawlComparison.scoreDelta > 0
+                        ? `+${crawlComparison.scoreDelta} pts`
+                        : crawlComparison.scoreDelta < 0
+                          ? `${crawlComparison.scoreDelta} pts`
+                          : "No score change"}
+                    </span>
+                  </div>
+
+                  <div className="sa-compare-kpis">
+                    <article>
+                      <span>Site Health</span>
+                      <strong>
+                        {crawlComparison.scoreOlder}% → {crawlComparison.scoreNewer}%
+                      </strong>
+                      <small>
+                        {crawlComparison.scoreDelta > 0
+                          ? `+${crawlComparison.scoreDelta} points`
+                          : `${crawlComparison.scoreDelta} points`}
+                      </small>
+                    </article>
+                    <article>
+                      <span>Pages Crawled</span>
+                      <strong>
+                        {crawlComparison.crawledOlder ?? "—"} → {crawlComparison.crawledNewer ?? "—"}
+                      </strong>
+                      <small>
+                        {crawlComparison.crawledDelta == null
+                          ? "Detailed count unavailable"
+                          : `${crawlComparison.crawledDelta >= 0 ? "+" : ""}${crawlComparison.crawledDelta} pages`}
+                      </small>
+                    </article>
+                    <article>
+                      <span>Errors</span>
+                      <strong>
+                        {crawlComparison.errorsOlder ?? "—"} → {crawlComparison.errorsNewer ?? "—"}
+                      </strong>
+                      <small>
+                        {crawlComparison.errorsDelta == null
+                          ? "Detailed count unavailable"
+                          : `${crawlComparison.errorsDelta > 0 ? "+" : ""}${crawlComparison.errorsDelta} errors`}
+                      </small>
+                    </article>
+                    <article>
+                      <span>Warnings</span>
+                      <strong>
+                        {crawlComparison.warningsOlder ?? "—"} → {crawlComparison.warningsNewer ?? "—"}
+                      </strong>
+                      <small>
+                        {crawlComparison.warningsDelta == null
+                          ? "Detailed count unavailable"
+                          : `${crawlComparison.warningsDelta > 0 ? "+" : ""}${crawlComparison.warningsDelta} warnings`}
+                      </small>
+                    </article>
+                  </div>
+
+                  <div className="sa-compare-diffs">
+                    {crawlComparison.fixedIssues.length > 0 && (
+                      <div className="sa-compare-diff-group is-fixed">
+                        <h4>Resolved / Fixed ({crawlComparison.fixedIssues.length})</h4>
+                        <ul>
+                          {crawlComparison.fixedIssues.map((item, idx) => (
+                            <li key={item.key || idx}>
+                              <strong>{item.title}</strong>
+                              <span>
+                                {item.affectedCount != null
+                                  ? `Was ${item.affectedCount} page(s)`
+                                  : item.detail || "Resolved"}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {crawlComparison.newIssues.length > 0 && (
+                      <div className="sa-compare-diff-group is-new">
+                        <h4>New Issues ({crawlComparison.newIssues.length})</h4>
+                        <ul>
+                          {crawlComparison.newIssues.map((item, idx) => (
+                            <li key={item.key || idx}>
+                              <strong>{item.title}</strong>
+                              <span>
+                                {item.affectedCount != null
+                                  ? `${item.affectedCount} page(s) affected`
+                                  : item.detail || "Detected"}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {crawlComparison.changedIssues.length > 0 && (
+                      <div className="sa-compare-diff-group is-changed">
+                        <h4>Changed Counts ({crawlComparison.changedIssues.length})</h4>
+                        <ul>
+                          {crawlComparison.changedIssues.map((item, idx) => (
+                            <li key={item.key || idx}>
+                              <strong>{item.title}</strong>
+                              <span>
+                                {item.beforeCount} → {item.afterCount} page(s) ({item.delta > 0 ? `+${item.delta}` : item.delta})
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {crawlComparison.fixedIssues.length === 0 &&
+                      crawlComparison.newIssues.length === 0 &&
+                      crawlComparison.changedIssues.length === 0 && (
+                        <p className="sa-card-note">
+                          No issue differences detected between these two crawls
+                          {crawlComparison.unchangedCount > 0
+                            ? ` (${crawlComparison.unchangedCount} check(s) unchanged).`
+                            : "."}
+                        </p>
+                      )}
+                  </div>
                 </div>
               )}
             </>

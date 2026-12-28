@@ -15,7 +15,7 @@ export default async function handler(req,res){
     const {user,base,service}=await authenticate(req);
     const headers={apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"};
     if(req.method==="GET"){
-      const q=new URLSearchParams({select:"id,url,checked_at,score,summary",user_id:"eq."+user.id,order:"checked_at.desc",limit:"10"});
+      const q=new URLSearchParams({select:"id,url,checked_at,score,summary",user_id:"eq."+user.id,order:"checked_at.desc",limit:"30"});
       const r=await fetch(base+"/rest/v1/seo_audit_history?"+q,{headers,signal:AbortSignal.timeout(7000)});
       if(!r.ok)throw new Error("Could not load cloud history. Check the database setup.");
       return response(res,200,{history:await r.json()});
