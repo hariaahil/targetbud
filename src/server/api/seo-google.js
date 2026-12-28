@@ -252,8 +252,13 @@ async function dashboardMetrics(userId, service, projectKey, days = 30) {
     const summaryMetrics = {};
     metricNames.forEach((name, index) => {
       const value = val(current, index), prior = val(previous, index);
-      summaryMetrics[name === "totalUsers" ? "users" : name] = {
-        value, previous: prior, change: value == null || prior == null || prior === 0 ? null : ((value - prior) / prior) * 100
+      const key = name === "totalUsers" ? "users" : name === "userEngagementDuration" ? "averageEngagementTime" : name;
+      const currentValue = name === "userEngagementDuration" ? (value == null || val(current, 0) == null || val(current, 0) === 0 ? null : value / val(current, 0)) : value;
+      const previousValue = name === "userEngagementDuration" ? (prior == null || val(previous, 0) == null || val(previous, 0) === 0 ? null : prior / val(previous, 0)) : prior;
+      summaryMetrics[key] = {
+        value: currentValue,
+        previous: previousValue,
+        change: currentValue == null || previousValue == null || previousValue === 0 ? null : ((currentValue - previousValue) / previousValue) * 100
       };
     });
     const dateMap = new Map(), channelMap = new Map();
