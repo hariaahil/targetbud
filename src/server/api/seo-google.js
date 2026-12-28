@@ -233,7 +233,7 @@ async function dashboardMetrics(userId, service, projectKey, days = 30) {
   const fmt = d => d.toISOString().slice(0, 10);
   if (service === "analytics") {
     const endpoint = "https://analyticsdata.googleapis.com/v1beta/properties/" + encodeURIComponent(property) + ":runReport";
-    const metricNames = ["totalUsers", "sessions", "engagedSessions", "userEngagementDuration", "engagedSessionsPerUser", "engagementRate"];
+    const metricNames = ["totalUsers", "sessions", "engagedSessions", "userEngagementDuration", "engagementRate"];
     const [summary, trend] = await Promise.all([
       google(endpoint, token, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
         dateRanges: [{ startDate: fmt(start), endDate: fmt(end) }, { startDate: fmt(previousStart), endDate: fmt(previousEnd) }],
@@ -261,6 +261,16 @@ async function dashboardMetrics(userId, service, projectKey, days = 30) {
         change: currentValue == null || previousValue == null || previousValue === 0 ? null : ((currentValue - previousValue) / previousValue) * 100
       };
     });
+    const engagedPerUser = (row) => {
+      const users = val(row, 0), engaged = val(row, 2);
+      return users == null || users === 0 || engaged == null ? null : engaged / users;
+    };
+    const currentEngagedPerUser = engagedPerUser(current), previousEngagedPerUser = engagedPerUser(previous);
+    summaryMetrics.engagedSessionsPerUser = {
+      value: currentEngagedPerUser,
+      previous: previousEngagedPerUser,
+      change: currentEngagedPerUser == null || previousEngagedPerUser == null || previousEngagedPerUser === 0 ? null : ((currentEngagedPerUser - previousEngagedPerUser) / previousEngagedPerUser) * 100
+    };
     const dateMap = new Map(), channelMap = new Map();
     for (const row of trend.rows || []) {
       const date = row.dimensionValues?.[0]?.value || "", raw = row.dimensionValues?.[1]?.value || "Unassigned";
