@@ -28,7 +28,9 @@ const recommendations = {
 };
 export default function SeoAnalyzer(){
  const[url,setUrl]=useState(""),[crawlLimit,setCrawlLimit]=useState("8"),[crawlDepth,setCrawlDepth]=useState("1"),[loading,setLoading]=useState(false),[error,setError]=useState(""),[audit,setAudit]=useState(null),[technical,setTechnical]=useState(null),[deep,setDeep]=useState(null),[enhanced,setEnhanced]=useState(null),[session,setSession]=useState(null),[authLoading,setAuthLoading]=useState(true),[authEmail,setAuthEmail]=useState(""),[authPassword,setAuthPassword]=useState(""),[authMessage,setAuthMessage]=useState(""), [authMode,setAuthMode]=useState("login"),[showAuthPassword,setShowAuthPassword]=useState(false),[authBusy,setAuthBusy]=useState(false),[history,setHistory]=useState(()=>{try{return JSON.parse(localStorage.getItem("targetbud-seo-history")||"[]")}catch{return []}}),[serpQuery,setSerpQuery]=useState(""),[serpCountry,setSerpCountry]=useState("in"),[serpDevice,setSerpDevice]=useState("desktop"),[serpResult,setSerpResult]=useState(null),[serpLoading,setSerpLoading]=useState(false),[serpError,setSerpError]=useState(""),[compareOlder,setCompareOlder]=useState(""),[compareNewer,setCompareNewer]=useState("");
- const [dashboardSource,setDashboardSource]=useState("targetbud");\n const [gaDays,setGaDays]=useState(30);\n const [gaVisibleChannels,setGaVisibleChannels]=useState(["Direct","Referral","Organic Search","Organic Social","Paid Search","Email","Affiliates","Display","AI Assistant"]);
+ const [dashboardSource,setDashboardSource]=useState("targetbud");
+ const [gaDays,setGaDays]=useState(30);
+ const [gaVisibleChannels,setGaVisibleChannels]=useState(["Direct","Referral","Organic Search","Organic Social","Paid Search","Email","Affiliates","Display","AI Assistant"]);
  const [keywordDiscovery,setKeywordDiscovery]=useState(null),[keywordDiscoveryLoading,setKeywordDiscoveryLoading]=useState(false),[keywordDiscoveryBusy,setKeywordDiscoveryBusy]=useState(false),[keywordDiscoveryError,setKeywordDiscoveryError]=useState("");
  const [profileMenuOpen,setProfileMenuOpen]=useState(false),[accountPanel,setAccountPanel]=useState("");
  const profileMenuRef=React.useRef(null);
