@@ -144,7 +144,9 @@ test("Insights GA4 report and Google connection modal use consistent responsive 
   assert.match(analyzer, /seo-ga4-report-toolbar/);
   assert.match(analyzer, /seo-ga4-channel-filters/);
   assert.match(analyzer, /Traffic trends/);
-  assert.match(analyzer, /Google Analytics date range/);\n  assert.match(analyzer, /Google Analytics settings/);\n  assert.match(analyzer, /Engaged Sessions Per User/);
+  assert.match(analyzer, /Google Analytics date range/);
+  assert.match(analyzer, /Google Analytics settings/);
+  assert.match(analyzer, /Engaged Sessions Per User/);
   assert.match(analyzer, /Choose properties/);
   assert.match(analyzer, /row\.position==null\|\|!Number\.isFinite\(Number\(row\.position\)\)/);
   assert.match(css, /\.seo-ga4-report-toolbar/);
