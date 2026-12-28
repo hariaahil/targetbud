@@ -23,14 +23,14 @@ test("Insights pages show saved audit state and avoid duplicated or unrelated co
   assert.match(analyzer, /selectedAuditHistory \? <div className="seo-dashboard-setup seo-domain-saved-audit">/);
   assert.match(analyzer, /seo-dashboard-kpi-grid/);
   assert.match(analyzer, /Website project/);
-  assert.match(analyzer, /\(!isInsightsHost\|\|activeView==="audit"\)/);
+  assert.match(analyzer, /isInsightsHost&&activeView==="audit"&&<SeoSiteAuditWorkspace/);
+  assert.match(analyzer, /\/api\/site-crawl/);
   assert.match(analyzer, /seoToolDescriptions\[activeView\]/);
   assert.match(panel, /\(tool==="all"\|\|tool==="suite"\)&&<h3>Advanced SEO workspace<\/h3>/);
   assert.match(panel, /Keyword metrics/);
   assert.match(panel, /seo-table-empty/);
   assert.match(panel, /Historical monitoring/);
   assert.match(css, /Swipe horizontally to see more columns/);
-  assert.match(analyzer, /isInsightsHost\?"Site Audit"/);
   assert.match(analyzer, /seo-audit-explainer/);
   assert.match(analyzer, /<span>Organic Traffic<\/span>/);
   assert.doesNotMatch(analyzer, /<label>Authority score<\/label>/);
@@ -97,29 +97,34 @@ test("Insights Google Analytics dashboard renders Semrush-style real-data channe
   assert.match(api, /previousStartDate/);
 });
 
-test("Insights Site Audit has a clear workspace navigation and data-backed overview", async () => {
-  const analyzer = await read("../src/SeoAnalyzer.jsx");
+test("Insights Site Audit has a clear Semrush-style workspace navigation and data-backed overview", async () => {
+  const workspace = await read("../src/SeoSiteAuditWorkspace.jsx");
   const css = await read("../src/seo-analyzer.css");
-  for (const label of ["Overview","Issues","Crawled Pages","Statistics &amp; Technical","Compare &amp; History","AI &amp; Advanced","Page Details"]) assert.ok(analyzer.includes(label), "Missing audit navigation: " + label);
-  assert.match(analyzer, /seo-audit-overview-panel/);
-  assert.match(analyzer, /Top findings/);
-  assert.match(analyzer, /auditSummary\.errors\+auditSummary\.warnings\+auditSummary\.notices/);
-  assert.match(analyzer, /href="#seo-audit-history"/);
-  assert.match(analyzer, /id="seo-audit-history"/);
-  assert.match(css, /\.seo-insights \.seo-audit-workspace-nav/);
-  assert.match(css, /\.seo-insights \.seo-audit-overview-grid/);
-  assert.match(css, /@media\(max-width:680px\)\{\.seo-insights \.seo-audit-workspace-nav/);
+  for (const label of ["Overview", "Issues", "Crawled Pages", "Statistics", "Compare Crawls", "Progress", "JS Impact"]) {
+    assert.ok(workspace.includes(label), "Missing audit navigation: " + label);
+  }
+  assert.match(workspace, /Site Health/);
+  assert.match(workspace, /AI Search Health/);
+  assert.match(workspace, /Blocked from AI Search/);
+  assert.match(workspace, /Top Issues/);
+  assert.match(workspace, /Thematic Reports/);
+  assert.match(workspace, /Core Web Vitals/);
+  assert.match(workspace, /Coming soon/);
+  assert.match(css, /\.sa-top-grid/);
+  assert.match(css, /\.sa-thematic-grid/);
+  assert.match(css, /\.sa-tabs/);
 });
 
 
-test("Insights Site Audit workspace navigation is available before the first report and clearly disables report-only sections", async () => {
+test("Insights Site Audit workspace handles empty, loading, cancel, export, and Coming soon states", async () => {
+  const workspace = await read("../src/SeoSiteAuditWorkspace.jsx");
   const analyzer = await read("../src/SeoAnalyzer.jsx");
-  const css = await read("../src/seo-analyzer.css");
-  assert.match(analyzer, /isInsightsHost&&<nav className="seo-audit-workspace-nav"/);
-  assert.match(analyzer, /aria-disabled={!audit}/);
-  assert.match(analyzer, /href="#seo-audit-history">Compare &amp; History/);
-  assert.match(css, /\.seo-audit-workspace-nav a\[aria-disabled="true"\]/);
-  assert.match(css, /Semrush-inspired Site Audit workspace shell/);
+  assert.match(workspace, /Start Site Audit/);
+  assert.match(workspace, /Cancel crawl/);
+  assert.match(workspace, /Export CSV/);
+  assert.match(workspace, /JS Impact Analysis/);
+  assert.match(analyzer, /buildAuditFromSiteCrawl/);
+  assert.match(analyzer, /extendedProbes:true/);
 });
 
 
