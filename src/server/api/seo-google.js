@@ -246,8 +246,8 @@ async function dashboardMetrics(userId, service, projectKey, days = 30) {
         orderBys: [{ dimension: { dimensionName: "date" } }], limit: 10000
       }) })
     ]);
-    const current = summary.rows?.find(row => row.dimensionValues?.[0]?.value === "0") || summary.rows?.[0];
-    const previous = summary.rows?.find(row => row.dimensionValues?.[0]?.value === "1") || null;
+    const current = summary.rows?.find(row => String(row.dimensionValues?.[0]?.value || "").endsWith("0")) || summary.rows?.[0];
+    const previous = summary.rows?.find(row => String(row.dimensionValues?.[0]?.value || "").endsWith("1")) || null;
     const val = (row, index) => { const n = Number(row?.metricValues?.[index]?.value); return Number.isFinite(n) ? n : null; };
     const summaryMetrics = {};
     metricNames.forEach((name, index) => {
