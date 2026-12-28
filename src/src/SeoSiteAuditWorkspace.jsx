@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { getIssueGuidance } from "../report-guidance.js";
 
-function SemiGauge({ value, tone = "brand", label }) {
+function SemiGauge({ value, tone = "purple", label }) {
   const pct = value == null || !Number.isFinite(Number(value)) ? 0 : Math.max(0, Math.min(100, Math.round(Number(value))));
   const r = 46;
   const c = Math.PI * r;
@@ -23,22 +23,22 @@ function SemiGauge({ value, tone = "brand", label }) {
   );
 }
 
-function MiniRing({ value, tone = "brand" }) {
-  const pct = value == null || !Number.isFinite(Number(value)) ? 0 : Math.max(0, Math.min(100, Math.round(Number(value))));
-  const r = 18;
-  const c = 2 * Math.PI * r;
-  const dash = (pct / 100) * c;
+function MiniSparkArea({ tone = "error", points = [] }) {
+  const vals = points.length >= 2 ? points : [points[0] ?? 1, points[0] ?? 1];
+  const max = Math.max(1, ...vals);
+  const w = 110;
+  const h = 34;
+  const coords = vals.map((v, i) => {
+    const x = (i / Math.max(1, vals.length - 1)) * w;
+    const y = h - 4 - (v / max) * (h - 10);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const line = coords.join(" ");
+  const area = `0,${h} ${line} ${w},${h}`;
   return (
-    <svg className={"sa-mini-ring sa-ring-" + tone} viewBox="0 0 44 44" aria-hidden="true">
-      <circle className="sa-mini-ring-track" cx="22" cy="22" r={r} />
-      <circle
-        className="sa-mini-ring-fill"
-        cx="22"
-        cy="22"
-        r={r}
-        strokeDasharray={`${dash} ${c}`}
-        transform="rotate(-90 22 22)"
-      />
+    <svg className={"sa-spark sa-spark-" + tone} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
+      <polygon className="sa-spark-area" points={area} />
+      <polyline className="sa-spark-line" fill="none" points={line} />
     </svg>
   );
 }
@@ -48,6 +48,15 @@ function formatHost(raw) {
     return new URL(raw).hostname;
   } catch {
     return raw || "Select a project";
+  }
+}
+
+function formatShortPath(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    return u.hostname + (u.pathname === "/" ? "/" : u.pathname + u.search);
+  } catch {
+    return rawUrl;
   }
 }
 
@@ -162,6 +171,8 @@ export default function SeoSiteAuditWorkspace({
   const [compareOlderIdx, setCompareOlderIdx] = useState("");
   const [compareNewerIdx, setCompareNewerIdx] = useState("");
   const [showUrlEdit, setShowUrlEdit] = useState(false);
+  const [trendShowHealth, setTrendShowHealth] = useState(true);
+  const [trendShowIssues, setTrendShowIssues] = useState(true);
 
   const domain = formatHost(siteCrawl?.origin || url);
   const domainHistory = useMemo(() => {
@@ -198,6 +209,10 @@ export default function SeoSiteAuditWorkspace({
     pageBuckets.healthy + pageBuckets.issues + pageBuckets.broken + pageBuckets.redirects + pageBuckets.blocked
   );
 
+  const aiReadiness = siteCrawl?.extended?.aiReadiness || null;
+  const aiBots = aiReadiness?.bots || [];
+  const blockedBotsCount = useMemo(() => aiBots.filter(b => !b.allowed).length, [aiBots]);
+
   const unifiedIssues = useMemo(() => {
     if (!siteCrawl) return [];
     const list = [];
@@ -213,6 +228,7 @@ export default function SeoSiteAuditWorkspace({
         title: item.name,
         severity,
         category: "On-Page & Technical",
+        tag: "",
         affectedCount: item.affectedPageCount || item.affectedUrls?.length || 0,
         affectedUrls: item.affectedUrls || [],
         detail: item.examples?.[0]?.detail || "",
@@ -230,6 +246,7 @@ export default function SeoSiteAuditWorkspace({
         title: f.title,
         severity: normalized,
         category: f.category || "Technical SEO",
+        tag: "",
         affectedCount: f.affectedCount ?? f.affectedUrls?.length ?? 0,
         affectedUrls: f.affectedUrls || [],
         detail: f.summary || "",
@@ -237,12 +254,57 @@ export default function SeoSiteAuditWorkspace({
         howToFix: f.recommendation || ""
       });
     }
+    if (aiReadiness && aiReadiness.llmsFound === false) {
+      list.push({
+        key: "ext:llms-txt",
+        issueKey: "llms_txt",
+        title: "Llms.txt not found",
+        severity: "notice",
+        category: "AI Search",
+        tag: "AI Search",
+        affectedCount: 1,
+        affectedUrls: [siteCrawl.origin || url].filter(Boolean),
+        detail: "Add an /llms.txt file to highlight key site content for AI crawlers.",
+        why: "AI assistants and LLM search engines look for /llms.txt to discover canonical site summaries.",
+        howToFix: "Publish a concise /llms.txt markdown file at your site root linking to your core pages."
+      });
+    }
+    if (siteCrawl.extended && (siteCrawl.extended.securityHeaderCount ?? 0) === 0) {
+      list.push({
+        key: "ext:hsts",
+        issueKey: "security_headers",
+        title: "Security headers / HSTS missing",
+        severity: "notice",
+        category: "HTTPS & Security",
+        tag: "",
+        affectedCount: 1,
+        affectedUrls: [siteCrawl.origin || url].filter(Boolean),
+        detail: "Enable Strict-Transport-Security (HSTS) and core security headers on your server.",
+        why: "HSTS enforces HTTPS connections and protects visitors from protocol downgrade attacks.",
+        howToFix: "Configure your web server or CDN to send Strict-Transport-Security headers over HTTPS."
+      });
+    }
     return list.sort((a, b) => severityRank(a.severity) - severityRank(b.severity) || b.affectedCount - a.affectedCount);
-  }, [siteCrawl]);
+  }, [siteCrawl, aiReadiness, url]);
 
   const errorIssues = useMemo(() => unifiedIssues.filter(i => i.severity === "error"), [unifiedIssues]);
   const warningIssues = useMemo(() => unifiedIssues.filter(i => i.severity === "warning"), [unifiedIssues]);
   const noticeIssues = useMemo(() => unifiedIssues.filter(i => i.severity === "notice"), [unifiedIssues]);
+
+  const pagesToImprove = useMemo(() => {
+    return [...pages]
+      .map(p => {
+        const badChecks = (p.audit?.checks || []).filter(c => c.status === "bad" || c.status === "warn");
+        return {
+          ...p,
+          issueCount: badChecks.length,
+          topIssue: badChecks[0]?.name || (p.status >= 400 ? `HTTP ${p.status}` : "")
+        };
+      })
+      .filter(p => p.issueCount > 0 || (p.status && p.status >= 400))
+      .sort((a, b) => b.issueCount - a.issueCount)
+      .slice(0, 5);
+  }, [pages]);
 
   const filteredIssues = useMemo(() => {
     const q = issueSearch.trim().toLowerCase();
@@ -276,13 +338,6 @@ export default function SeoSiteAuditWorkspace({
 
   const selectedPage = useMemo(() => pages.find(p => p.url === selectedPageUrl) || null, [pages, selectedPageUrl]);
 
-  const aiReadiness = siteCrawl?.extended?.aiReadiness || null;
-  const aiBots = aiReadiness?.bots || [];
-  const featuredBots = useMemo(() => {
-    const priority = ["OAI-SearchBot", "ChatGPT-User", "Googlebot", "Google-Extended", "GPTBot", "ClaudeBot", "PerplexityBot"];
-    return priority.map(name => aiBots.find(b => b.agent === name)).filter(Boolean);
-  }, [aiBots]);
-
   const httpsPagesCount = useMemo(() => pages.filter(p => String(p.url || "").startsWith("https://")).length, [pages]);
   const httpsPercent = pages.length ? Math.round((httpsPagesCount / pages.length) * 100) : null;
   const schemaPagesCount = useMemo(
@@ -293,6 +348,9 @@ export default function SeoSiteAuditWorkspace({
   const hreflangPagesCount = useMemo(() => pages.filter(p => (p.hreflang || []).length > 0).length, [pages]);
   const crawlabilityPercent =
     summary.discovered > 0 ? Math.min(100, Math.round(((summary.crawled || 0) / summary.discovered) * 100)) : null;
+  const internalLinkingPercent = pages.length
+    ? Math.max(0, 100 - Math.round(((summary.orphanPages || 0) / pages.length) * 100))
+    : null;
 
   const statusBuckets = useMemo(() => {
     const map = { "2xx": 0, "3xx": 0, "4xx": 0, "5xx": 0, other: 0 };
@@ -318,6 +376,18 @@ export default function SeoSiteAuditWorkspace({
     }
     return map;
   }, [pages]);
+
+  const trendPoints = useMemo(() => {
+    const pts = [...domainHistory].reverse().slice(-7);
+    if (!pts.length && siteCrawl) {
+      return [{ checkedAt: siteCrawl.checkedAt, score, issues: unifiedIssues.length }];
+    }
+    return pts.map((h, idx) => ({
+      checkedAt: h.checkedAt,
+      score: h.score,
+      issues: idx === pts.length - 1 && siteCrawl ? unifiedIssues.length : 0
+    }));
+  }, [domainHistory, siteCrawl, score, unifiedIssues.length]);
 
   function openIssuesFiltered(sev) {
     setIssueSeverityFilter(sev);
@@ -346,6 +416,7 @@ export default function SeoSiteAuditWorkspace({
             </button>
           </div>
           <div className="sa-meta-strip">
+            <span>{domain}</span>
             <span>
               Updated:{" "}
               <b>{siteCrawl?.checkedAt ? new Date(siteCrawl.checkedAt).toLocaleString() : "Not audited yet"}</b>
@@ -354,13 +425,11 @@ export default function SeoSiteAuditWorkspace({
               Crawler: <b>TargetBudSEOAnalyzer/1.0</b>
             </span>
             <span>
-              Pages crawled: <b>{siteCrawl ? `${summary.crawled ?? 0} / ${summary.limit ?? 100}` : "Up to 100"}</b>
+              JS rendering: <b>Coming soon</b>
             </span>
-            {siteCrawl && (
-              <span>
-                Discovered: <b>{summary.discovered ?? 0}</b>
-              </span>
-            )}
+            <span>
+              Pages crawled: <b>{siteCrawl ? `${summary.crawled ?? 0}/${summary.limit ?? 100}` : "Up to 100"}</b>
+            </span>
           </div>
         </div>
         <div className="sa-header-actions">
@@ -369,15 +438,15 @@ export default function SeoSiteAuditWorkspace({
               Cancel crawl
             </button>
           ) : (
-            <button type="button" className="sa-btn-primary" onClick={onRunAudit} disabled={!url}>
-              {siteCrawl ? "Rerun audit" : "Start Site Audit"}
+            <button type="button" className="sa-btn-dark" onClick={onRunAudit} disabled={!url}>
+              {siteCrawl ? "↻ Rerun audit" : "Start Site Audit"}
             </button>
           )}
-          <button type="button" className="sa-btn-secondary" disabled={!siteCrawl} onClick={() => exportSiteCrawlCsv(siteCrawl)}>
-            Export CSV
-          </button>
           <button type="button" className="sa-btn-secondary" disabled={!siteCrawl} onClick={() => window.print()}>
             PDF
+          </button>
+          <button type="button" className="sa-btn-secondary" disabled={!siteCrawl} onClick={() => exportSiteCrawlCsv(siteCrawl)}>
+            Export CSV
           </button>
           <button
             type="button"
@@ -474,46 +543,92 @@ export default function SeoSiteAuditWorkspace({
         </div>
       )}
 
-      {/* TAB 1: OVERVIEW */}
+      {/* TAB 1: OVERVIEW (Matches Semrush Screenshot Structure) */}
       {siteCrawl && tab === "overview" && (
         <div className="sa-overview">
-          {/* Top 4 Summary Cards */}
+          {/* Row 1: 4 Summary Cards */}
           <div className="sa-top-grid">
             {/* Card 1: Site Health */}
             <article className="sa-card sa-card-health">
               <div className="sa-card-head">
                 <h3>Site Health</h3>
-                {scoreDelta != null && (
+                {scoreDelta != null ? (
                   <span className={"sa-delta " + (scoreDelta >= 0 ? "is-up" : "is-down")}>
                     {scoreDelta >= 0 ? `+${scoreDelta}%` : `${scoreDelta}%`}
                   </span>
+                ) : (
+                  <span className="sa-muted-count">no changes</span>
                 )}
               </div>
-              <SemiGauge value={score} tone="brand" label={`Site Health ${score}%`} />
+              <SemiGauge value={score} tone="purple" label={`Site Health ${score}%`} />
               <div className="sa-health-bench">
-                <div>
-                  <span>Your site</span>
-                  <strong>{score}%</strong>
-                </div>
-                <div>
-                  <span>Target benchmark</span>
-                  <strong>85%+</strong>
-                </div>
+                <span>Target benchmark</span>
+                <strong>85%+</strong>
               </div>
-              <small className="sa-card-note">
-                TargetBud checklist score across {summary.totalChecks ?? 0} checks. Not a Semrush proprietary score.
-              </small>
             </article>
 
-            {/* Card 2: Crawled Pages */}
+            {/* Card 2: AI Search Health */}
+            <article className="sa-card sa-card-ai">
+              <div className="sa-card-head">
+                <h3>AI Search Health</h3>
+                <span className={"sa-ai-pill " + ((aiReadiness?.score ?? 0) >= 75 ? "is-good" : "is-warn")}>
+                  {(aiReadiness?.score ?? 0) >= 75 ? "Good" : "Needs review"}
+                </span>
+              </div>
+              <SemiGauge
+                value={aiReadiness?.score ?? null}
+                tone="teal"
+                label={`AI Search Health ${aiReadiness?.score ?? "not measured"}%`}
+              />
+              <div className="sa-ai-links">
+                <button type="button" className="sa-link-btn" onClick={() => openIssuesFiltered("all")}>
+                  {aiReadiness ? `${Math.max(0, aiReadiness.measured - aiReadiness.passed)} issues` : "Run probes"}
+                </button>
+                <button type="button" className="sa-link-btn" onClick={() => setTab("statistics")}>
+                  {blockedBotsCount === 0 ? "No bots blocked" : `${blockedBotsCount} bots blocked`}
+                </button>
+              </div>
+            </article>
+
+            {/* Card 3: Errors & Warnings stacked with Sparklines */}
+            <article className="sa-card sa-card-errwarn">
+              <div className="sa-ew-row">
+                <div>
+                  <span className="sa-ew-label">Errors</span>
+                  <button type="button" className="sa-ew-num is-error" onClick={() => openIssuesFiltered("error")}>
+                    {summary.failedChecks ?? errorIssues.length}
+                  </button>
+                </div>
+                <MiniSparkArea tone="error" points={[summary.failedChecks ?? errorIssues.length, summary.failedChecks ?? errorIssues.length]} />
+              </div>
+              <div className="sa-ew-divider" />
+              <div className="sa-ew-row">
+                <div>
+                  <span className="sa-ew-label">Warnings</span>
+                  <button type="button" className="sa-ew-num is-warning" onClick={() => openIssuesFiltered("warning")}>
+                    {summary.warningChecks ?? warningIssues.length}
+                  </button>
+                </div>
+                <MiniSparkArea tone="warning" points={[summary.warningChecks ?? warningIssues.length, summary.warningChecks ?? warningIssues.length]} />
+              </div>
+            </article>
+
+            {/* Card 4: Crawled Pages */}
             <article className="sa-card sa-card-crawled">
               <div className="sa-card-head">
                 <h3>Crawled Pages</h3>
-                <span className="sa-muted-count">{summary.crawled ?? 0} / {summary.limit ?? 100}</span>
+                <span className="sa-muted-count">{summary.crawled ?? 0}/{summary.limit ?? 100}</span>
               </div>
               <div className="sa-big-num">
                 <strong>{summary.crawled ?? 0}</strong>
-                <span>pages analyzed</span>
+              </div>
+              <div className="sa-crawled-sub">
+                <button type="button" className="sa-link-btn" onClick={() => openPagesFiltered("broken")}>
+                  Broken: <b className="is-red">{pageBuckets.broken}</b>
+                </button>
+                <button type="button" className="sa-link-btn" onClick={() => openPagesFiltered("issues")}>
+                  Have issues: <b>{pageBuckets.issues}</b>
+                </button>
               </div>
               <div className="sa-stacked-bar" aria-label="Crawled pages status distribution">
                 {pageBuckets.healthy > 0 && (
@@ -552,166 +667,54 @@ export default function SeoSiteAuditWorkspace({
                   />
                 )}
               </div>
-              <ul className="sa-legend-list">
-                <li>
-                  <button type="button" onClick={() => openPagesFiltered("healthy")}>
-                    <span><i className="dot-healthy" />Healthy</span>
-                    <b>{pageBuckets.healthy}</b>
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => openPagesFiltered("broken")}>
-                    <span><i className="dot-broken" />Broken</span>
-                    <b>{pageBuckets.broken}</b>
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => openPagesFiltered("issues")}>
-                    <span><i className="dot-issues" />Have issues</span>
-                    <b>{pageBuckets.issues}</b>
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => openPagesFiltered("redirects")}>
-                    <span><i className="dot-redirects" />Redirects</span>
-                    <b>{pageBuckets.redirects}</b>
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => openPagesFiltered("blocked")}>
-                    <span><i className="dot-blocked" />Blocked</span>
-                    <b>{pageBuckets.blocked}</b>
-                  </button>
-                </li>
-              </ul>
-            </article>
-
-            {/* Card 3: AI Search Health */}
-            <article className="sa-card sa-card-ai">
-              <div className="sa-card-head">
-                <h3>AI Search Health</h3>
-                <span className="sa-beta-pill">Live</span>
-              </div>
-              <SemiGauge
-                value={aiReadiness?.score ?? null}
-                tone="purple"
-                label={`AI Search Health ${aiReadiness?.score ?? "not measured"}%`}
-              />
-              <div className="sa-ai-meta">
-                <p>
-                  {aiReadiness
-                    ? `${aiReadiness.passed} of ${aiReadiness.measured} AI readiness signals passed`
-                    : "Run audit to measure AI readiness"}
-                </p>
-                <small>
-                  llms.txt: <b>{aiReadiness?.llmsFound ? "Found" : "Not found"}</b> · Schema pages:{" "}
-                  <b>{schemaPagesCount}/{pages.length}</b>
-                </small>
-              </div>
-            </article>
-
-            {/* Card 4: Blocked from AI Search */}
-            <article className="sa-card sa-card-bots">
-              <div className="sa-card-head">
-                <h3>Blocked from AI Search</h3>
-                <span className="sa-muted-count">{summary.crawled ?? 0} pages</span>
-              </div>
-              {featuredBots.length > 0 ? (
-                <ul className="sa-bot-list">
-                  {featuredBots.map(bot => (
-                    <li key={bot.agent}>
-                      <span>{bot.agent}</span>
-                      <b className={bot.allowed ? "is-allowed" : "is-blocked"}>
-                        {bot.allowed ? "Allowed" : "Blocked"}
-                      </b>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="sa-card-note">No robots.txt bot matrix returned for this run.</p>
-              )}
-              <button type="button" className="sa-link-btn" onClick={() => setTab("statistics")}>
-                Inspect all {aiBots.length || 13} bots →
-              </button>
             </article>
           </div>
 
-          {/* Middle Section: Errors/Warnings + Top Issues */}
-          <div className="sa-mid-grid">
-            <div className="sa-severity-stack">
-              <article className="sa-card sa-severity-card is-error">
-                <div className="sa-severity-top">
-                  <span>Errors</span>
-                  <button type="button" className="sa-link-btn" onClick={() => openIssuesFiltered("error")}>
-                    View all →
-                  </button>
-                </div>
-                <div className="sa-severity-num">
-                  <strong>{summary.failedChecks ?? errorIssues.length}</strong>
-                  <small>{errorIssues.length} unique issue types</small>
-                </div>
-              </article>
-
-              <article className="sa-card sa-severity-card is-warning">
-                <div className="sa-severity-top">
-                  <span>Warnings</span>
-                  <button type="button" className="sa-link-btn" onClick={() => openIssuesFiltered("warning")}>
-                    View all →
-                  </button>
-                </div>
-                <div className="sa-severity-num">
-                  <strong>{summary.warningChecks ?? warningIssues.length}</strong>
-                  <small>{warningIssues.length} unique issue types</small>
-                </div>
-              </article>
-
-              <article className="sa-card sa-severity-card is-notice">
-                <div className="sa-severity-top">
-                  <span>Notices &amp; Passed</span>
-                  <button type="button" className="sa-link-btn" onClick={() => openIssuesFiltered("notice")}>
-                    Notices →
-                  </button>
-                </div>
-                <div className="sa-severity-num">
-                  <strong>{summary.passedChecks ?? 0}</strong>
-                  <small>passed checks · {noticeIssues.length} notices</small>
-                </div>
-              </article>
-            </div>
-
+          {/* Row 2: Top Issues (left) + Issue Trend (right) */}
+          <div className="sa-mid-two-col">
             <article className="sa-card sa-top-issues-card">
               <div className="sa-card-head">
                 <h3>Top Issues</h3>
-                <button type="button" className="sa-link-btn" onClick={() => openIssuesFiltered("all")}>
-                  View all {unifiedIssues.length} issues →
+                <button type="button" className="sa-btn-outline" onClick={() => openIssuesFiltered("all")}>
+                  View all
                 </button>
               </div>
               {unifiedIssues.length > 0 ? (
-                <div className="sa-top-issues-list">
-                  {unifiedIssues.slice(0, 7).map(item => (
-                    <div className="sa-top-issue-item" key={item.key}>
-                      <div className="sa-top-issue-row">
-                        <span className={"sa-sev-dot is-" + item.severity} title={item.severity} />
-                        <div className="sa-top-issue-title">
-                          <b>{item.title}</b>
-                          <small>{item.category}</small>
+                <div className="sa-semrush-table">
+                  <div className="sa-semrush-thead">
+                    <span>Description</span>
+                    <span>Issues</span>
+                  </div>
+                  {unifiedIssues.slice(0, 5).map(item => (
+                    <div className="sa-semrush-row-wrap" key={item.key}>
+                      <div className="sa-semrush-row">
+                        <div className="sa-semrush-desc">
+                          <span className={"sa-sev-icon is-" + item.severity} aria-hidden="true">
+                            {item.severity === "error" ? "!" : item.severity === "warning" ? "▲" : "i"}
+                          </span>
+                          <div>
+                            <div className="sa-issue-title-line">
+                              <button
+                                type="button"
+                                className="sa-issue-title-btn"
+                                onClick={() => setExpandedIssueKey(expandedIssueKey === item.key ? "" : item.key)}
+                              >
+                                {item.title}
+                              </button>
+                              {item.tag && <span className="sa-inline-tag">{item.tag}</span>}
+                            </div>
+                            <small>{item.howToFix || item.detail || item.category}</small>
+                          </div>
                         </div>
                         <button
                           type="button"
-                          className="sa-issue-count-link"
+                          className="sa-count-link"
                           onClick={() => {
                             setExpandedIssueKey(item.key);
                             setTab("issues");
                           }}
                         >
-                          {item.affectedCount} {item.affectedCount === 1 ? "page" : "pages"}
-                        </button>
-                        <button
-                          type="button"
-                          className="sa-howto-btn"
-                          onClick={() => setExpandedIssueKey(expandedIssueKey === item.key ? "" : item.key)}
-                        >
-                          {expandedIssueKey === item.key ? "Hide fix" : "How to fix"}
+                          {item.affectedCount}
                         </button>
                       </div>
                       {expandedIssueKey === item.key && (
@@ -730,143 +733,188 @@ export default function SeoSiteAuditWorkspace({
                 </div>
               )}
             </article>
+
+            {/* Issue Trend Chart */}
+            <article className="sa-card sa-trend-card">
+              <div className="sa-card-head">
+                <h3>Issue Trend</h3>
+                <span className="sa-muted-count">
+                  {siteCrawl?.checkedAt ? new Date(siteCrawl.checkedAt).toLocaleDateString() : ""}
+                </span>
+              </div>
+              <div className="sa-trend-toggles">
+                <label>
+                  <input type="checkbox" checked={trendShowHealth} onChange={e => setTrendShowHealth(e.target.checked)} />
+                  <i className="dot-purple" /> Site Health
+                </label>
+                <label>
+                  <input type="checkbox" checked={trendShowIssues} onChange={e => setTrendShowIssues(e.target.checked)} />
+                  <i className="dot-slate" /> All Issues
+                </label>
+              </div>
+              <div className="sa-trend-chart">
+                {(() => {
+                  const w = 360;
+                  const h = 150;
+                  const padL = 36;
+                  const padR = 28;
+                  const padT = 14;
+                  const padB = 24;
+                  const plotW = w - padL - padR;
+                  const plotH = h - padT - padB;
+                  const maxIssues = Math.max(10, ...trendPoints.map(p => p.issues || 0));
+                  const xAt = idx =>
+                    trendPoints.length === 1 ? padL + plotW / 2 : padL + (idx / (trendPoints.length - 1)) * plotW;
+                  const yHealth = val => padT + plotH - (Math.max(0, Math.min(100, val)) / 100) * plotH;
+                  const yIssues = val => padT + plotH - (Math.max(0, val) / maxIssues) * plotH;
+                  const healthPts = trendPoints.map((p, i) => `${xAt(i)},${yHealth(p.score)}`).join(" ");
+                  const issuePts = trendPoints.map((p, i) => `${xAt(i)},${yIssues(p.issues)}`).join(" ");
+                  return (
+                    <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Site Health and Issue Trend">
+                      {[0, 50, 100].map(pct => {
+                        const y = yHealth(pct);
+                        return (
+                          <g key={pct}>
+                            <line x1={padL} y1={y} x2={w - padR} y2={y} stroke="#eef1f6" strokeWidth="1" />
+                            <text x={padL - 6} y={y + 3} textAnchor="end" fontSize="9" fill="#64748b">
+                              {pct}%
+                            </text>
+                          </g>
+                        );
+                      })}
+                      {trendShowHealth && trendPoints.length > 1 && (
+                        <polyline fill="none" stroke="#6c5ce7" strokeWidth="2.5" points={healthPts} />
+                      )}
+                      {trendShowIssues && trendPoints.length > 1 && (
+                        <polyline fill="none" stroke="#64748b" strokeWidth="2" strokeDasharray="4 3" points={issuePts} />
+                      )}
+                      {trendPoints.map((p, i) => (
+                        <g key={i}>
+                          {trendShowHealth && <circle cx={xAt(i)} cy={yHealth(p.score)} r="4" fill="#6c5ce7" />}
+                          {trendShowIssues && <circle cx={xAt(i)} cy={yIssues(p.issues)} r="3.5" fill="#64748b" />}
+                          <text x={xAt(i)} y={h - 6} textAnchor="middle" fontSize="9" fill="#64748b">
+                            {new Date(p.checkedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                          </text>
+                        </g>
+                      ))}
+                    </svg>
+                  );
+                })()}
+              </div>
+              <small className="sa-card-note">
+                Run additional audits over time to build a multi-point crawl history trend.
+              </small>
+            </article>
           </div>
 
-          {/* Bottom Section: Thematic Reports (4x2 Grid) */}
-          <section className="sa-thematic-section">
-            <div className="sa-section-heading">
-              <h2>Thematic Reports</h2>
-              <p>Focused technical diagnostics powered by TargetBud’s on-demand crawler</p>
-            </div>
-            <div className="sa-thematic-grid">
-              <article className="sa-card sa-thematic-card">
-                <div className="sa-thematic-top">
-                  <h4>Robots.txt</h4>
-                  <span className={"sa-badge " + (siteCrawl.robots?.found ? "is-good" : "is-warn")}>
-                    {siteCrawl.robots?.found ? `HTTP ${siteCrawl.robots.status}` : "Not found"}
-                  </span>
-                </div>
-                <div className="sa-thematic-body">
-                  <strong>{siteCrawl.robots?.rulesChecked ?? 0} rules</strong>
-                  <small>Policy evaluated: {siteCrawl.robots?.policy || "Googlebot"}</small>
-                </div>
-                <button type="button" className="sa-btn-outline" onClick={() => setTab("statistics")}>
-                  View details
+          {/* Row 3: Pages to Improve (left) + Thematic Reports 2x4 Grid (right) */}
+          <div className="sa-bottom-two-col">
+            <article className="sa-card sa-pages-improve-card">
+              <div className="sa-card-head">
+                <h3>Pages to Improve</h3>
+                <button type="button" className="sa-btn-outline" onClick={() => openPagesFiltered("all")}>
+                  View all
                 </button>
-              </article>
+              </div>
+              {pagesToImprove.length > 0 ? (
+                <div className="sa-semrush-table">
+                  <div className="sa-semrush-thead">
+                    <span>Page</span>
+                    <span>Issues</span>
+                  </div>
+                  {pagesToImprove.map(p => (
+                    <div className="sa-semrush-row" key={p.url}>
+                      <div className="sa-page-improve-info">
+                        <button
+                          type="button"
+                          className="sa-url-link"
+                          onClick={() => {
+                            setSelectedPageUrl(p.url);
+                            setTab("pages");
+                          }}
+                        >
+                          {formatShortPath(p.url)}
+                        </button>
+                        <small>● {p.topIssue || "Review page checks"}</small>
+                      </div>
+                      <button
+                        type="button"
+                        className="sa-count-link"
+                        onClick={() => {
+                          setSelectedPageUrl(p.url);
+                          setTab("pages");
+                        }}
+                      >
+                        {p.issueCount || 1}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="sa-card-note">All crawled pages passed without errors or warnings.</p>
+              )}
+              <button type="button" className="sa-link-btn sa-mt-10" onClick={() => openPagesFiltered("all")}>
+                View all crawled pages
+              </button>
+            </article>
 
-              <article className="sa-card sa-thematic-card">
-                <div className="sa-thematic-top">
-                  <h4>Crawlability</h4>
-                  <MiniRing value={crawlabilityPercent ?? 0} tone="brand" />
-                </div>
-                <div className="sa-thematic-body">
-                  <strong>{crawlabilityPercent != null ? `${crawlabilityPercent}%` : "—"}</strong>
-                  <small>
-                    {summary.crawled ?? 0} crawled · {summary.blocked ?? 0} blocked · {summary.failed ?? 0} failed
-                  </small>
-                </div>
-                <button type="button" className="sa-btn-outline" onClick={() => setTab("statistics")}>
-                  View details
+            {/* Thematic Reports (2x4 Grid inside outer card) */}
+            <article className="sa-card sa-thematic-outer">
+              <div className="sa-card-head">
+                <h3>Thematic Reports</h3>
+                <span className="sa-muted-count">8 technical modules</span>
+              </div>
+              <div className="sa-thematic-2x4">
+                <button type="button" className="sa-thematic-tile" onClick={() => setTab("statistics")}>
+                  <span>Robots.txt</span>
+                  <small>{siteCrawl.robots?.found ? `HTTP ${siteCrawl.robots.status} · ${siteCrawl.robots.rulesChecked} rules` : "Not found"}</small>
                 </button>
-              </article>
 
-              <article className="sa-card sa-thematic-card">
-                <div className="sa-thematic-top">
-                  <h4>HTTPS</h4>
-                  <MiniRing value={httpsPercent ?? 0} tone="green" />
-                </div>
-                <div className="sa-thematic-body">
-                  <strong>{httpsPercent != null ? `${httpsPercent}%` : "—"}</strong>
-                  <small>
-                    {httpsPagesCount}/{pages.length} HTTPS · {siteCrawl.extended?.securityHeaderCount ?? 0} security headers
-                  </small>
-                </div>
-                <button type="button" className="sa-btn-outline" onClick={() => openIssuesFiltered("all")}>
-                  View details
+                <button type="button" className="sa-thematic-tile" onClick={() => setTab("statistics")}>
+                  <span>Crawlability</span>
+                  <strong className="is-blue">{crawlabilityPercent != null ? `${crawlabilityPercent}%` : "—"}</strong>
                 </button>
-              </article>
 
-              <article className="sa-card sa-thematic-card">
-                <div className="sa-thematic-top">
-                  <h4>International SEO</h4>
-                  <span className="sa-badge is-neutral">{hreflangPagesCount} pages</span>
-                </div>
-                <div className="sa-thematic-body">
-                  <strong>{hreflangPagesCount > 0 ? "Hreflang active" : "Single-locale"}</strong>
-                  <small>
-                    {hreflangPagesCount > 0
-                      ? `${hreflangPagesCount} pages declare hreflang alternates`
-                      : "No hreflang tags detected in crawl"}
-                  </small>
-                </div>
-                <button type="button" className="sa-btn-outline" onClick={() => setTab("statistics")}>
-                  View details
+                <button type="button" className="sa-thematic-tile" onClick={() => openIssuesFiltered("all")}>
+                  <span>HTTPS</span>
+                  <strong className="is-blue">{httpsPercent != null ? `${httpsPercent}%` : "—"}</strong>
                 </button>
-              </article>
 
-              <article className="sa-card sa-thematic-card">
-                <div className="sa-thematic-top">
-                  <h4>Internal Linking</h4>
-                  <MiniRing
-                    value={pages.length ? Math.max(0, 100 - Math.round(((summary.orphanPages || 0) / pages.length) * 100)) : 0}
-                    tone="blue"
-                  />
-                </div>
-                <div className="sa-thematic-body">
-                  <strong>{summary.internalLinks ?? 0} links</strong>
-                  <small>
-                    {summary.orphanPages ?? 0} orphan candidates · {summary.brokenLinks ?? 0} broken · depth {summary.maxDepth ?? 0}
-                  </small>
-                </div>
-                <button type="button" className="sa-btn-outline" onClick={() => setTab("statistics")}>
-                  View details
+                <button type="button" className="sa-thematic-tile" onClick={() => setTab("statistics")}>
+                  <span>International SEO</span>
+                  {hreflangPagesCount > 0 ? (
+                    <strong className="is-blue">{hreflangPagesCount} pages</strong>
+                  ) : (
+                    <small>International SEO is not implemented on this site.</small>
+                  )}
                 </button>
-              </article>
 
-              <article className="sa-card sa-thematic-card">
-                <div className="sa-thematic-top">
-                  <h4>Markup</h4>
-                  <MiniRing value={schemaPercent ?? 0} tone="purple" />
+                <div className="sa-thematic-tile is-muted">
+                  <span>Core Web Vitals</span>
+                  <small>Coming soon</small>
                 </div>
-                <div className="sa-thematic-body">
-                  <strong>{schemaPercent != null ? `${schemaPercent}%` : "—"}</strong>
-                  <small>{schemaPagesCount} of {pages.length} pages have JSON-LD schema</small>
-                </div>
-                <button type="button" className="sa-btn-outline" onClick={() => setTab("statistics")}>
-                  View details
-                </button>
-              </article>
 
-              <article className="sa-card sa-thematic-card">
-                <div className="sa-thematic-top">
-                  <h4>Site Performance</h4>
-                  <span className="sa-soon-pill">Partial · Soon</span>
-                </div>
-                <div className="sa-thematic-body">
-                  <strong>{siteCrawl.extended?.timingMs != null ? `${siteCrawl.extended.timingMs} ms` : "—"}</strong>
-                  <small>Homepage HTML TTFB. Multi-page asset minification audit coming soon.</small>
-                </div>
-                <button type="button" className="sa-btn-outline" onClick={() => setTab("pages")}>
-                  Inspect pages
+                <button type="button" className="sa-thematic-tile" onClick={() => setTab("pages")}>
+                  <span>Site Performance</span>
+                  {siteCrawl.extended?.timingMs != null ? (
+                    <strong className="is-blue">{siteCrawl.extended.timingMs} ms</strong>
+                  ) : (
+                    <small>Coming soon</small>
+                  )}
                 </button>
-              </article>
 
-              <article className="sa-card sa-thematic-card is-coming-soon">
-                <div className="sa-thematic-top">
-                  <h4>Core Web Vitals</h4>
-                  <span className="sa-soon-pill">Coming soon</span>
-                </div>
-                <div className="sa-thematic-body">
-                  <strong>—</strong>
-                  <small>Field CrUX &amp; multi-URL Lighthouse Core Web Vitals integration coming soon.</small>
-                </div>
-                <button type="button" className="sa-btn-outline" disabled>
-                  Coming soon
+                <button type="button" className="sa-thematic-tile" onClick={() => setTab("statistics")}>
+                  <span>Internal Linking</span>
+                  <strong className="is-blue">{internalLinkingPercent != null ? `${internalLinkingPercent}%` : "—"}</strong>
                 </button>
-              </article>
-            </div>
-          </section>
+
+                <button type="button" className="sa-thematic-tile" onClick={() => setTab("statistics")}>
+                  <span>Markup</span>
+                  <strong className="is-blue">{schemaPercent != null ? `${schemaPercent}%` : "—"}</strong>
+                </button>
+              </div>
+            </article>
+          </div>
         </div>
       )}
 

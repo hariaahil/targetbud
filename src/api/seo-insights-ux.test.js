@@ -105,13 +105,14 @@ test("Insights Site Audit has a clear Semrush-style workspace navigation and dat
   }
   assert.match(workspace, /Site Health/);
   assert.match(workspace, /AI Search Health/);
-  assert.match(workspace, /Blocked from AI Search/);
+  assert.match(workspace, /Issue Trend/);
+  assert.match(workspace, /Pages to Improve/);
   assert.match(workspace, /Top Issues/);
   assert.match(workspace, /Thematic Reports/);
   assert.match(workspace, /Core Web Vitals/);
   assert.match(workspace, /Coming soon/);
   assert.match(css, /\.sa-top-grid/);
-  assert.match(css, /\.sa-thematic-grid/);
+  assert.match(css, /\.sa-thematic-2x4/);
   assert.match(css, /\.sa-tabs/);
 });
 
