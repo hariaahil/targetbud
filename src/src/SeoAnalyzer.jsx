@@ -293,8 +293,8 @@ export default function SeoAnalyzer(){
   catch(error){setGoogleSearchProperties([]);setGoogleSearchError(error.message||"Google Search Console properties could not be loaded.");}
   finally{setGoogleSearchLoading(false)}
  }
- async function loadGoogleMetrics(service){
-  const projectKey=(()=>{try{return new URL(url).hostname.replace(/^www\./,"").toLowerCase()}catch{return ""}})();setGoogleMetrics({service,loading:true});try{const data=await googleRequest("action=metrics&service="+encodeURIComponent(service)+"&projectKey="+encodeURIComponent(projectKey));setGoogleMetrics(data)}
+ async function loadGoogleMetrics(service,days=gaDays){
+  const projectKey=(()=>{try{return new URL(url).hostname.replace(/^www\./,"").toLowerCase()}catch{return ""}})();setGoogleMetrics({service,loading:true});try{const data=await googleRequest("action=metrics&service="+encodeURIComponent(service)+"&projectKey="+encodeURIComponent(projectKey)+"&days="+encodeURIComponent(days));setGoogleMetrics(data)}
   catch(error){setGoogleMetrics({service,error:error.message||"Google metrics could not be loaded."})}
  }
  useEffect(()=>{if(session?.access_token)loadGoogleConnectionStatus()},[session?.access_token]);
