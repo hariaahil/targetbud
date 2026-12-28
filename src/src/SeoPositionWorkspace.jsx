@@ -110,6 +110,42 @@ export default function SeoPositionWorkspace({ session, domain, onConnectSearchC
           <article><span>Average position</span><strong>{position(totals.averagePosition)}</strong></article>
           <article><span>Queries found</span><strong>{number(totals.queries)}</strong></article>
         </div>
+        {rows.length > 0 && (() => {
+          const top3 = rows.filter(r => r.position != null && Number(r.position) <= 3.5).length;
+          const top10 = rows.filter(r => r.position != null && Number(r.position) > 3.5 && Number(r.position) <= 10.5).length;
+          const top20 = rows.filter(r => r.position != null && Number(r.position) > 10.5 && Number(r.position) <= 20.5).length;
+          const beyond = rows.filter(r => r.position != null && Number(r.position) > 20.5).length;
+          return (
+            <div className="seo-gsc-distribution" aria-label="Position distribution">
+              <article><span>Top 3</span><strong>{top3}</strong></article>
+              <article><span>Positions 4–10</span><strong>{top10}</strong></article>
+              <article><span>Positions 11–20</span><strong>{top20}</strong></article>
+              <article><span>Positions 21+</span><strong>{beyond}</strong></article>
+            </div>
+          );
+        })()}
+        {daily.length > 1 && (() => {
+          const maxClicks = Math.max(1, ...daily.map(d => Number(d.clicks) || 0));
+          const maxImpr = Math.max(1, ...daily.map(d => Number(d.impressions) || 0));
+          const ptsClicks = daily.map((d, i) => `${30 + (i / Math.max(1, daily.length - 1)) * 690},${150 - ((Number(d.clicks) || 0) / maxClicks) * 125}`).join(" ");
+          const ptsImpr = daily.map((d, i) => `${30 + (i / Math.max(1, daily.length - 1)) * 690},${150 - ((Number(d.impressions) || 0) / maxImpr) * 125}`).join(" ");
+          return (
+            <section className="seo-ga4-trend" style={{ marginBottom: 18 }}>
+              <div className="seo-ga4-section-heading"><div><h4>Visibility trend</h4><p>Daily Search Console clicks and impressions</p></div><span>{daily.length} days</span></div>
+              <div className="seo-ga4-line-chart" role="img" aria-label="Search Console clicks and impressions trend">
+                <svg viewBox="0 0 750 175" preserveAspectRatio="none">
+                  <line x1="30" y1="25" x2="720" y2="25" />
+                  <line x1="30" y1="88" x2="720" y2="88" />
+                  <line x1="30" y1="150" x2="720" y2="150" />
+                  <polyline fill="none" stroke="#3979c8" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" points={ptsImpr} />
+                  <polyline fill="none" stroke="#1b9a75" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" points={ptsClicks} />
+                </svg>
+                <div className="seo-ga4-chart-dates"><span>{daily[0]?.date || ""}</span><span>{daily[Math.floor(daily.length / 2)]?.date || ""}</span><span>{daily[daily.length - 1]?.date || ""}</span></div>
+              </div>
+              <div className="seo-ga4-chart-legend"><span><i style={{ background: "#1b9a75" }} />Clicks</span><span><i style={{ background: "#3979c8" }} />Impressions</span></div>
+            </section>
+          );
+        })()}
         <div className="seo-gsc-section-title"><div><b>Search queries</b><p>Position change compares this period with the previous period of equal length. A positive change means improvement.</p></div>
           <button type="button" className="seo-export" disabled={!rows.length} onClick={() => exportRows(rows)}>Export CSV</button>
         </div>
