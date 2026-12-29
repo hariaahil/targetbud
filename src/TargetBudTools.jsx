@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { AdFrame, useMediaMatches } from "./AdFrame.jsx";
+import { AdFrame, isDisplayAdsEnabled, useMediaMatches } from "./AdFrame.jsx";
 import "./targetbud-tools.css";
 
 const AD_KEYS = {
@@ -14,6 +14,7 @@ function ToolAd({ placement, width = 728, height = 90, adKey }) {
 
 function AdBand({ placement }) {
   const isMobile = useMediaMatches("(max-width: 760px)");
+  if (!isDisplayAdsEnabled()) return null;
   return <div className="tb-tools-ad-band">
     {isMobile
       ? <div className="tb-tools-ad-mobile"><ToolAd placement={placement + "-mobile"} width={320} height={50} adKey={AD_KEYS.mobile} /></div>

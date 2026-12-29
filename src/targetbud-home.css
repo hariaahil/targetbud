@@ -533,7 +533,8 @@
 .tb-ad-label{font:600 10px/1.2 system-ui,sans-serif;letter-spacing:.1em;color:#748094}
 .tb-ad-slot iframe{display:block;border:0;max-width:100%;background:transparent}
 .tb-home-leaderboard-ad [data-ad-placement="homepage-mobile-banner"]{display:none}
-@media(max-width:759px){.tb-home-leaderboard-ad [data-ad-placement="homepage-leaderboard"]{display:none}.tb-home-leaderboard-ad [data-ad-placement="homepage-mobile-banner"]{display:flex}.tb-home-leaderboard-ad{padding:14px 12px;min-height:78px}}
+@media(max-width:759px){.tb-home-leaderboard-ad [data-ad-placement="homepage-leaderboard"]{display:none}.tb-home-leaderboard-ad [data-ad-placement="homepage-mobile-banner"]{display:flex}.tb-home-leaderboard-ad{padding:14px 0;min-height:78px}}
+@media print{.tb-home-leaderboard-ad,.tb-ad-slot{display:none!important}}
 
 
 /* Keep primary navigation discoverable on narrow screens. */

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { buildCsv } from "./csv-export.js";
+import { AdFrame, ADSTERRA_KEYS, ResponsiveAdBand } from "./AdFrame.jsx";
 import "./targetbud-tools.css";
 import "./organic-keyword-explorer.css";
 
@@ -225,6 +226,8 @@ export function OrganicKeywordExplorerPage() {
         </form>
       </section>
 
+      <ResponsiveAdBand placement="keyword-explorer-top" />
+
       {loading && (
         <section className="tb-oke-status" aria-live="polite">
           <h2>Checking Google organic Top 10 results…</h2>
@@ -383,6 +386,15 @@ export function OrganicKeywordExplorerPage() {
           </p>
         </section>
       )}
+
+      <AdFrame
+        placement="keyword-explorer-bottom-rectangle"
+        width={300}
+        height={250}
+        adKey={ADSTERRA_KEYS.rectangle}
+        className="tb-tools-ad"
+        labelClassName="tb-ad-label"
+      />
 
       <div className="tb-tools-back">
         <a href="/free-tools">← Back to all free tools</a>

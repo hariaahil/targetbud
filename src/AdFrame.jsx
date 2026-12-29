@@ -1,7 +1,14 @@
 import React, { useEffect, useState } from "react";
 
+export const ADSTERRA_KEYS = {
+  leaderboard: "45e8d70ff721166ab007a0579d5ffe70",
+  mobile: "6654b798bd3f492d6eb36790e0bed79a",
+  rectangle: "7436fc51ca0c19f58b0046ad8c45a2be",
+  skyscraper: "394f1079540496856af96ae41087924d"
+};
+
 export const isDisplayAdsEnabled = () =>
-  typeof import.meta !== "undefined" && import.meta.env?.VITE_ENABLE_DISPLAY_ADS === "true";
+  typeof import.meta === "undefined" || import.meta.env?.VITE_ENABLE_DISPLAY_ADS !== "false";
 
 /**
  * Sandboxed advertisement frame that isolates third-party ad scripts from the
@@ -22,6 +29,38 @@ export function AdFrame({ placement, width, height, adKey, className = "tb-ad-sl
         referrerPolicy="strict-origin-when-cross-origin"
         srcDoc={srcDoc}
       />
+    </div>
+  );
+}
+
+/**
+ * Renders a 728x90 horizontal leaderboard on desktop (>760px) or a 320x50
+ * mobile banner on narrow viewports (<=760px).
+ */
+export function ResponsiveAdBand({ placement, className = "tb-tools-ad-band", slotClassName = "tb-ad-slot", labelClassName = "tb-ad-label" }) {
+  const isMobile = useMediaMatches("(max-width: 760px)");
+  if (!isDisplayAdsEnabled()) return null;
+  return (
+    <div className={className} aria-label="Advertisement">
+      {isMobile ? (
+        <AdFrame
+          placement={`${placement}-mobile`}
+          width={320}
+          height={50}
+          adKey={ADSTERRA_KEYS.mobile}
+          className={slotClassName}
+          labelClassName={labelClassName}
+        />
+      ) : (
+        <AdFrame
+          placement={`${placement}-leaderboard`}
+          width={728}
+          height={90}
+          adKey={ADSTERRA_KEYS.leaderboard}
+          className={slotClassName}
+          labelClassName={labelClassName}
+        />
+      )}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import { buildCsv } from "./csv-export.js";
+import { AdFrame, ADSTERRA_KEYS, ResponsiveAdBand } from "./AdFrame.jsx";
 import "./targetbud-tools.css";
 import "./seo-free-tools.css";
 
@@ -31,7 +32,16 @@ function ToolLayout({ title, kicker, lead, breadcrumbLabel, children }) {
         <h1>{title}</h1>
         <p>{lead}</p>
       </section>
+      <ResponsiveAdBand placement="seo-tool-top" />
       <div className="tb-seotool-shell">{children}</div>
+      <AdFrame
+        placement="seo-tool-bottom-rectangle"
+        width={300}
+        height={250}
+        adKey={ADSTERRA_KEYS.rectangle}
+        className="tb-tools-ad"
+        labelClassName="tb-ad-label"
+      />
       <div className="tb-tools-back" style={{ marginTop: 28 }}>
         <a href="/free-tools">← Back to all free tools</a>
       </div>
