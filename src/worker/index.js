@@ -66,7 +66,7 @@ const PUBLIC_PAGE_META = {
   },
   "/free-tools": {
     title: "Free SEO & Marketing Tools | TargetBud",
-    description: "Explore free TargetBud SEO and marketing tools: meta tag checker, SERP snippet preview, robots.txt tester, sitemap generator, redirect checker, schema generator and more."
+    description: "Explore free TargetBud SEO tools: meta tag checker, SERP preview, robots.txt tester, sitemap generator, redirect checker, schema generator and more."
   },
   "/free-tools/roi-calculator": {
     title: "Free Marketing ROI Calculator | TargetBud",
@@ -125,15 +125,15 @@ const PUBLIC_PAGE_META = {
     description: "Learn practical SEO with TargetBud guides on website audits, technical SEO, content writing, titles, meta descriptions and headings."
   },
   "/blog/seo-audit-checklist-for-small-business-websites": {
-    title: "SEO Audit Checklist for Small Business Websites: 15 Checks That Matter | TargetBud",
+    title: "Small Business Website SEO Audit Checklist | TargetBud",
     description: "A practical website SEO audit checklist covering indexing, titles, headings, links, sitemaps, mobile usability and content quality—with clear fixes."
   },
   "/blog/how-to-write-seo-friendly-blog-posts": {
-    title: "How to Write SEO-Friendly Blog Posts: A Practical Step-by-Step Guide | TargetBud",
+    title: "How to Write SEO-Friendly Blog Posts | TargetBud",
     description: "Learn how to plan, structure and publish useful SEO blog posts with search intent, titles, headings, internal links, original examples and on-page checks."
   },
   "/blog/title-tags-meta-descriptions-headings-guide": {
-    title: "Title Tags, Meta Descriptions and Headings: How to Optimise Them Correctly | TargetBud",
+    title: "Title Tags, Meta Descriptions and Headings | TargetBud",
     description: "A clear guide to SEO title tags, meta descriptions and H1–H3 headings: practical examples, common mistakes and a simple quality-control checklist."
   }
 };

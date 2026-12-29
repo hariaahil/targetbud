@@ -252,9 +252,9 @@ test("public sitemap excludes all legal and policy pages", async () => {
 test("blog routes receive unique server-rendered titles, descriptions, canonicals, and H1s", async () => {
   const routes = [
     ["/blog", "SEO Blog: Practical SEO Guides and Tutorials | TargetBud"],
-    ["/blog/seo-audit-checklist-for-small-business-websites", "SEO Audit Checklist for Small Business Websites: 15 Checks That Matter | TargetBud"],
-    ["/blog/how-to-write-seo-friendly-blog-posts", "How to Write SEO-Friendly Blog Posts: A Practical Step-by-Step Guide | TargetBud"],
-    ["/blog/title-tags-meta-descriptions-headings-guide", "Title Tags, Meta Descriptions and Headings: How to Optimise Them Correctly | TargetBud"]
+    ["/blog/seo-audit-checklist-for-small-business-websites", "Small Business Website SEO Audit Checklist | TargetBud"],
+    ["/blog/how-to-write-seo-friendly-blog-posts", "How to Write SEO-Friendly Blog Posts | TargetBud"],
+    ["/blog/title-tags-meta-descriptions-headings-guide", "Title Tags, Meta Descriptions and Headings | TargetBud"]
   ];
   for (const [path, title] of routes) {
     const response = await worker.fetch(request("targetbud.com", path), { ASSETS: htmlAssetsStub() });

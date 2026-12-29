@@ -20,6 +20,7 @@ const articles = [
  category:"SEO fundamentals",
  date:"2026-12-22",
  title:"SEO Audit Checklist for Small Business Websites: 15 Checks That Matter",
+ seoTitle:"Small Business Website SEO Audit Checklist | TargetBud",
  description:"A practical website SEO audit checklist covering indexing, titles, headings, links, sitemaps, mobile usability and content quality—with clear fixes.",
  intro:"A useful SEO audit does not start by chasing a score. It starts by checking whether search engines can access your important pages, understand what each page is about and find a good experience for visitors. Use this 15-point checklist to review the foundations of a small business website.",
  sections:[
@@ -46,6 +47,7 @@ const articles = [
  category:"Content strategy",
  date:"2026-12-22",
  title:"How to Write SEO-Friendly Blog Posts: A Practical Step-by-Step Guide",
+ seoTitle:"How to Write SEO-Friendly Blog Posts | TargetBud",
  description:"Learn how to plan, structure and publish useful SEO blog posts with search intent, titles, headings, internal links, original examples and on-page checks.",
  intro:"An SEO-friendly blog post is not a page padded to reach a word target. It is a useful answer to a real question, organised so readers can understand it and search engines can interpret it. This guide walks through the process from topic selection to publishing and updating.",
  sections:[
@@ -71,6 +73,7 @@ const articles = [
  category:"On-page SEO",
  date:"2026-12-22",
  title:"Title Tags, Meta Descriptions and Headings: How to Optimise Them Correctly",
+ seoTitle:"Title Tags, Meta Descriptions and Headings | TargetBud",
  description:"A clear guide to SEO title tags, meta descriptions and H1–H3 headings: practical examples, common mistakes and a simple quality-control checklist.",
  intro:"Title tags, meta descriptions and headings help communicate what a page is about. They serve different purposes, so they should not be written as three copies of the same keyword phrase. This guide explains how to make each element clear, distinct and useful.",
  sections:[
@@ -118,7 +121,7 @@ export function BlogHome() {
 export function BlogArticle({article}) {
  const url="https://targetbud.com/blog/"+article.slug;
  useEffect(() => {
-  setPageMeta(article.title+" | TargetBud",article.description,"/blog/"+article.slug,{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":url},"headline":article.title,"description":article.description,"datePublished":article.date,"dateModified":article.date,"author":{"@type":"Organization","name":"TargetBud","url":"https://targetbud.com/about"},"publisher":{"@type":"Organization","name":"TargetBud","url":"https://targetbud.com/","logo":{"@type":"ImageObject","url":"https://targetbud.com/favicon.svg"}}});
+  setPageMeta(article.seoTitle||article.title+" | TargetBud",article.description,"/blog/"+article.slug,{"@context":"https://schema.org","@type":"BlogPosting","mainEntityOfPage":{"@type":"WebPage","@id":url},"headline":article.title,"description":article.description,"datePublished":article.date,"dateModified":article.date,"author":{"@type":"Organization","name":"TargetBud","url":"https://targetbud.com/about"},"publisher":{"@type":"Organization","name":"TargetBud","url":"https://targetbud.com/","logo":{"@type":"ImageObject","url":"https://targetbud.com/favicon.svg"}}});
  },[article,url]);
  return <main className="tb-blog-article"><nav className="tb-blog-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/blog">Blogs</a><span>/</span><span aria-current="page">{article.category}</span></nav><BlogAdHeader prefix="blog-article"/><BlogAdRails prefix="blog-article"/><article><header className="tb-blog-article-head"><span className="section-kicker">{article.category}</span><h1>{article.title}</h1><p className="tb-blog-article-intro">{article.intro}</p><div className="tb-blog-byline"><span>By TargetBud Editorial Team</span><time dateTime={article.date}>{new Date(article.date+"T00:00:00Z").toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric",timeZone:"UTC"})}</time></div></header><div className="tb-blog-article-body">{article.sections.map(([heading,body],i)=><section key={heading}><h2>{heading}</h2><p>{body}</p>{i===2&&<BlogAd placement="blog-article-inline-rectangle" width={300} height={250} adKey="7436fc51ca0c19f58b0046ad8c45a2be"/>}{i===3&&<aside className="tb-blog-inline-tip"><strong>Quick reminder</strong><p>Make the page clearer for a person first. Search optimisation should support the reader's task, not get in its way.</p></aside>}</section>)}<section className="tb-blog-conclusion"><h2>Final thoughts</h2><p>{article.conclusion}</p><a className="button button-primary" href="/#analyze">Run a free SEO audit ↗</a></section></div></article><aside className="tb-blog-related"><h2>Continue learning</h2><a href="/blog">Explore all SEO guides ↗</a><span>Have a question? <a href="/contact">Contact TargetBud</a>.</span></aside></main>;
 }
