@@ -24,8 +24,7 @@ export function AdFrame({ placement, width, height, adKey, className = "tb-ad-sl
         title={`Advertisement ${width} by ${height}`}
         width={width}
         height={height}
-        loading="lazy"
-        sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
         referrerPolicy="strict-origin-when-cross-origin"
         srcDoc={srcDoc}
       />
